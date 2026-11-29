@@ -826,7 +826,7 @@ textarea.form-control
     <button class="tool-btn responsive-menu" id="btnLoadLocal" title="アップロード">
         <span>📂</span> <span class="menu-label">読み込み</span>
     </button>
-    <input type="file" id="hiddenFileInput" accept=".json,.txt,.html,.css,.js,.xml,.svg" style="display: none;">
+    <input type="file" id="hiddenFileInput" accept=".json,.txt,.html,.css,.js,.xml,.svg,.md,.csv,text/*,application/json" style="display: none;">
 
     <div class="toolbar-right">
         <button class="tool-btn responsive-menu" id="btnSort" title="並べ替え">⇅ <span class="menu-label">並べ替え</span></button>
@@ -2188,13 +2188,31 @@ async function saveToLocalFile()
         if (item)
         {
             exportData = item.value;
-            defaultName = item.isContainer ? `${item.key}.json` : `${item.key}.txt`;
+            // 既に拡張子が付いている場合はそのまま使い、無ければ型に応じて付与
+            let hasExt = /\.[a-zA-Z0-9]+$/.test(item.key);
+            defaultName = hasExt ? item.key : (item.isContainer ? `${item.key}.json` : `${item.key}.txt`);
         }
     }
 
     let content = typeof exportData === 'object' && exportData !== null
         ? exportData.JSONstring(null, 4)
         : String(exportData);
+
+    // 拡張子に応じたMIMEタイプ判定
+    let extMatch = defaultName.toLowerCase().match(/\.([a-z0-9]+)$/);
+    let ext = extMatch ? extMatch[1] : 'txt';
+    let mimeMap = {
+        json: 'application/json',
+        svg: 'image/svg+xml',
+        html: 'text/html',
+        css: 'text/css',
+        js: 'text/javascript',
+        xml: 'text/xml',
+        md: 'text/markdown',
+        csv: 'text/csv',
+        txt: 'text/plain'
+    };
+    let mimeType = mimeMap[ext] || 'text/plain';
 
     // File System Access API (showSaveFilePicker) 対応チェック
     if ('showSaveFilePicker' in window)
@@ -2206,11 +2224,11 @@ async function saveToLocalFile()
                     suggestedName: defaultName,
                     types: [
                         {
-                            description: 'JSON / テキストファイル',
+                            description: 'テキスト / データファイル',
                             accept: {
                                 'application/json': ['.json'],
                                 'image/svg+xml': ['.svg'],
-                                'text/plain': ['.txt'],
+                                'text/plain': ['.txt', '.md', '.csv'],
                                 'text/html': ['.html'],
                                 'text/javascript': ['.js'],
                                 'text/css': ['.css'],
@@ -2232,7 +2250,7 @@ async function saveToLocalFile()
     }
 
     // 非対応ブラウザ向けフォールバック（Blob + <a download>）
-    let blob = new Blob([content], { type: 'application/json;charset=utf-8' });
+    let blob = new Blob([content], { type: `${mimeType};charset=utf-8` });
     let url = URL.createObjectURL(blob);
     let a = document.body.addElem('a',
         {
@@ -2258,11 +2276,11 @@ async function loadFromLocalFile()
                     multiple: false,
                     types: [
                         {
-                            description: 'JSON / テキストファイル',
+                            description: 'テキスト / データファイル',
                             accept: {
                                 'application/json': ['.json'],
                                 'image/svg+xml': ['.svg'],
-                                'text/plain': ['.txt'],
+                                'text/plain': ['.txt', '.md', '.csv'],
                                 'text/html': ['.html'],
                                 'text/javascript': ['.js'],
                                 'text/css': ['.css'],
