@@ -551,7 +551,7 @@ body
     padding: 8px;
     font-family: Consolas, monospace;
     font-size: 11px;
-    max-height: 200px;
+    /* max-height: 200px; */
     overflow: auto;
     white-space: pre-wrap;
     word-break: break-all;
@@ -820,7 +820,13 @@ textarea.form-control
     <button class="tool-btn" id="btnRename" disabled title="名前の変更">✏️</button>
     <button class="tool-btn" id="btnDelete" disabled title="削除">🗑️</button>
     <div class="tool-sep"></div>
-    <!--<button class="tool-btn" id="btnSampleData" title="テスト用のJSONデータを生成">🎲 サンプル生成</button>-->
+    <button class="tool-btn responsive-menu" id="btnSaveLocal" title="ダウンロード">
+        <span>💾</span> <span class="menu-label">保存</span>
+    </button>
+    <button class="tool-btn responsive-menu" id="btnLoadLocal" title="アップロード">
+        <span>📂</span> <span class="menu-label">読み込み</span>
+    </button>
+    <input type="file" id="hiddenFileInput" accept=".json,application/json,text/plain" style="display: none;">
 
     <div class="toolbar-right">
         <button class="tool-btn responsive-menu" id="btnSort" title="並べ替え">⇅ <span class="menu-label">並べ替え</span></button>
@@ -1169,13 +1175,13 @@ function getCurrentItems()
     // ソート（フォルダー優先 + 指定列ソート）
     items.sort(
         (a, b) => {
-            let aType = a.isArray ? 2 : ( a.isContainer ? 3 : 1 );
-            let bType = b.isArray ? 2 : ( b.isContainer ? 3 : 1 );
+            // let aType = a.isArray ? 2 : ( a.isContainer ? 3 : 1 );
+            // let bType = b.isArray ? 2 : ( b.isContainer ? 3 : 1 );
 
-            if (aType !== bType)
-            {
-                return (aType > bType) ? -1 : 1;
-            }
+            // if (aType !== bType)
+            // {
+                // return (aType > bType) ? -1 : 1;
+            // }
 
             let cmp = 0;
             if (state.sortBy === 'name')
@@ -1273,8 +1279,8 @@ function renderSidebar()
 
     Object.keys(rootNode.data).sort(
         (a, b) => {
-            let aType = Array.isArray(a) ? 1 : 2;
-            let bType = Array.isArray(b) ? 1 : 2;
+            let aType = Array.isArray(rootNode.data[a]) ? 1 : 2;
+            let bType = Array.isArray(rootNode.data[b]) ? 1 : 2;
 
             if (aType !== bType)
             {
@@ -1868,14 +1874,14 @@ function generateUniqueKey(obj, baseName)
     // 末尾の番号を削除
     let fixedName = baseName.replace(/ \([0-9]+\)$/, '');
 
-    if (!(baseName in obj)) return baseName;
+    if (!(fixedName in obj)) return fixedName;
     let counter = 1;
 
-    while (`${baseName} (${counter})` in obj)
+    while (`${fixedName} (${counter})` in obj)
     {
         counter++;
     }
-    return `${baseName} (${counter})`;
+    return `${fixedName} (${counter})`;
 }
 
 /*
@@ -2067,7 +2073,20 @@ function bindEvents()
     s('btnDuplicate').onclick = duplicateSelected;
     s('btnRename').onclick = renameSelected;
     s('btnDelete').onclick = deleteSelected;
-    // s('btnSampleData').onclick = generateSampleData;
+    s('btnSaveLocal').onclick = saveToLocalFile;
+    s('btnLoadLocal').onclick = loadFromLocalFile;
+
+    s('hiddenFileInput').addEventListener('change',
+        async (e) => {
+            let file = e.target.files[0];
+            if (file)
+            {
+                let text = await file.text();
+                importTextData(file.name, text);
+            }
+            e.target.value = '';
+        }
+    );
 
     s('btnViewToggle').onclick = () => {
         state.viewMode = state.viewMode === 'list' ? 'grid' : 'list';
@@ -2150,6 +2169,133 @@ function formatBytes(bytes)
     if (bytes >= 1073741824) result = `${(bytes / 1073741824).toFixed(2)} TB`;
 
     return result;
+}
+
+// ローカルファイルへ保存（showSaveFilePicker + ダウンロードフォールバック）
+async function saveToLocalFile()
+{
+    let node = getNodeAtPath(state.currentPath);
+    let exportData = node.data;
+    let defaultName = state.currentPath.length === 0
+        ? 'localStorage_backup.json'
+        : `${state.currentPath[state.currentPath.length - 1]}.json`;
+
+    // 1項目だけ選択中の場合はその項目だけを保存対象にする
+    if (state.selectedKeys.size === 1)
+    {
+        let key = Array.from(state.selectedKeys)[0];
+        let item = getCurrentItems().find(i => i.key === key);
+        if (item)
+        {
+            exportData = item.value;
+            defaultName = item.isContainer ? `${item.key}.json` : `${item.key}.txt`;
+        }
+    }
+
+    let content = typeof exportData === 'object' && exportData !== null
+        ? exportData.JSONstring(null, 4)
+        : String(exportData);
+
+    // File System Access API (showSaveFilePicker) 対応チェック
+    if ('showSaveFilePicker' in window)
+    {
+        try
+        {
+            let handle = await window.showSaveFilePicker(
+                {
+                    suggestedName: defaultName,
+                    types: [
+                        {
+                            description: 'JSON / テキストファイル',
+                            accept: {
+                                'application/json': ['.json'],
+                                'text/plain': ['.txt']
+                            }
+                        }
+                    ]
+                }
+            );
+            let writable = await handle.createWritable();
+            await writable.write(content);
+            await writable.close();
+            return;
+        } catch (err) {
+            // ユーザーによるキャンセル時は何もしない
+            if (err.name === 'AbortError') return;
+            console.warn('showSaveFilePicker 失敗、フォールバック実行:', err);
+        }
+    }
+
+    // 非対応ブラウザ向けフォールバック（Blob + <a download>）
+    let blob = new Blob([content], { type: 'application/json;charset=utf-8' });
+    let url = URL.createObjectURL(blob);
+    let a = document.body.addElem('a',
+        {
+            href: url,
+            download: defaultName,
+            style: { display: 'none' }
+        }
+    );
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+}
+
+// ローカルファイルから読込（showOpenFilePicker + input[type="file"]フォールバック）
+async function loadFromLocalFile()
+{
+    if ('showOpenFilePicker' in window)
+    {
+        try
+        {
+            let [handle] = await window.showOpenFilePicker(
+                {
+                    multiple: false,
+                    types: [
+                        {
+                            description: 'JSON / テキストファイル',
+                            accept: {
+                                'application/json': ['.json'],
+                                'text/plain': ['.txt']
+                            }
+                        }
+                    ]
+                }
+            );
+            let file = await handle.getFile();
+            let text = await file.text();
+            importTextData(file.name, text);
+            return;
+        } catch (err) {
+            if (err.name === 'AbortError') return;
+            console.warn('showOpenFilePicker 失敗、フォールバック実行:', err);
+        }
+    }
+
+    // 非対応ブラウザ向けフォールバック（input[type="file"]）
+    s('hiddenFileInput').click();
+}
+
+// 読み込んだファイル内容を現在のフォルダーへ反映
+function importTextData(fileName, rawText)
+{
+    let node = getNodeAtPath(state.currentPath);
+    let parsedVal = parseInputValue(rawText);
+
+    // 親が配列(Array)の場合は末尾に追加
+    if (node.isArray)
+    {
+        setNodeAtPath([...state.currentPath, '__APPEND__'], parsedVal);
+        renderAll();
+        return;
+    }
+
+    // 拡張子を除いたファイル名をデフォルトのキー名にする
+    let baseKey = fileName.replace(/\.[^/.]+$/, '') || 'imported_data';
+    let targetKey = generateUniqueKey(node.data, baseKey);
+
+    setNodeAtPath([...state.currentPath, targetKey], parsedVal);
+    renderAll();
 }
 
 function escapeHTML(str)
