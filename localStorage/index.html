@@ -826,7 +826,7 @@ textarea.form-control
     <button class="tool-btn responsive-menu" id="btnLoadLocal" title="アップロード">
         <span>📂</span> <span class="menu-label">読み込み</span>
     </button>
-    <input type="file" id="hiddenFileInput" accept=".json,application/json,text/plain" style="display: none;">
+    <input type="file" id="hiddenFileInput" accept=".json,.txt,.html,.css,.js,.xml,.svg" style="display: none;">
 
     <div class="toolbar-right">
         <button class="tool-btn responsive-menu" id="btnSort" title="並べ替え">⇅ <span class="menu-label">並べ替え</span></button>
@@ -1439,7 +1439,7 @@ function renderDetailsPane()
     {
         let key = Array.from(state.selectedKeys)[0];
         let item = getCurrentItems().find(i => i.key === key);
-        if (!item) return;
+        if (!item || !item.value) return;
 
         iconEl.innerHTML = (item.isArray ? ICONS.array : (item.isContainer ? ICONS.folder : ICONS.file))
             .replace('width="20" height="20"', 'width="64" height="64"');
@@ -2209,7 +2209,12 @@ async function saveToLocalFile()
                             description: 'JSON / テキストファイル',
                             accept: {
                                 'application/json': ['.json'],
-                                'text/plain': ['.txt']
+                                'image/svg+xml': ['.svg'],
+                                'text/plain': ['.txt'],
+                                'text/html': ['.html'],
+                                'text/javascript': ['.js'],
+                                'text/css': ['.css'],
+                                'text/xml': ['.xml']
                             }
                         }
                     ]
@@ -2222,7 +2227,7 @@ async function saveToLocalFile()
         } catch (err) {
             // ユーザーによるキャンセル時は何もしない
             if (err.name === 'AbortError') return;
-            console.warn('showSaveFilePicker 失敗、フォールバック実行:', err);
+            console.warn('showSaveFilePicker 失敗、フォールバック実行：', err);
         }
     }
 
@@ -2256,7 +2261,12 @@ async function loadFromLocalFile()
                             description: 'JSON / テキストファイル',
                             accept: {
                                 'application/json': ['.json'],
-                                'text/plain': ['.txt']
+                                'image/svg+xml': ['.svg'],
+                                'text/plain': ['.txt'],
+                                'text/html': ['.html'],
+                                'text/javascript': ['.js'],
+                                'text/css': ['.css'],
+                                'text/xml': ['.xml']
                             }
                         }
                     ]
@@ -2268,7 +2278,7 @@ async function loadFromLocalFile()
             return;
         } catch (err) {
             if (err.name === 'AbortError') return;
-            console.warn('showOpenFilePicker 失敗、フォールバック実行:', err);
+            console.warn('showOpenFilePicker 失敗、フォールバック実行：', err);
         }
     }
 
