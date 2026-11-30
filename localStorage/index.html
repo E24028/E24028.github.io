@@ -1191,7 +1191,7 @@ function getCurrentItems()
             } else if (state.sortBy === 'type') {
                 let aType = a.isArray ? 2 : ( a.isContainer ? 3 : 1 );
                 let bType = b.isArray ? 2 : ( b.isContainer ? 3 : 1 );
-                cmp = (aType > bType) ? -1 : 1;
+                cmp = (aType > bType) ? -1 : ((aType < bType) ? 1 : 0);
                 cmp = state.sortAsc ? cmp : -cmp;
 
                 // 同じ種類なら名前順にソート
