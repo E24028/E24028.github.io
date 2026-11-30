@@ -1175,14 +1175,6 @@ function getCurrentItems()
     // ソート（フォルダー優先 + 指定列ソート）
     items.sort(
         (a, b) => {
-            // let aType = a.isArray ? 2 : ( a.isContainer ? 3 : 1 );
-            // let bType = b.isArray ? 2 : ( b.isContainer ? 3 : 1 );
-
-            // if (aType !== bType)
-            // {
-                // return (aType > bType) ? -1 : 1;
-            // }
-
             let cmp = 0;
 
             if (state.sortBy === 'name')
@@ -1194,9 +1186,15 @@ function getCurrentItems()
                 } else {
                     cmp = a.key.localeCompare(b.key, 'ja');
                 }
-            } else if (state.sortBy === 'type') {
-                cmp = a.typeLabel.localeCompare(b.typeLabel, 'ja');
 
+                cmp = state.sortAsc ? cmp : -cmp;
+            } else if (state.sortBy === 'type') {
+                let aType = a.isArray ? 2 : ( a.isContainer ? 3 : 1 );
+                let bType = b.isArray ? 2 : ( b.isContainer ? 3 : 1 );
+                cmp = (aType > bType) ? -1 : 1;
+                cmp = state.sortAsc ? cmp : -cmp;
+
+                // 同じ種類なら名前順にソート
                 if (cmp === 0 && node.isArray)
                 {
                     cmp = Number(a.key) - Number(b.key);
@@ -1205,7 +1203,9 @@ function getCurrentItems()
                 }
             } else if (state.sortBy === 'size') {
                 cmp = a.size - b.size;
+                cmp = state.sortAsc ? cmp : -cmp;
 
+                // 同じサイズなら名前順にソート
                 if (cmp === 0 && node.isArray)
                 {
                     cmp = Number(a.key) - Number(b.key);
@@ -1213,7 +1213,7 @@ function getCurrentItems()
                     cmp = a.key.localeCompare(b.key, 'ja');
                 }
             }
-            return state.sortAsc ? cmp : -cmp;
+            return cmp;
         }
     );
 
