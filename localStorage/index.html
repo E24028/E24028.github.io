@@ -1184,6 +1184,7 @@ function getCurrentItems()
             // }
 
             let cmp = 0;
+
             if (state.sortBy === 'name')
             {
                 // 配列インデックスの場合は数値順
@@ -1195,8 +1196,22 @@ function getCurrentItems()
                 }
             } else if (state.sortBy === 'type') {
                 cmp = a.typeLabel.localeCompare(b.typeLabel, 'ja');
+
+                if (cmp === 0 && node.isArray)
+                {
+                    cmp = Number(a.key) - Number(b.key);
+                } else if (cmp === 0) {
+                    cmp = a.key.localeCompare(b.key, 'ja');
+                }
             } else if (state.sortBy === 'size') {
                 cmp = a.size - b.size;
+
+                if (cmp === 0 && node.isArray)
+                {
+                    cmp = Number(a.key) - Number(b.key);
+                } else if (cmp === 0) {
+                    cmp = a.key.localeCompare(b.key, 'ja');
+                }
             }
             return state.sortAsc ? cmp : -cmp;
         }
