@@ -1189,8 +1189,8 @@ function getCurrentItems()
 
                 cmp = state.sortAsc ? cmp : -cmp;
             } else if (state.sortBy === 'type') {
-                let aType = (getDataType(a) === 'Array') ? 2 : ( (getDataType(a) === 'Object') ? 3 : 1 );
-                let bType = (getDataType(b) === 'Array') ? 2 : ( (getDataType(b) === 'Object') ? 3 : 1 );
+                let aType = (a.dataType === 'Array') ? 2 : ( (a.dataType === 'Object') ? 3 : 1 );
+                let bType = (b.dataType === 'Array') ? 2 : ( (b.dataType === 'Object') ? 3 : 1 );
                 cmp = (aType > bType) ? -1 : ((aType < bType) ? 1 : 0);
                 cmp = state.sortAsc ? cmp : -cmp;
 
