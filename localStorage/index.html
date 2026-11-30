@@ -1951,7 +1951,7 @@ function handleContextMenu(e, item)
     let actions = [
         { label: (item.isContainer ? '開く' : '編集'), action: () => handleRowDblClick(item) },
         { label: (item.isContainer ? 'JSONとして編集' : ''), action: () => openEditModal(item) },
-        { label: 'ダウンロード', action: async () => saveToLocalFile() };
+        { label: 'ダウンロード', action: async () => saveToLocalFile() },
         { sep: true },
         { label: '切り取り', action: () => copyOrCut('cut') },
         { label: 'コピー', action: () => copyOrCut('copy') },
