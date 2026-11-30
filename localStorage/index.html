@@ -820,11 +820,13 @@ textarea.form-control
     <button class="tool-btn" id="btnRename" disabled title="名前の変更">✏️</button>
     <button class="tool-btn" id="btnDelete" disabled title="削除">🗑️</button>
     <div class="tool-sep"></div>
-    <button class="tool-btn responsive-menu" id="btnSaveLocal" title="ダウンロード">
-        <span>💾</span> <span class="menu-label">保存</span>
+    <button class="tool-btn responsive-menu" id="btnSaveLocal" title="エクスポート">
+        <span>💾</span>
+        <span class="menu-label">エクスポート</span>
     </button>
-    <button class="tool-btn responsive-menu" id="btnLoadLocal" title="アップロード">
-        <span>📂</span> <span class="menu-label">読み込み</span>
+    <button class="tool-btn responsive-menu" id="btnLoadLocal" title="インポート">
+        <span>📂</span>
+        <span class="menu-label">インポート</span>
     </button>
     <input type="file" id="hiddenFileInput" accept=".json,.txt,.html,.css,.js,.xml,.svg,.md,.csv,text/*,application/json" style="display: none;">
 
@@ -1947,8 +1949,9 @@ function handleContextMenu(e, item)
     menu.innerHTML = '';
 
     let actions = [
-        { label: '開く', action: () => handleRowDblClick(item) },
-        { label: (item.isContainer ? 'JSONとして編集' : '編集'), action: () => openEditModal(item) },
+        { label: (item.isContainer ? '開く' : '編集'), action: () => handleRowDblClick(item) },
+        { label: (item.isContainer ? 'JSONとして編集' : ''), action: () => openEditModal(item) },
+        { label: 'ダウンロード', action: async () => saveToLocalFile() };
         { sep: true },
         { label: '切り取り', action: () => copyOrCut('cut') },
         { label: 'コピー', action: () => copyOrCut('copy') },
@@ -1958,17 +1961,11 @@ function handleContextMenu(e, item)
         { label: '削除', action: () => deleteSelected() }
     ];
 
-    if (item.isContainer)
-    {
-        // 開くボタンを削除
-        actions = actions.slice(1);
-    }
-
     actions.forEach(
         (act) => {
             if (act.sep) {
                 menu.addElem('div', { className: 'context-sep' });
-            } else {
+            } else if (act.label) {
                 menu.addElem('div',
                     {
                         className: 'context-item',
