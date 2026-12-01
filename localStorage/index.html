@@ -1738,7 +1738,17 @@ function openEditModal(item)
 function openTextEditor(item)
 {
     if (!confirm('新しいタブで開きます。')) return;
+
+    // "data: "の文字数分を削除してURLを生成
     window.open(`https://e24028.github.io/テキストエディター2.html?select=${item.key.slice(6)}&fontSize=20px`, '_blank');
+}
+
+function openAnkiSheetEditor(item)
+{
+    if (!confirm('新しいタブで開きます。')) return;
+
+    // "anki_sheet_data_"の文字数分を削除してURLを生成
+    window.open(`https://e24028.github.io/anki_sheet_editor/#${item.key.slice(16)}`, '_blank');
 }
 
 // 入力値のスマート変換（数値・真偽値・JSON自動判定）
@@ -1989,6 +1999,7 @@ function handleContextMenu(e, item)
         { sep: true },
         { label: '名前を付けて保存', action: async () => saveToLocalFile() },
         { label: (item.key.startsWith('data: ') ? 'テキストエディターで開く' : ''), action: () => openTextEditor(item) },
+        { label: (item.key.startsWith('anki_sheet_data_') ? '暗記シートエディターで開く' : ''), action: () => openAnkiSheetEditor(item) },
         { sep: true },
         { label: '名前の変更', action: () => renameSelected() },
         { label: '削除', action: () => deleteSelected() }
