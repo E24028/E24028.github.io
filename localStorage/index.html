@@ -1988,7 +1988,7 @@ function handleContextMenu(e, item)
         { label: '複製', action: () => duplicateSelected() },
         { sep: true },
         { label: '名前を付けて保存', action: async () => saveToLocalFile() },
-        { label: (item.key.startsWith('data: ') : 'テキストエディターで開く' ? ''), action: () => openTextEditor(item) },
+        { label: (item.key.startsWith('data: ') ? 'テキストエディターで開く' : ''), action: () => openTextEditor(item) },
         { sep: true },
         { label: '名前の変更', action: () => renameSelected() },
         { label: '削除', action: () => deleteSelected() }
