@@ -1738,7 +1738,7 @@ function openEditModal(item)
 function openTextEditor(item)
 {
     if (!confirm('新しいタブで開きます。')) return;
-    window.open(`https://e24028.github.io/テキストエディター2.html?select=${item.key}&fontSize=20px`, '_blank');
+    window.open(`https://e24028.github.io/テキストエディター2.html?select=${item.key.slice(6)}&fontSize=20px`, '_blank');
 }
 
 // 入力値のスマート変換（数値・真偽値・JSON自動判定）
