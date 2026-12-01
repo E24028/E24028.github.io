@@ -36,6 +36,16 @@ body
     background-color: var(--bg-window);
     color: var(--text-main);
     height: 100vh;
+    flex-direction: column;
+    overflow: hidden;
+    font-size: 13px;
+}
+
+#main
+{
+    background-color: var(--bg-window);
+    color: var(--text-main);
+    height: 100vh;
     display: flex;
     flex-direction: column;
     overflow: hidden;
@@ -240,6 +250,8 @@ body
     padding: 0 12px;
     gap: 4px;
     border-bottom: 1px solid var(--border-color);
+    max-width: 100%;
+    overflow: auto;
 }
 
 .tool-btn
@@ -403,7 +415,7 @@ body
     background-color: var(--bg-selected);
 }
 
-.file-row > div
+.file-row > div, .file-name-text
 {
     padding: 0 6px;
     overflow: hidden;
@@ -431,6 +443,11 @@ body
     font-size: 12px;
 }
 
+.file-name-text
+{
+    width: calc(100% - 30px);
+}
+
 /* 大アイコン表示モード */
 .file-list.grid-view
 {
@@ -439,6 +456,7 @@ body
     gap: 8px;
     align-content: start;
     padding: 12px;
+    width: 100%;
 }
 
 .file-list.grid-view .file-row
@@ -627,6 +645,7 @@ body
     border-radius: 8px;
     width: 520px;
     max-width: 90vw;
+    max-height: 90vh;
     box-shadow: 0 8px 24px rgba(0,0,0,0.2);
     display: flex;
     flex-direction: column;
@@ -764,117 +783,124 @@ textarea.form-control
 
     .search-box
     {
-        width: 140px;
+        width: 160px;
     }
 
     .details-pane
     {
         width: 220px;
     }
+
+    .list-header, .file-row
+    {
+        grid-template-columns: 32px minmax(240px, 2fr) 90px 60px 60px;
+    }
 }
 </style>
 </head>
 <body>
 
-<!-- タブバー -->
-<div class="titlebar">
-    <div class="tab">
-        <div class="tab-icon" id="tabIcon"></div>
-        <div class="tab-title" id="tabTitle">ホーム</div>
-        <div class="tab-close">×</div>
-    </div>
-     <div class="tab-new">＋</div>
-</div>
-
-<!-- ナビゲーション＆アドレスバー -->
-<div class="navbar">
-    <button class="nav-btn" id="btnBack" title="戻る" disabled>←</button>
-    <button class="nav-btn" id="btnForward" title="進む" disabled>→</button>
-    <button class="nav-btn" id="btnUp" title="上の階層へ" disabled>↑</button>
-    <button class="nav-btn" id="btnRefresh" title="最新の情報に更新">↻</button>
-
-    <div class="address-bar">
-        <span style="color: #666; cursor: pointer;">💻</span>
-        <div class="breadcrumb" id="breadcrumb"></div>
+<div id="main">
+    <!-- タブバー -->
+    <div class="titlebar">
+        <div class="tab">
+            <div class="tab-icon" id="tabIcon"></div>
+            <div class="tab-title" id="tabTitle">ホーム</div>
+            <div class="tab-close">×</div>
+        </div>
+        <div class="tab-new">＋</div>
     </div>
 
-    <div class="search-box">
-        <input type="text" id="searchInput" placeholder="現在のフォルダーの検索">
-        <span style="color: #666; font-size: 12px; cursor: pointer;">🔍</span>
+    <!-- ナビゲーション＆アドレスバー -->
+    <div class="navbar">
+        <button class="nav-btn" id="btnBack" title="戻る" disabled>←</button>
+        <button class="nav-btn" id="btnForward" title="進む" disabled>→</button>
+        <button class="nav-btn" id="btnUp" title="上の階層へ" disabled>↑</button>
+        <button class="nav-btn" id="btnRefresh" title="最新の情報に更新">↻</button>
+
+        <div class="address-bar">
+            <span style="color: #666; cursor: pointer;">💻</span>
+            <div class="breadcrumb" id="breadcrumb"></div>
+        </div>
+
+        <div class="search-box">
+            <input type="text" id="searchInput" placeholder="現在のフォルダーの検索">
+            <span style="color: #666; font-size: 12px; cursor: pointer;">🔍</span>
+        </div>
     </div>
-</div>
 
-<!-- ツールバー -->
-<div class="toolbar">
-    <button class="tool-btn responsive-menu" id="btnNewFile" title="新規ファイル">
-        <span style="color: var(--accent-color); font-weight: bold;">＋</span> <span class="menu-label">新規ファイル</span>
-    </button>
-    <button class="tool-btn responsive-menu" id="btnNewFolder" title="新規フォルダー">
-        <span style="color: #ffb900; font-weight: bold;">📁</span> <span class="menu-label">新規フォルダー</span>
-    </button>
-    <div class="tool-sep"></div>
-    <button class="tool-btn" id="btnCut" disabled title="切り取り">✂️</button>
-    <button class="tool-btn" id="btnCopy" disabled title="コピー">📋</button>
-    <button class="tool-btn" id="btnPaste" disabled title="貼り付け">📥</button>
-    <button class="tool-btn" id="btnDuplicate" disabled title="複製">📑</button>
-    <button class="tool-btn" id="btnRename" disabled title="名前の変更">✏️</button>
-    <button class="tool-btn" id="btnDelete" disabled title="削除">🗑️</button>
-    <div class="tool-sep"></div>
-    <button class="tool-btn responsive-menu" id="btnSaveLocal" title="エクスポート">
-        <span>💾</span>
-        <span class="menu-label">エクスポート</span>
-    </button>
-    <button class="tool-btn responsive-menu" id="btnLoadLocal" title="インポート">
-        <span>📂</span>
-        <span class="menu-label">インポート</span>
-    </button>
-    <input type="file" id="hiddenFileInput" accept=".json,.txt,.html,.css,.js,.xml,.svg,.md,.csv,text/*,application/json" style="display: none;">
-
-    <div class="toolbar-right">
-        <button class="tool-btn responsive-menu" id="btnSort" title="並べ替え">⇅ <span class="menu-label">並べ替え</span></button>
-        <button class="tool-btn responsive-menu" id="btnViewToggle" title="表示切替">☰ <span class="menu-label">表示切替</span></button>
+    <!-- ツールバー -->
+    <div class="toolbar">
+        <button class="tool-btn responsive-menu" id="btnNewFile" title="新規ファイル">
+            <span style="color: var(--accent-color); font-weight: bold;">＋</span> <span class="menu-label">新規ファイル</span>
+        </button>
+        <button class="tool-btn responsive-menu" id="btnNewFolder" title="新規フォルダー">
+            <span style="color: #ffb900; font-weight: bold;">📁</span> <span class="menu-label">新規フォルダー</span>
+        </button>
         <div class="tool-sep"></div>
-        <button class="tool-btn responsive-menu" id="btnDetailsToggle" title="詳細">ℹ️ <span class="menu-label">詳細</span></button>
-    </div>
-</div>
+        <button class="tool-btn" id="btnCut" disabled title="切り取り">✂️</button>
+        <button class="tool-btn" id="btnCopy" disabled title="コピー">📋</button>
+        <button class="tool-btn" id="btnPaste" disabled title="貼り付け">📥</button>
+        <button class="tool-btn" id="btnDuplicate" disabled title="複製">📑</button>
+        <button class="tool-btn" id="btnRename" disabled title="名前の変更">✏️</button>
+        <button class="tool-btn" id="btnDelete" disabled title="削除">🗑️</button>
+        <div class="tool-sep"></div>
+        <button class="tool-btn responsive-menu" id="btnSaveLocal" title="名前を付けて保存">
+            <span>💾</span>
+            <span class="menu-label">名前を付けて保存</span>
+        </button>
+        <button class="tool-btn responsive-menu" id="btnLoadLocal" title="アップロード">
+            <span>📂</span>
+            <span class="menu-label">アップロード</span>
+        </button>
+        <input type="file" id="hiddenFileInput" accept=".json,.txt,.html,.css,.js,.xml,.svg,.md,.csv,text/*,application/json" style="display: none;">
 
-<!-- メインワークスペース -->
-<div class="workspace">
-    <!-- サイドバー -->
-    <div class="sidebar responsive-sidebar" id="sidebar"></div>
-
-    <!-- ファイルリスト -->
-    <div class="main-pane" id="mainPane">
-        <div class="list-header" id="listHeader">
-            <div><input type="checkbox" id="checkAll"></div>
-            <div data-sort="name">名前 <span id="sortIndicatorName">▲</span></div>
-            <div data-sort="type">種類 <span id="sortIndicatorType"></span></div>
-            <div data-sort="size">サイズ <span id="sortIndicatorSize"></span></div>
-            <div>データ型</div>
+        <div class="toolbar-right">
+            <button class="tool-btn responsive-menu" id="btnSort" title="並べ替え">⇅ <span class="menu-label">並べ替え</span></button>
+            <button class="tool-btn responsive-menu" id="btnViewToggle" title="表示切替">☰ <span class="menu-label">表示切替</span></button>
+            <div class="tool-sep"></div>
+            <button class="tool-btn responsive-menu" id="btnDetailsToggle" title="詳細">ℹ️ <span class="menu-label">詳細</span></button>
         </div>
-        <div class="file-list" id="fileList">
-            <div style="padding: 24px; text-align: center; color: #888;">読み込み中...</div>
+    </div>
+
+    <!-- メインワークスペース -->
+    <div class="workspace">
+        <!-- サイドバー -->
+        <div class="sidebar responsive-sidebar" id="sidebar"></div>
+
+        <!-- ファイルリスト -->
+        <div class="main-pane" id="mainPane">
+            <div class="list-header" id="listHeader">
+                <div><input type="checkbox" id="checkAll"></div>
+                <div data-sort="name">名前 <span id="sortIndicatorName">▲</span></div>
+                <div data-sort="type">種類 <span id="sortIndicatorType"></span></div>
+                <div data-sort="size">サイズ <span id="sortIndicatorSize"></span></div>
+                <div>データ型</div>
+            </div>
+            <div class="file-list" id="fileList">
+                <div style="padding: 24px; text-align: center; color: #888;">読み込み中...</div>
+            </div>
+        </div>
+
+        <!-- 詳細ペイン -->
+        <div class="details-pane" id="detailsPane">
+            <div class="details-icon" id="detailsIcon"></div>
+            <div class="details-title" id="detailsTitle">ホーム</div>
+            <div class="details-info" id="detailsInfo"></div>
+            <div class="preview-box" id="detailsPreview" style="display: none;"></div>
         </div>
     </div>
 
-    <!-- 詳細ペイン -->
-    <div class="details-pane" id="detailsPane">
-        <div class="details-icon" id="detailsIcon"></div>
-        <div class="details-title" id="detailsTitle">ホーム</div>
-        <div class="details-info" id="detailsInfo"></div>
-        <div class="preview-box" id="detailsPreview" style="display: none;"></div>
+    <!-- ステータスバー -->
+    <div class="statusbar">
+        <span id="statusCount">0 個の項目</span>
+        <span id="statusSelected"></span>
+        <span style="margin-left: auto;" id="statusStorageSize">使用容量: 0 KB</span>
     </div>
-</div>
 
-<!-- ステータスバー -->
-<div class="statusbar">
-    <span id="statusCount">0 個の項目</span>
-    <span id="statusSelected"></span>
-    <span style="margin-left: auto;" id="statusStorageSize">使用容量: 0 KB</span>
+    <!-- コンテキストメニュー -->
+    <div class="context-menu" id="contextMenu"></div>
 </div>
-
-<!-- コンテキストメニュー -->
-<div class="context-menu" id="contextMenu"></div>
 
 <!-- モーダルダイアログ -->
 <div class="modal-overlay" id="modalOverlay">
@@ -927,7 +953,7 @@ document.addEventListener('DOMContentLoaded',
     }
 );
 
-// ハッシュからパスを復元 (/localStorage/a/b -> ['a', 'b'])
+// ハッシュからパスを復元 (/localStorage/a/b → ['a', 'b'])
 function initFromHash()
 {
     let hash = getHash().decode();
@@ -1709,6 +1735,12 @@ function openEditModal(item)
     );
 }
 
+function openTextEditor(item)
+{
+    if (!confirm('新しいタブで開きます。')) return;
+    window.open(`https://e24028.github.io/テキストエディター2.html?select=${item.key}&fontSize=20px`, '_blank');
+}
+
 // 入力値のスマート変換（数値・真偽値・JSON自動判定）
 function parseInputValue(raw)
 {
@@ -1735,8 +1767,7 @@ function renameSelected()
         return;
     }
 
-    showModal(
-        '名前の変更',
+    showModal('名前の変更',
         (body) => {
             let g = body.addElem('div', { className: 'form-group' });
             g.addElem('label', { innerText: '新しい名前' });
@@ -1951,11 +1982,13 @@ function handleContextMenu(e, item)
     let actions = [
         { label: (item.isContainer ? '開く' : '編集'), action: () => handleRowDblClick(item) },
         { label: (item.isContainer ? 'JSONとして編集' : ''), action: () => openEditModal(item) },
-        { label: 'ダウンロード', action: async () => saveToLocalFile() },
         { sep: true },
         { label: '切り取り', action: () => copyOrCut('cut') },
         { label: 'コピー', action: () => copyOrCut('copy') },
         { label: '複製', action: () => duplicateSelected() },
+        { sep: true },
+        { label: '名前を付けて保存', action: async () => saveToLocalFile() },
+        { label: (item.key.startsWith('data: ') : 'テキストエディターで開く' ? ''), action: () => openTextEditor(item) },
         { sep: true },
         { label: '名前の変更', action: () => renameSelected() },
         { label: '削除', action: () => deleteSelected() }
@@ -2001,8 +2034,11 @@ function showModal(title, renderBodyFn, onSaveFn)
     let overlay = s('modalOverlay');
     overlay.style.display = 'flex';
 
+    s('main').setAttribute('inert', '');
+
     let closeModal = () => {
         overlay.style.display = 'none';
+        s('main').removeAttribute('inert');
     };
 
     s('modalClose').onclick = closeModal;
