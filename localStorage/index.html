@@ -837,14 +837,14 @@ textarea.form-control
             <span style="color: #ffb900; font-weight: bold;">📁</span> <span class="menu-label">新規フォルダー</span>
         </button>
         <div class="tool-sep"></div>
-        <button class="tool-btn" id="btnCut" disabled title="切り取り">✂️</button>
-        <button class="tool-btn" id="btnCopy" disabled title="コピー">📋</button>
-        <button class="tool-btn" id="btnPaste" disabled title="貼り付け">📥</button>
-        <button class="tool-btn" id="btnDuplicate" disabled title="複製">📑</button>
-        <button class="tool-btn" id="btnRename" disabled title="名前の変更">✏️</button>
-        <button class="tool-btn" id="btnDelete" disabled title="削除">🗑️</button>
+        <button class="tool-btn" id="btnCut" disabled title="切り取り、Ctrl+C、Delete">✂️</button>
+        <button class="tool-btn" id="btnCopy" disabled title="コピー、Ctrl+C">📋</button>
+        <button class="tool-btn" id="btnPaste" disabled title="貼り付け、Ctrl+V">📥</button>
+        <button class="tool-btn" id="btnDuplicate" disabled title="複製、Ctrl+D">📑</button>
+        <button class="tool-btn" id="btnRename" disabled title="名前の変更、F2">✏️</button>
+        <button class="tool-btn" id="btnDelete" disabled title="削除、Delete">🗑️</button>
         <div class="tool-sep"></div>
-        <button class="tool-btn responsive-menu" id="btnSaveLocal" title="名前を付けて保存">
+        <button class="tool-btn responsive-menu" id="btnSaveLocal" title="名前を付けて保存、Ctrl+S">
             <span>💾</span>
             <span class="menu-label">名前を付けて保存</span>
         </button>
@@ -906,12 +906,12 @@ textarea.form-control
     <div class="modal">
         <div class="modal-header">
             <span id="modalTitle">タイトル</span>
-            <button class="nav-btn" id="modalClose">✕</button>
+            <button class="nav-btn" id="modalClose" title="キャンセル、Esc">✕</button>
         </div>
         <div class="modal-body" id="modalBody"></div>
         <div class="modal-footer">
-            <button class="btn" id="modalCancel">キャンセル</button>
-            <button class="btn btn-primary" id="modalSave">保存</button>
+            <button class="btn" id="modalCancel" title="キャンセル、Esc">キャンセル</button>
+            <button class="btn btn-primary" id="modalSave" title="保存、Ctrl+Enter">保存</button>
         </div>
     </div>
 </div>
@@ -1638,7 +1638,7 @@ function openCreateModal(isFolder)
             if (!isArrayParent)
             {
                 let g1 = body.addElem('div', { className: 'form-group' });
-                g1.addElem('label', { innerText: 'キー名（名前）' });
+                g1.addElem('label', { innerText: 'キー名（名前）', for: 'inputNewKey' });
                 g1.addElem('input',
                     {
                         id: 'inputNewKey',
@@ -1657,14 +1657,14 @@ function openCreateModal(isFolder)
 
             if (isFolder) {
                 let gType = body.addElem('div', { className: 'form-group' });
-                gType.addElem('label', { innerText: 'フォルダーの種類' });
+                gType.addElem('label', { innerText: 'フォルダーの種類', for: 'inputFolderType' });
                 let sel = gType.addElem('select', { id: 'inputFolderType', className: 'form-control' });
-                sel.addElem('option', { value: 'object', innerText: 'Object ({}) - キーと値のペア' });
-                sel.addElem('option', { value: 'array', innerText: 'Array ([]) - リスト形式' });
+                sel.addElem('option', { value: 'object', innerText: 'Object（{}）- キーと値のペア' });
+                sel.addElem('option', { value: 'array', innerText: 'Array（[]）- 配列形式' });
             } else {
                 let gVal = body.addElem('div', { className: 'form-group' });
 
-                gVal.addElem('label', { innerText: '値（JSON文字列を入力すると自動でフォルダー展開されます）' });
+                gVal.addElem('label', { innerText: '値（JSON文字列を入力すると自動でフォルダー展開されます）', for: 'inputNewVal' });
                 gVal.addElem('textarea',
                     {
                         id: 'inputNewVal',
@@ -1712,7 +1712,7 @@ function openEditModal(item)
     showModal(`『${item.key}』を編集`,
         (body) => {
             let gVal = body.addElem('div', { className: 'form-group' });
-            gVal.addElem('label', { innerText: '値（JSON形式で保存するとフォルダーとして展開されます）' });
+            gVal.addElem('label', { innerText: '値（JSON形式で保存するとフォルダーとして展開されます）', for: 'inputEditVal' });
             let initialText = item.isContainer
                 ? item.value.JSONstring(null, 4)
                 : String(item.value);
@@ -1733,17 +1733,17 @@ function openEditModal(item)
     );
 }
 
-function openTextEditor(item)
+function openTextEditor(item, v2)
 {
-    if (!confirm('新しいタブで開きます。')) return;
+    if (!confirm('新しいタブで開きますか？')) return;
 
     // "data: "の文字数分を削除してURLを生成
-    window.open(`https://e24028.github.io/テキストエディター2.html?select=${item.key.slice(6)}&fontSize=20px`, '_blank');
+    window.open(`https://e24028.github.io/テキストエディター2${v2 ? '' : ' Gemini2'}.html?select=${item.key.slice(6)}&fontSize=20px`, '_blank');
 }
 
 function openAnkiSheetEditor(item)
 {
-    if (!confirm('新しいタブで開きます。')) return;
+    if (!confirm('新しいタブで開きますか？')) return;
 
     // "anki_sheet_data_"の文字数分を削除してURLを生成
     window.open(`https://e24028.github.io/anki_sheet_editor/#${item.key.slice(16)}`, '_blank');
@@ -1778,7 +1778,7 @@ function renameSelected()
     showModal('名前の変更',
         (body) => {
             let g = body.addElem('div', { className: 'form-group' });
-            g.addElem('label', { innerText: '新しい名前' });
+            g.addElem('label', { innerText: '新しい名前', for: 'inputRename' });
             g.addElem('input',
                 {
                     id: 'inputRename',
@@ -1996,7 +1996,8 @@ function handleContextMenu(e, item)
         { label: '複製', action: () => duplicateSelected() },
         { sep: true },
         { label: '名前を付けて保存', action: async () => saveToLocalFile() },
-        { label: ((item.key.startsWith('data: ') && (state.currentPath.length === 0)) ? 'テキストエディター2 で開く' : ''), action: () => openTextEditor(item) },
+        { label: ((item.key.startsWith('data: ') && (state.currentPath.length === 0)) ? 'テキストエディター2 で開く' : ''), action: () => openTextEditor(item, false) },
+        { label: ((item.key.startsWith('data: ') && (state.currentPath.length === 0)) ? 'テキストエディター2Gemini2 で開く' : ''), action: () => openTextEditor(item, true) },
         { label: ((item.key.startsWith('anki_sheet_data_') && (state.currentPath.length === 0)) ? '暗記シートエディター で開く' : ''), action: () => openAnkiSheetEditor(item) },
         { sep: true },
         { label: '名前の変更', action: () => renameSelected() },
@@ -2205,12 +2206,16 @@ function bindEvents()
             if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'c') copyOrCut('copy');
             if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'x') copyOrCut('cut');
             if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'v') pasteClipboard();
+            if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') saveToLocalFile();
 
             if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'd')
             {
                 e.preventDefault();
                 duplicateSelected();
             }
+
+            if (e.key.toLowerCase() === 'esc' && s('modalOverlay').style.display === 'flex') s('modalCancel').click();
+            if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'enter' && s('modalOverlay').style.display === 'flex') s('modalSave').click();
         }
     );
 }
