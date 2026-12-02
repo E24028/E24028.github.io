@@ -189,11 +189,13 @@ textarea
     zoom: 100%;
     width: 560px;
     max-width: calc(100vw - 32px);
-    height: 440px;
+    /* height: 440px; */
+    height: 300px;
     max-height: calc(100vh - 32px);
     border: 6px solid rgb(127, 127, 127);
     border-radius: 25px;
-    margin: calc(50vh - 220px) auto;
+    /* margin: calc(50vh - 220px) auto; */
+    margin: calc(50vh - 300px) auto;
     padding: 16px 20px;
     background-color: white;
     color: black;
@@ -432,7 +434,7 @@ body.hide-answers .answer-cell span
 }
 </style>
 </head>
-<body onload="onLoad()">
+<body onload="onLoad()" onhashchange="onHashChange()" onkeydown="onKeyDown(event)">
 <div id="main">
     <div class="control-panel">
         <div class="control-header">
@@ -626,7 +628,8 @@ function renderWorksheet()
     localStorage.setItem(`${STORAGE_PREFIX}${storageId}`,
         JSON.stringify(
             {
-                'title': (titleText === presetTitle) ? '' : titleText,
+                // 'title': (titleText === presetTitle) ? '' : titleText,
+                'title': titleText,
                 'text': (rawText === presetText) ? '' : rawText,
                 'count': (defaultCount === 1) ? '' : defaultCount,
                 'answer': (document.body.classList.contains('hide-answers')) ? 'hidden' : ''
@@ -789,13 +792,13 @@ function getSavedSheets()
                 list.push(
                     {
                         id: id,
-                        title: data.title || presetTitle,
+                        title: data.title, // || presetTitle
                         text: data.text || presetText,
                         isEmpty: (!data.title && !data.text)
                     }
                 );
             } catch (e) {
-                console.error('データの解析に失敗:', key, e);
+                console.error('データの解析に失敗：', key, e);
             }
         }
     }
@@ -1021,13 +1024,21 @@ function closeModal(boolean)
     s('modal').style.display = 'none';
 }
 
-window.addEventListener('hashchange',
-    () => {
-        // console.log('URLの遷移を検知しました。');
-        loadSheetData(getHash());
-        renderStorageList();
+function onKeyDown(e)
+{
+    if (e.key === 'b' && e.ctrlKey)
+    {
+        e.preventDafault();
+        insertBracket();
     }
-);
+}
+
+function onHashChange()
+{
+    // console.log('URLの遷移を検知しました。');
+    loadSheetData(getHash());
+    renderStorageList();
+}
 
 if ('serviceWorker' in navigator)
 {
