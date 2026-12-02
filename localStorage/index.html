@@ -798,8 +798,7 @@ textarea.form-control
 }
 </style>
 </head>
-<body>
-
+<body onload="onLoad()" onstorage="renderAll()">
 <div id="main">
     <!-- タブバー -->
     <div class="titlebar">
@@ -945,13 +944,12 @@ let state = {
 };
 
 // 初期化
-document.addEventListener('DOMContentLoaded',
-    () => {
-        initFromHash();
-        bindEvents();
-        renderAll();
-    }
-);
+function onLoad()
+{
+    initFromHash();
+    bindEvents();
+    renderAll();
+}
 
 // ハッシュからパスを復元 (/localStorage/a/b → ['a', 'b'])
 function initFromHash()
@@ -1773,7 +1771,7 @@ function renameSelected()
 
     if (node.isArray)
     {
-        alert('配列(Array)のインデックス番号は直接変更できません。');
+        alert('配列（Array）のインデックス番号は直接変更できません。');
         return;
     }
 
@@ -1998,8 +1996,8 @@ function handleContextMenu(e, item)
         { label: '複製', action: () => duplicateSelected() },
         { sep: true },
         { label: '名前を付けて保存', action: async () => saveToLocalFile() },
-        { label: (item.key.startsWith('data: ') ? 'テキストエディターで開く' : ''), action: () => openTextEditor(item) },
-        { label: (item.key.startsWith('anki_sheet_data_') ? '暗記シートエディターで開く' : ''), action: () => openAnkiSheetEditor(item) },
+        { label: ((item.key.startsWith('data: ') && (state.currentPath.length === 0)) ? 'テキストエディター2 で開く' : ''), action: () => openTextEditor(item) },
+        { label: ((item.key.startsWith('anki_sheet_data_') && (state.currentPath.length === 0)) ? '暗記シートエディター で開く' : ''), action: () => openAnkiSheetEditor(item) },
         { sep: true },
         { label: '名前の変更', action: () => renameSelected() },
         { label: '削除', action: () => deleteSelected() }
