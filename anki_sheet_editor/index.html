@@ -190,7 +190,7 @@ textarea
     width: 560px;
     max-width: calc(100vw - 32px);
     /* height: 440px; */
-    height: 300px;
+    height: 600px;
     max-height: calc(100vh - 32px);
     border: 6px solid rgb(127, 127, 127);
     border-radius: 25px;
@@ -440,12 +440,12 @@ body.hide-answers .answer-cell span
         <div class="control-header">
             <h1>暗記シートエディター</h1>
             <div class="btn-group">
-                <button onclick="openStorageModal()">シート一覧</button>
-                <button onclick="aiFormat(event)">AIフォーマット</button>
-                <button onclick="insertBracket(event)">【】を挿入</button>
-                <button onclick="toggleAnswer()" id="toggleAnswerBtn">解答を隠す</button>
+                <button onclick="openStorageModal()" title="シート一覧、Ctrl+O">シート一覧</button>
+                <button onclick="aiFormat(event)" title="AIフォーマット、Alt+I">AIフォーマット</button>
+                <button onclick="insertBracket(event)" title="【】を挿入、Ctrl+B">【】を挿入</button>
+                <button onclick="toggleAnswer()" id="toggleAnswerBtn" title="回答を隠す、Ctrl+H">解答を隠す</button>
                 <!--<button onclick="backSample()">サンプルに戻す</button>-->
-                <button class="primary" onclick="print()">印刷</button>
+                <button class="primary" onclick="print()" title="印刷、Ctrl+P">印刷</button>
             </div>
         </div>
         <p class="hint">
@@ -727,6 +727,8 @@ function insertBracket(e)
 async function aiFormat(e)
 {
     e.preventDefault();
+
+    if (!confirm('AIの校正を開始しますか？')) return;
     toggleDisableForm(true);
 
     try
@@ -1028,8 +1030,26 @@ function onKeyDown(e)
 {
     if (e.key === 'b' && e.ctrlKey)
     {
-        e.preventDafault();
+        e.preventDefault();
         insertBracket();
+    }
+
+    if (e.key === 'o' && e.ctrlKey)
+    {
+        e.preventDefault();
+        openStorageModal();
+    }
+
+    if (e.key === 'h' && e.ctrlKey)
+    {
+        e.preventDefault();
+        toggleAnswer();
+    }
+
+    if (e.key === 'i' && e.altKey)
+    {
+        e.preventDefault();
+        aiFormat();
     }
 }
 
