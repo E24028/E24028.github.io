@@ -535,7 +535,7 @@ function loadSheetData(targetId)
     storageId = targetId;
     let storage = JSON.parse(localStorage.getItem(`${STORAGE_PREFIX}${storageId}`) || '{}');
 
-    titleInput.value = storage.searchKey('title') || presetTitle;
+    titleInput.value = storage.searchKey('title'); // || presetTitle;
     editor.value = storage.searchKey('text') || presetText;
     countInput.value = storage.searchKey('count') || '1';
 
@@ -710,7 +710,7 @@ function renderWorksheet()
 // 選択範囲を【】で囲むボタン（javascript.js の getSelection / setSelection を活用）
 function insertBracket(e)
 {
-    e.preventDefault();
+    if (e) e.preventDefault();
     let [left, center, right] = editor.getSelection();
 
     if (center)
@@ -726,7 +726,7 @@ function insertBracket(e)
 
 async function aiFormat(e)
 {
-    e.preventDefault();
+    if (e) e.preventDefault();
 
     if (!confirm('AIの校正を開始しますか？')) return;
     toggleDisableForm(true);
@@ -1028,6 +1028,8 @@ function closeModal(boolean)
 
 function onKeyDown(e)
 {
+    if (!e) return;
+
     if (e.key === 'b' && e.ctrlKey)
     {
         e.preventDefault();
