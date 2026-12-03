@@ -47,8 +47,8 @@ body
 }
 </style>
 </head>
-<body>
-<div id="main" class="bg-slate-50 dark:bg-slate-900 text-slate-800 dark:text-slate-100 h-screen flex flex-col overflow-hidden transition-colors duration-200">
+<body class="bg-slate-50 dark:bg-slate-900 text-slate-800 dark:text-slate-100 transition-colors duration-200">
+<div id="main" class="h-screen flex flex-col overflow-hidden">
     <header class="bg-white dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700 shrink-0 z-30 shadow-sm">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex items-center justify-between">
             <div class="flex items-center space-x-3">
@@ -812,15 +812,15 @@ async function handleGenerateQuiz(e)
 
     showLoading('AIがクイズを作成中...', '入力に合わせた最適な問題を生成しています');
 
-    let systemPrompt = `あなたは優秀なクイズ作成AIです。指定された形式に従ってクイズを作成し、指定されたJSON構造のみを出力してください。Markdownのコードブロック(\`\`\`json ...)や解説テキストは含めず、純粋なJSON文字列のみを出力してください。なお、正解を必ず確認し、選択肢式の場合は、正解の選択肢を必ず入れてください。`;
+    let systemPrompt = `あなたは優秀なクイズ作成AIです。指定された形式に従ってクイズを作成し、指定されたJSON構造のみを出力してください。Markdownのコードブロック(\`\`\`json ...)や解説テキストは含めず、純粋なJSON文字列のみを出力してください。なお、問題の意図を明確にし、選択肢式の場合は、正解の選択肢を必ずひとつだけ含めてください。`;
 
-    let userPrompt = `題名：${topic}
-${topic2 ? `重点分野：${topic2}\n`: ''}
-問題数：${count}問
-難易度：${difficulty}
-形式：${type === 'mixed' ? '選択式と記述式の混合' : (type === 'choice' ? '選択式のみ' : '記述式のみ')}
+    let userPrompt = `・題名：${topic}
+・${topic2 ? `重点分野：${topic2}\n`: ''}
+・問題数：${count}問
+・難易度：${difficulty}
+・形式：${type === 'mixed' ? '選択式と記述式の混合' : (type === 'choice' ? '選択式のみ' : '記述式のみ')}
 
-出力形式のJSONフォーマット：
+・出力形式のJSONフォーマット：
 [
     {
         "id": 1,
@@ -1133,12 +1133,12 @@ async function gradeTextAnswerWithAI(question, modelAnswer, userAnswer, maxPoint
 
     let sysPrompt = `あなたは公正で親切なクイズ採点AIです。問題と正解例に対してユーザーの回答を比較採点し、以下のJSON形式のみを出力してください。余計な文章やMarkdown枠は含めないでください。`;
 
-    let userPrompt = `問題：${question}
-解答例：${modelAnswer}
-ユーザーの回答：${userAnswer}
-配点満点：${maxPoints}点
+    let userPrompt = `・問題：${question}
+・解答例：${modelAnswer}
+・ユーザーの回答：${userAnswer}
+・配点満点：${maxPoints}点
 
-出力JSONフォーマット：
+・出力JSONフォーマット：
 {
     "score": 数値 (0 〜 ${maxPoints}),
     "isCorrect": true または false (部分点以上ならtrue),
