@@ -49,268 +49,270 @@ body
 </head>
 <body class="bg-slate-50 dark:bg-slate-900 text-slate-800 dark:text-slate-100 h-screen flex flex-col overflow-hidden transition-colors duration-200">
 
-<header class="bg-white dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700 shrink-0 z-30 shadow-sm">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex items-center justify-between">
-        <div class="flex items-center space-x-3">
-            <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-blue-600 to-indigo-500 flex items-center justify-center text-white shadow-md">
-                <i class="fa-solid fa-brain text-xl"></i>
-            </div>
-            <div>
-                <h1 class="text-lg font-bold leading-tight">AI Quiz Master</h1>
-                <p class="text-xs text-slate-500 dark:text-slate-400">AI自動問題生成 & 記述自動採点</p>
-            </div>
-        </div>
-
-        <!-- 連続日数 (Streak) バッジ & ダークモード切り替え -->
-        <div class="flex items-center space-x-3">
-            <div id="streakBadge" class="flex items-center bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 px-3 py-1.5 rounded-full text-amber-700 dark:text-amber-400 font-semibold text-sm shadow-xs">
-                <i class="fa-solid fa-fire text-amber-500 mr-1.5 animate-bounce"></i>
-                <span id="streakCountText">0</span>日連続
-            </div>
-            <button id="themeToggleBtn" class="p-2 text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-700 transition">
-                <i class="fa-solid fa-moon text-lg" id="themeIcon"></i>
-            </button>
-        </div>
-    </div>
-
-    <!-- タブナビゲーション -->
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 flex border-t border-slate-100 dark:border-slate-700/50">
-        <!-- サイドパネルトグルボタン -->
-        <button id="sidebarToggleBtn" onclick="toggleSidebar()" class="p-2 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 rounded-xl transition flex items-center gap-1.5 text-sm font-medium" title="保存済みクイズ一覧">
-            <span style="font-size: 20px;">≡</span>
-        </button>
-
-        <button id="tabGenBtn" onclick="switchTab('generate')" class="tab-btn px-4 py-3 text-sm font-medium border-b-2 border-blue-600 text-blue-600 dark:text-blue-400 flex items-center gap-2">
-            <i class="fa-solid fa-wand-magic-sparkles"></i>
-            <span>クイズ生成</span>
-        </button>
-        <button id="tabPlayBtn" onclick="switchTab('play')" class="tab-btn px-4 py-3 text-sm font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-700 dark:text-slate-400 flex items-center gap-2">
-            <i class="fa-solid fa-gamepad"></i>
-            <span>クイズ実施</span>
-            <span id="playBadge" class="hidden w-2 h-2 rounded-full bg-blue-500"></span>
-        </button>
-        <button id="tabHistBtn" onclick="switchTab('history')" class="tab-btn px-4 py-3 text-sm font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-700 dark:text-slate-400 flex items-center gap-2">
-            <i class="fa-solid fa-clock-rotate-left"></i>
-            <span>履歴</span>
-        </button>
-    </div>
-</header>
-
-<div class="flex-1 flex max-w-7xl w-full mx-auto relative overflow-hidden h-full min-h-0">
-
-    <!-- サイドパネル（保存済みクイズセット一覧） -->
-    <aside id="sidebar" class="w-80 bg-white dark:bg-slate-800 border-r border-slate-200 dark:border-slate-700 flex flex-col transition-all duration-300 absolute md:relative z-20 h-full -translate-x-full md:translate-x-0 shrink-0 shadow-lg md:shadow-none">
-        <div class="p-4 border-b border-slate-100 dark:border-slate-700/60 space-y-3">
-            <div class="flex items-center justify-between">
-                <h2 class="font-bold text-sm text-slate-700 dark:text-slate-200 flex items-center gap-2">
-                    <i class="fa-solid fa-folder-open text-blue-600 dark:text-blue-400"></i>
-                    <span>保存済みクイズセット</span>
-                </h2>
-                <span id="savedSetCount" class="text-xs font-semibold px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300">0件</span>
-            </div>
-
-            <!-- 検索 & ソートフォーム -->
-            <div class="space-y-2">
-                <div class="relative">
-                    <input type="text" id="sidebarSearchInput" oninput="renderSidebarQuizList()" placeholder="タイトルやタグで検索..." class="w-full pl-8 pr-3 py-1.5 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 focus:outline-none focus:ring-1 focus:ring-blue-500">
-                    <i class="fa-solid fa-magnifying-glass absolute left-2.5 top-2.5 text-slate-400 text-xs" style="top: 6px;"></i>
+<div id="main">
+    <header class="bg-white dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700 shrink-0 z-30 shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex items-center justify-between">
+            <div class="flex items-center space-x-3">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-blue-600 to-indigo-500 flex items-center justify-center text-white shadow-md">
+                    <i class="fa-solid fa-brain text-xl"></i>
                 </div>
-                <div class="flex items-center gap-2">
-                    <label for="sidebarSortSelect" class="text-[11px] text-slate-500 shrink-0">
-                        <i class="fa-solid fa-arrow-down-wide-short mr-1"></i>並べ替え：
-                    </label>
-                    <select id="sidebarSortSelect" onchange="renderSidebarQuizList()" class="w-full text-xs py-1 px-2 rounded border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 focus:outline-none">
-                        <option value="title_asc">題名：小さい順</option>
-                        <option value="title_desc">題名：大きい順</option>
-                        <option value="created_desc">作成日時：新しい順</option>
-                        <option value="created_asc">作成日時：古い順</option>
-                        <option value="length_desc">問題数：長い順</option>
-                        <option value="length_asc">問題数：短い順</option>
-                        <option value="status">進捗度順</option>
-                        <option value="difficulty">難易度順</option>
-                    </select>
-                </div>
-            </div>
-        </div>
-
-        <div id="sidebarQuizList" class="flex-1 overflow-y-auto p-3 space-y-2">
-            <!-- 保存済みクイズセットカードが動的に挿入されます -->
-        </div>
-
-        <div class="p-3 border-t border-slate-100 dark:border-slate-700/60 bg-slate-50 dark:bg-slate-800/50">
-            <button onclick="switchTab('generate')" class="w-full py-2.5 px-3 text-xs font-semibold text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/30 rounded-xl border border-blue-200 dark:border-blue-800 transition flex items-center justify-center gap-1.5">
-                <i class="fa-solid fa-plus"></i>
-                <span>新しいクイズを作成</span>
-            </button>
-        </div>
-    </aside>
-
-    <!-- オーバーレイ -->
-    <div id="sidebarOverlay" onclick="toggleSidebar(false)" class="fixed inset-0 bg-slate-900/40 backdrop-blur-xs z-10 hidden md:hidden"></div>
-
-    <main class="flex-1 p-4 sm:p-6 overflow-y-auto h-full">
-
-        <!-- TAB 1：クイズ生成画面 -->
-        <section id="viewGenerate" class="space-y-6">
-            <div class="bg-white dark:bg-slate-800 rounded-2xl p-6 shadow-sm border border-slate-200 dark:border-slate-700">
-                <div class="mb-6">
-                    <h2 class="text-xl font-bold flex items-center gap-2">
-                        <i class="fa-solid fa-wand-magic-sparkles text-blue-600 dark:text-blue-400"></i>
-                        <span>クイズの設定</span>
-                    </h2>
-                    <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">
-                        学びたいトピックを入力すると、AIが即座に最適化された問題セットを作成します。
-                    </p>
-                </div>
-
-                <form onsubmit="handleGenerateQuiz(event)" class="space-y-4">
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                        <div>
-                            <label for="topicInput" class="block text-sm font-medium mb-1 text-slate-700 dark:text-slate-300">題名</label>
-                            <input type="text" id="topicInput" required placeholder="例：二次方程式確認クイズ" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 focus:ring-2 focus:ring-blue-500 focus:outline-none transition">
-                        </div>
-
-                        <div>
-                            <label for="topicInput2" class="block text-sm font-medium mb-1 text-slate-700 dark:text-slate-300">カスタム重点分野（任意）</label>
-                            <input type="text" id="topicInput2" placeholder="例：解の公式と放物線グラフ" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 focus:ring-2 focus:ring-blue-500 focus:outline-none transition">
-                        </div>
-                    </div>
-
-                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                        <div>
-                            <label for="countSelect" class="block text-sm font-medium mb-1 text-slate-700 dark:text-slate-300">問題数（1～20問）</label>
-                            <input type="number" id="countSelect" placeholder="問題数" value="5" min="1" max="20" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 focus:ring-2 focus:ring-blue-500 focus:outline-none transition">
-                        </div>
-
-                        <div>
-                            <label for="typeSelect" class="block text-sm font-medium mb-1 text-slate-700 dark:text-slate-300">出題形式</label>
-                            <select id="typeSelect" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 focus:ring-2 focus:ring-blue-500 focus:outline-none transition">
-                                <option value="mixed" selected>混合（選択式 + 記述式）</option>
-                                <option value="choice">選択式（4択）のみ</option>
-                                <option value="text">記述式（AI自動採点）のみ</option>
-                            </select>
-                        </div>
-
-                        <div>
-                            <label for="difficultySelect" class="block text-sm font-medium mb-1 text-slate-700 dark:text-slate-300">難易度</label>
-                            <select id="difficultySelect" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 focus:ring-2 focus:ring-blue-500 focus:outline-none transition">
-                                <option value="初級">初級（基礎・基本)</option>
-                                <option value="中級" selected>中級（標準レベル）</option>
-                                <option value="上級">上級（応用・発展)</option>
-                            </select>
-                        </div>
-                    </div>
-
-                    <button type="submit" id="genSubmitBtn" class="w-full py-3.5 px-6 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-semibold shadow-md flex items-center justify-center gap-2 transition active:scale-[0.99]">
-                        <i class="fa-solid fa-wand-magic-sparkles"></i>
-                        <span>生成開始！</span>
-                    </button>
-                </form>
-            </div>
-
-            <!-- おすすめプリセット -->
-            <div class="bg-white dark:bg-slate-800 rounded-2xl p-6 shadow-sm border border-slate-200 dark:border-slate-700">
-                <h3 class="text-sm font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-3">クイックプリセット</h3>
-                <div class="flex flex-wrap gap-2">
-                    <button onclick="setTopicPreset('Python基礎文法', '変数・条件分岐・ループ')" class="px-3.5 py-1.5 bg-slate-100 hover:bg-slate-200 dark:bg-slate-700 dark:hover:bg-slate-600 rounded-lg text-sm transition">🐍 Python基礎文法</button>
-                    <button onclick="setTopicPreset('JavaScript基本操作', 'DOM操作・配列メソッド')" class="px-3.5 py-1.5 bg-slate-100 hover:bg-slate-200 dark:bg-slate-700 dark:hover:bg-slate-600 rounded-lg text-sm transition">⚡ JavaScript基本</button>
-                    <button onclick="setTopicPreset('Excel基本関数', 'AVERAGE・SUM・IFERROR')" class="px-3.5 py-1.5 bg-slate-100 hover:bg-slate-200 dark:bg-slate-700 dark:hover:bg-slate-600 rounded-lg text-sm transition">√ Excel関数</button>
-                    <button onclick="setTopicPreset('ITパスポート基本用語', 'セキュリティ・ネットワーク')" class="px-3.5 py-1.5 bg-slate-100 hover:bg-slate-200 dark:bg-slate-700 dark:hover:bg-slate-600 rounded-lg text-sm transition">💻 ITパスポート</button>
-                    <button onclick="setTopicPreset('SQLデータベース基本', 'SELECT文とJOIN')" class="px-3.5 py-1.5 bg-slate-100 hover:bg-slate-200 dark:bg-slate-700 dark:hover:bg-slate-600 rounded-lg text-sm transition">🗄️ SQL基本操作</button>
-                    <button onclick="setTopicPreset('日常英会話フレーズ', '旅行・レストランで使える表現')" class="px-3.5 py-1.5 bg-slate-100 hover:bg-slate-200 dark:bg-slate-700 dark:hover:bg-slate-600 rounded-lg text-sm transition">🗣️ 日常英会話</button>
-                    <button onclick="setTopicPreset('TOEIC頻出英単語', 'ビジネス単語・イディオム')" class="px-3.5 py-1.5 bg-slate-100 hover:bg-slate-200 dark:bg-slate-700 dark:hover:bg-slate-600 rounded-lg text-sm transition">🇬🇧 TOEIC単語</button>
-                    <button onclick="setTopicPreset('ビジネス敬語マナー', 'メール作成・電話対応')" class="px-3.5 py-1.5 bg-slate-100 hover:bg-slate-200 dark:bg-slate-700 dark:hover:bg-slate-600 rounded-lg text-sm transition">👔 ビジネス敬語</button>
-                    <button onclick="setTopicPreset('世界史の主要な出来事', '産業革命・二つの世界大戦')" class="px-3.5 py-1.5 bg-slate-100 hover:bg-slate-200 dark:bg-slate-700 dark:hover:bg-slate-600 rounded-lg text-sm transition">🌍 世界史常識</button>
-                    <button onclick="setTopicPreset('日本の歴史（戦国〜江戸）', '織田信長・徳川家康の政策')" class="px-3.5 py-1.5 bg-slate-100 hover:bg-slate-200 dark:bg-slate-700 dark:hover:bg-slate-600 rounded-lg text-sm transition">🏯 日本史（戦国・江戸）</button>
-                    <button onclick="setTopicPreset('高校数学・二次関数', '頂点の座標・判別式')" class="px-3.5 py-1.5 bg-slate-100 hover:bg-slate-200 dark:bg-slate-700 dark:hover:bg-slate-600 rounded-lg text-sm transition">📐 数学（二次関数）</button>
-                    <button onclick="setTopicPreset('科学常識・身近な疑問', '光合成・元素記号・物理法則')" class="px-3.5 py-1.5 bg-slate-100 hover:bg-slate-200 dark:bg-slate-700 dark:hover:bg-slate-600 rounded-lg text-sm transition">🧪 科学・理科常識</button>
-                    <button onclick="setTopicPreset('世界の国旗と首都', 'アジア・ヨーロッパの国々')" class="px-3.5 py-1.5 bg-slate-100 hover:bg-slate-200 dark:bg-slate-700 dark:hover:bg-slate-600 rounded-lg text-sm transition">🗺️ 世界の国旗・首都</button>
-                </div>
-            </div>
-        </section>
-
-        <!-- TAB 2：クイズ解答画面 -->
-        <section id="viewPlay" class="hidden space-y-6">
-            <!-- 未生成時メッセージ -->
-            <div id="noQuizAlert" class="bg-white dark:bg-slate-800 rounded-2xl p-12 text-center border border-slate-200 dark:border-slate-700">
-                <div class="w-16 h-16 bg-blue-100 dark:bg-blue-900/40 text-blue-600 dark:text-blue-400 rounded-full flex items-center justify-center mx-auto mb-4 text-2xl">
-                    <i class="fa-solid fa-file-circle-question"></i>
-                </div>
-                <h3 class="text-lg font-bold mb-2">選択されたクイズがありません</h3>
-                <p class="text-slate-500 dark:text-slate-400 text-sm mb-6">「クイズ生成」タブから新しく作成するか、左側のメニューからクイズを選択してください。</p>
-                <button onclick="switchTab('generate')" class="px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-xl transition">
-                    <span>クイズ生成画面へ</span>
-                </button>
-            </div>
-
-            <!-- クイズ解答カード -->
-            <div id="quizContainer" class="hidden space-y-6">
-                <!-- 進捗バーとヘッダー -->
-                <div class="bg-white dark:bg-slate-800 rounded-2xl p-5 shadow-sm border border-slate-200 dark:border-slate-700">
-                    <div class="flex items-center justify-between mb-3">
-                        <span id="quizTopicBadge" class="text-xs font-semibold px-3 py-1 bg-blue-100 text-blue-700 dark:bg-blue-900/60 dark:text-blue-300 rounded-full"></span>
-                        <span id="quizSubject"></span>
-                        <span class="text-sm font-semibold text-slate-500 dark:text-slate-400">
-                            問題 <span id="currentQNum" class="text-blue-600 dark:text-blue-400 font-bold">1</span> / <span id="totalQNum">5</span>
-                        </span>
-                    </div>
-                    <div class="w-full bg-slate-200 dark:bg-slate-700 h-2 rounded-full overflow-hidden">
-                        <div id="progressBar" class="bg-blue-600 h-full transition-all duration-300" style="width: 20%;"></div>
-                    </div>
-                </div>
-
-                <!-- 問題エリア -->
-                <div class="bg-white dark:bg-slate-800 rounded-2xl p-6 shadow-sm border border-slate-200 dark:border-slate-700 space-y-6">
-                    <div>
-                        <span id="questionTypeBadge" class="inline-block px-2.5 py-0.5 text-xs font-semibold rounded bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 mb-2"></span>
-                        <h3 id="questionText" class="text-lg font-bold leading-relaxed"></h3>
-                    </div>
-
-                    <!-- 選択肢コンテナ (選択式) -->
-                    <div id="optionsContainer" class="space-y-3"></div>
-
-                    <!-- テキスト入力 (記述式) -->
-                    <div id="textInputContainer" class="hidden space-y-2">
-                        <label for="textAnswerInput" class="block text-sm font-medium text-slate-600 dark:text-slate-400">あなたの解答を入力してください：</label>
-                        <textarea id="textAnswerInput" rows="4" placeholder="ここに回答を詳しく記述してください..." class="w-full p-4 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 focus:ring-2 focus:ring-blue-500 focus:outline-none transition" style="resize: none;" spellcheck="false"></textarea>
-                    </div>
-
-                    <!-- 操作ボタン -->
-                    <div class="flex items-center justify-between pt-4 border-t border-slate-100 dark:border-slate-700/60">
-                        <button id="prevQBtn" onclick="navigateQuestion(-1)" class="px-4 py-2 text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700 rounded-xl font-medium transition disabled:opacity-40">
-                            <i class="fa-solid fa-arrow-left mr-1"></i>
-                            <span>戻る</span>
-                        </button>
-                        <button id="nextQBtn" onclick="navigateQuestion(1)" class="px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-xl transition flex items-center gap-2">
-                            <span>次へ</span>
-                            <i class="fa-solid fa-arrow-right"></i>
-                        </button>
-                        <button id="submitQuizBtn" onclick="submitAnswersAndGrade()" class="hidden px-6 py-2.5 bg-green-600 hover:bg-green-700 text-white font-semibold rounded-xl shadow-md transition flex items-center gap-2">
-                            <span>✓</span>
-                            <span>採点する</span>
-                        </button>
-                    </div>
-                </div>
-            </div>
-        </section>
-
-        <!-- TAB 3：履歴ダッシュボード -->
-        <section id="viewHistory" class="hidden space-y-6">
-            <div class="bg-white dark:bg-slate-800 rounded-2xl p-6 shadow-sm border border-slate-200 dark:border-slate-700 flex items-center justify-between">
                 <div>
-                    <h2 class="text-xl font-bold">履歴</h2>
-                    <p class="text-sm text-slate-500 dark:text-slate-400">クイズの挑戦履歴や過去の解答結果を確認できます。</p>
+                    <h1 class="text-lg font-bold leading-tight">AI Quiz Master</h1>
+                    <p class="text-xs text-slate-500 dark:text-slate-400">AI自動問題生成 & 記述自動採点</p>
                 </div>
-                <button onclick="clearHistory()" class="px-3.5 py-2 text-red-600 dark:text-red-400 border border-red-200 dark:border-red-900/50 hover:bg-red-50 dark:hover:bg-red-950/40 rounded-xl text-sm font-medium transition flex items-center gap-1.5">
-                    <i class="fa-solid fa-trash-can"></i>
-                    <span>履歴クリア</span>
-                </button>
             </div>
 
-            <div id="historyList" class="space-y-4" style="height: calc(100vh - 285px); overflow: auto;"></div>
-        </section>
+            <!-- 連続日数（Streak）バッジ & ダークモード切り替え -->
+            <div class="flex items-center space-x-3">
+                <div id="streakBadge" class="flex items-center bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 px-3 py-1.5 rounded-full text-amber-700 dark:text-amber-400 font-semibold text-sm shadow-xs">
+                    <i class="fa-solid fa-fire text-amber-500 mr-1.5 animate-bounce"></i>
+                    <span id="streakCountText">0</span>日連続
+                </div>
+                <button id="themeToggleBtn" class="p-2 text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-700 transition">
+                    <i class="fa-solid fa-moon text-lg" id="themeIcon"></i>
+                </button>
+            </div>
+        </div>
 
-    </main>
+        <!-- タブナビゲーション -->
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 flex border-t border-slate-100 dark:border-slate-700/50">
+            <!-- サイドパネルトグルボタン -->
+            <button id="sidebarToggleBtn" onclick="toggleSidebar()" class="p-2 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 rounded-xl transition flex items-center gap-1.5 text-sm font-medium" title="保存済みクイズ一覧">
+                <span style="font-size: 20px;">≡</span>
+            </button>
+
+            <button id="tabGenBtn" onclick="switchTab('generate')" class="tab-btn px-4 py-3 text-sm font-medium border-b-2 border-blue-600 text-blue-600 dark:text-blue-400 flex items-center gap-2">
+                <i class="fa-solid fa-wand-magic-sparkles"></i>
+                <span>クイズ生成</span>
+            </button>
+            <button id="tabPlayBtn" onclick="switchTab('play')" class="tab-btn px-4 py-3 text-sm font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-700 dark:text-slate-400 flex items-center gap-2">
+                <i class="fa-solid fa-gamepad"></i>
+                <span>クイズ実施</span>
+                <span id="playBadge" class="hidden w-2 h-2 rounded-full bg-blue-500"></span>
+            </button>
+            <button id="tabHistBtn" onclick="switchTab('history')" class="tab-btn px-4 py-3 text-sm font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-700 dark:text-slate-400 flex items-center gap-2">
+                <i class="fa-solid fa-clock-rotate-left"></i>
+                <span>履歴</span>
+            </button>
+        </div>
+    </header>
+
+    <div class="flex-1 flex max-w-7xl w-full mx-auto relative overflow-hidden h-full min-h-0">
+
+        <!-- サイドパネル（保存済みクイズセット一覧） -->
+        <aside id="sidebar" class="w-80 bg-white dark:bg-slate-800 border-r border-slate-200 dark:border-slate-700 flex flex-col transition-all duration-300 absolute md:relative z-20 h-full -translate-x-full md:translate-x-0 shrink-0 shadow-lg md:shadow-none">
+            <div class="p-4 border-b border-slate-100 dark:border-slate-700/60 space-y-3">
+                <div class="flex items-center justify-between">
+                    <h2 class="font-bold text-sm text-slate-700 dark:text-slate-200 flex items-center gap-2">
+                        <i class="fa-solid fa-folder-open text-blue-600 dark:text-blue-400"></i>
+                        <span>保存済みクイズセット</span>
+                    </h2>
+                    <span id="savedSetCount" class="text-xs font-semibold px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300">0件</span>
+                </div>
+
+                <!-- 検索 & ソートフォーム -->
+                <div class="space-y-2">
+                    <div class="relative">
+                        <input type="text" id="sidebarSearchInput" oninput="renderSidebarQuizList()" placeholder="タイトルやタグで検索..." class="w-full pl-8 pr-3 py-1.5 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 focus:outline-none focus:ring-1 focus:ring-blue-500">
+                        <i class="fa-solid fa-magnifying-glass absolute left-2.5 top-2.5 text-slate-400 text-xs" style="top: 6px;"></i>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <label for="sidebarSortSelect" class="text-[11px] text-slate-500 shrink-0">
+                            <i class="fa-solid fa-arrow-down-wide-short mr-1"></i>並べ替え：
+                        </label>
+                        <select id="sidebarSortSelect" onchange="renderSidebarQuizList()" class="w-full text-xs py-1 px-2 rounded border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 focus:outline-none">
+                            <option value="title_asc">題名：小さい順</option>
+                            <option value="title_desc">題名：大きい順</option>
+                            <option value="created_desc">作成日時：新しい順</option>
+                            <option value="created_asc">作成日時：古い順</option>
+                            <option value="length_desc">問題数：長い順</option>
+                            <option value="length_asc">問題数：短い順</option>
+                            <option value="status">進捗度順</option>
+                            <option value="difficulty">難易度順</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <div id="sidebarQuizList" class="flex-1 overflow-y-auto p-3 space-y-2">
+                <!-- 保存済みクイズセットカードが動的に挿入されます -->
+            </div>
+
+            <div class="p-3 border-t border-slate-100 dark:border-slate-700/60 bg-slate-50 dark:bg-slate-800/50">
+                <button onclick="switchTab('generate')" class="w-full py-2.5 px-3 text-xs font-semibold text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/30 rounded-xl border border-blue-200 dark:border-blue-800 transition flex items-center justify-center gap-1.5">
+                    <i class="fa-solid fa-plus"></i>
+                    <span>新しいクイズを作成</span>
+                </button>
+            </div>
+        </aside>
+
+        <!-- オーバーレイ -->
+        <div id="sidebarOverlay" onclick="toggleSidebar(false)" class="fixed inset-0 bg-slate-900/40 backdrop-blur-xs z-10 hidden md:hidden"></div>
+
+        <main class="flex-1 p-4 sm:p-6 overflow-y-auto h-full">
+
+            <!-- TAB 1：クイズ生成画面 -->
+            <section id="viewGenerate" class="space-y-6">
+                <div class="bg-white dark:bg-slate-800 rounded-2xl p-6 shadow-sm border border-slate-200 dark:border-slate-700">
+                    <div class="mb-6">
+                        <h2 class="text-xl font-bold flex items-center gap-2">
+                            <i class="fa-solid fa-wand-magic-sparkles text-blue-600 dark:text-blue-400"></i>
+                            <span>クイズの設定</span>
+                        </h2>
+                        <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">
+                            学びたいトピックを入力すると、AIが即座に最適化された問題セットを作成します。
+                        </p>
+                    </div>
+
+                    <form onsubmit="handleGenerateQuiz(event)" class="space-y-4">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <label for="topicInput" class="block text-sm font-medium mb-1 text-slate-700 dark:text-slate-300">題名</label>
+                                <input type="text" id="topicInput" required placeholder="例：二次方程式確認クイズ" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 focus:ring-2 focus:ring-blue-500 focus:outline-none transition">
+                            </div>
+
+                            <div>
+                                <label for="topicInput2" class="block text-sm font-medium mb-1 text-slate-700 dark:text-slate-300">カスタム重点分野（任意）</label>
+                                <input type="text" id="topicInput2" placeholder="例：解の公式と放物線グラフ" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 focus:ring-2 focus:ring-blue-500 focus:outline-none transition">
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                            <div>
+                                <label for="countSelect" class="block text-sm font-medium mb-1 text-slate-700 dark:text-slate-300">問題数（1～20問）</label>
+                                <input type="number" id="countSelect" placeholder="問題数" value="5" min="1" max="20" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 focus:ring-2 focus:ring-blue-500 focus:outline-none transition">
+                            </div>
+
+                            <div>
+                                <label for="typeSelect" class="block text-sm font-medium mb-1 text-slate-700 dark:text-slate-300">出題形式</label>
+                                <select id="typeSelect" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 focus:ring-2 focus:ring-blue-500 focus:outline-none transition">
+                                    <option value="mixed" selected>混合（選択式 + 記述式）</option>
+                                    <option value="choice">選択式（4択）のみ</option>
+                                    <option value="text">記述式（AI自動採点）のみ</option>
+                                </select>
+                            </div>
+
+                            <div>
+                                <label for="difficultySelect" class="block text-sm font-medium mb-1 text-slate-700 dark:text-slate-300">難易度</label>
+                                <select id="difficultySelect" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 focus:ring-2 focus:ring-blue-500 focus:outline-none transition">
+                                    <option value="初級">初級（基礎・基本)</option>
+                                    <option value="中級" selected>中級（標準レベル）</option>
+                                    <option value="上級">上級（応用・発展)</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <button type="submit" id="genSubmitBtn" class="w-full py-3.5 px-6 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-semibold shadow-md flex items-center justify-center gap-2 transition active:scale-[0.99]">
+                            <i class="fa-solid fa-wand-magic-sparkles"></i>
+                            <span>生成開始！</span>
+                        </button>
+                    </form>
+                </div>
+
+                <!-- おすすめプリセット -->
+                <div class="bg-white dark:bg-slate-800 rounded-2xl p-6 shadow-sm border border-slate-200 dark:border-slate-700">
+                    <h3 class="text-sm font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-3">クイックプリセット</h3>
+                    <div class="flex flex-wrap gap-2">
+                        <button onclick="setTopicPreset('Python基礎文法', '変数・条件分岐・ループ')" class="px-3.5 py-1.5 bg-slate-100 hover:bg-slate-200 dark:bg-slate-700 dark:hover:bg-slate-600 rounded-lg text-sm transition">🐍 Python基礎文法</button>
+                        <button onclick="setTopicPreset('JavaScript基本操作', 'DOM操作・配列メソッド')" class="px-3.5 py-1.5 bg-slate-100 hover:bg-slate-200 dark:bg-slate-700 dark:hover:bg-slate-600 rounded-lg text-sm transition">⚡ JavaScript基本</button>
+                        <button onclick="setTopicPreset('Excel基本関数', 'AVERAGE・SUM・IFERROR')" class="px-3.5 py-1.5 bg-slate-100 hover:bg-slate-200 dark:bg-slate-700 dark:hover:bg-slate-600 rounded-lg text-sm transition">√ Excel関数</button>
+                        <button onclick="setTopicPreset('ITパスポート基本用語', 'セキュリティ・ネットワーク')" class="px-3.5 py-1.5 bg-slate-100 hover:bg-slate-200 dark:bg-slate-700 dark:hover:bg-slate-600 rounded-lg text-sm transition">💻 ITパスポート</button>
+                        <button onclick="setTopicPreset('SQLデータベース基本', 'SELECT文とJOIN')" class="px-3.5 py-1.5 bg-slate-100 hover:bg-slate-200 dark:bg-slate-700 dark:hover:bg-slate-600 rounded-lg text-sm transition">🗄️ SQL基本操作</button>
+                        <button onclick="setTopicPreset('日常英会話フレーズ', '旅行・レストランで使える表現')" class="px-3.5 py-1.5 bg-slate-100 hover:bg-slate-200 dark:bg-slate-700 dark:hover:bg-slate-600 rounded-lg text-sm transition">🗣️ 日常英会話</button>
+                        <button onclick="setTopicPreset('TOEIC頻出英単語', 'ビジネス単語・イディオム')" class="px-3.5 py-1.5 bg-slate-100 hover:bg-slate-200 dark:bg-slate-700 dark:hover:bg-slate-600 rounded-lg text-sm transition">🇬🇧 TOEIC単語</button>
+                        <button onclick="setTopicPreset('ビジネス敬語マナー', 'メール作成・電話対応')" class="px-3.5 py-1.5 bg-slate-100 hover:bg-slate-200 dark:bg-slate-700 dark:hover:bg-slate-600 rounded-lg text-sm transition">👔 ビジネス敬語</button>
+                        <button onclick="setTopicPreset('世界史の主要な出来事', '産業革命・二つの世界大戦')" class="px-3.5 py-1.5 bg-slate-100 hover:bg-slate-200 dark:bg-slate-700 dark:hover:bg-slate-600 rounded-lg text-sm transition">🌍 世界史常識</button>
+                        <button onclick="setTopicPreset('日本の歴史（戦国〜江戸）', '織田信長・徳川家康の政策')" class="px-3.5 py-1.5 bg-slate-100 hover:bg-slate-200 dark:bg-slate-700 dark:hover:bg-slate-600 rounded-lg text-sm transition">🏯 日本史（戦国・江戸）</button>
+                        <button onclick="setTopicPreset('高校数学・二次関数', '頂点の座標・判別式')" class="px-3.5 py-1.5 bg-slate-100 hover:bg-slate-200 dark:bg-slate-700 dark:hover:bg-slate-600 rounded-lg text-sm transition">📐 数学（二次関数）</button>
+                        <button onclick="setTopicPreset('科学常識・身近な疑問', '光合成・元素記号・物理法則')" class="px-3.5 py-1.5 bg-slate-100 hover:bg-slate-200 dark:bg-slate-700 dark:hover:bg-slate-600 rounded-lg text-sm transition">🧪 科学・理科常識</button>
+                        <button onclick="setTopicPreset('世界の国旗と首都', 'アジア・ヨーロッパの国々')" class="px-3.5 py-1.5 bg-slate-100 hover:bg-slate-200 dark:bg-slate-700 dark:hover:bg-slate-600 rounded-lg text-sm transition">🗺️ 世界の国旗・首都</button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- TAB 2：クイズ解答画面 -->
+            <section id="viewPlay" class="hidden space-y-6">
+                <!-- 未生成時メッセージ -->
+                <div id="noQuizAlert" class="bg-white dark:bg-slate-800 rounded-2xl p-12 text-center border border-slate-200 dark:border-slate-700">
+                    <div class="w-16 h-16 bg-blue-100 dark:bg-blue-900/40 text-blue-600 dark:text-blue-400 rounded-full flex items-center justify-center mx-auto mb-4 text-2xl">
+                        <i class="fa-solid fa-file-circle-question"></i>
+                    </div>
+                    <h3 class="text-lg font-bold mb-2">選択されたクイズがありません</h3>
+                    <p class="text-slate-500 dark:text-slate-400 text-sm mb-6">「クイズ生成」タブから新しく作成するか、左側のメニューからクイズを選択してください。</p>
+                    <button onclick="switchTab('generate')" class="px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-xl transition">
+                        <span>クイズ生成画面へ</span>
+                    </button>
+                </div>
+
+                <!-- クイズ解答カード -->
+                <div id="quizContainer" class="hidden space-y-6">
+                    <!-- 進捗バーとヘッダー -->
+                    <div class="bg-white dark:bg-slate-800 rounded-2xl p-5 shadow-sm border border-slate-200 dark:border-slate-700">
+                        <div class="flex items-center justify-between mb-3">
+                            <span id="quizTopicBadge" class="text-xs font-semibold px-3 py-1 bg-blue-100 text-blue-700 dark:bg-blue-900/60 dark:text-blue-300 rounded-full"></span>
+                            <span id="quizSubject"></span>
+                            <span class="text-sm font-semibold text-slate-500 dark:text-slate-400">
+                                問題 <span id="currentQNum" class="text-blue-600 dark:text-blue-400 font-bold">1</span> / <span id="totalQNum">5</span>
+                            </span>
+                        </div>
+                        <div class="w-full bg-slate-200 dark:bg-slate-700 h-2 rounded-full overflow-hidden">
+                            <div id="progressBar" class="bg-blue-600 h-full transition-all duration-300" style="width: 20%;"></div>
+                        </div>
+                    </div>
+
+                    <!-- 問題エリア -->
+                    <div class="bg-white dark:bg-slate-800 rounded-2xl p-6 shadow-sm border border-slate-200 dark:border-slate-700 space-y-6">
+                        <div>
+                            <span id="questionTypeBadge" class="inline-block px-2.5 py-0.5 text-xs font-semibold rounded bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 mb-2"></span>
+                            <h3 id="questionText" class="text-lg font-bold leading-relaxed"></h3>
+                        </div>
+
+                        <!-- 選択肢コンテナ (選択式) -->
+                        <div id="optionsContainer" class="space-y-3"></div>
+
+                        <!-- テキスト入力 (記述式) -->
+                        <div id="textInputContainer" class="hidden space-y-2">
+                            <label for="textAnswerInput" class="block text-sm font-medium text-slate-600 dark:text-slate-400">あなたの解答を入力してください：</label>
+                            <textarea id="textAnswerInput" rows="4" placeholder="ここに回答を詳しく記述してください..." class="w-full p-4 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 focus:ring-2 focus:ring-blue-500 focus:outline-none transition" style="resize: none;" spellcheck="false"></textarea>
+                        </div>
+
+                        <!-- 操作ボタン -->
+                        <div class="flex items-center justify-between pt-4 border-t border-slate-100 dark:border-slate-700/60">
+                            <button id="prevQBtn" onclick="navigateQuestion(-1)" class="px-4 py-2 text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700 rounded-xl font-medium transition disabled:opacity-40">
+                                <i class="fa-solid fa-arrow-left mr-1"></i>
+                                <span>戻る</span>
+                            </button>
+                            <button id="nextQBtn" onclick="navigateQuestion(1)" class="px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-xl transition flex items-center gap-2">
+                                <span>次へ</span>
+                                <i class="fa-solid fa-arrow-right"></i>
+                            </button>
+                            <button id="submitQuizBtn" onclick="submitAnswersAndGrade()" class="hidden px-6 py-2.5 bg-green-600 hover:bg-green-700 text-white font-semibold rounded-xl shadow-md transition flex items-center gap-2">
+                                <span>✓</span>
+                                <span>採点する</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- TAB 3：履歴ダッシュボード -->
+            <section id="viewHistory" class="hidden space-y-6">
+                <div class="bg-white dark:bg-slate-800 rounded-2xl p-6 shadow-sm border border-slate-200 dark:border-slate-700 flex items-center justify-between">
+                    <div>
+                        <h2 class="text-xl font-bold">履歴</h2>
+                        <p class="text-sm text-slate-500 dark:text-slate-400">クイズの挑戦履歴や過去の解答結果を確認できます。</p>
+                    </div>
+                    <button onclick="clearHistory()" class="px-3.5 py-2 text-red-600 dark:text-red-400 border border-red-200 dark:border-red-900/50 hover:bg-red-50 dark:hover:bg-red-950/40 rounded-xl text-sm font-medium transition flex items-center gap-1.5">
+                        <i class="fa-solid fa-trash-can"></i>
+                        <span>履歴クリア</span>
+                    </button>
+                </div>
+
+                <div id="historyList" class="space-y-4" style="height: calc(100vh - 285px); overflow: auto;"></div>
+            </section>
+
+        </main>
+    </div>
 </div>
 
 <!-- モーダル各種 -->
@@ -456,6 +458,19 @@ window.addEventListener('DOMContentLoaded',
         {
             toggleSidebar(false);
         }
+
+        if (lastDateStr !== todayStr)
+        {
+            if (!lastDateStr || getDaysBetween(lastDateStr, todayStr) === 1)
+            {
+                streakCount += 1;
+            } else if (getDaysBetween(lastDateStr, todayStr) > 1) {
+                streakCount = 1;
+            }
+
+            localStorage.setItem('quiz_last_date', todayStr);
+            localStorage.setItem('quiz_streak', streakCount.toString());
+        }
     }
 );
 
@@ -518,7 +533,7 @@ function toggleSidebar(forceState)
 {
     let sidebar = s('sidebar');
     let overlay = s('sidebarOverlay');
-    
+
     if (typeof forceState === 'boolean')
     {
         isSidebarOpen = forceState;
@@ -751,7 +766,7 @@ function selectQuizSet(id, shouldSwitchTab = false, shouldUpdateHash = true)
 function deleteQuizSet(e, id)
 {
     e.stopPropagation();
-    
+
     quizSets = quizSets.filter(q => q.id !== id);
     saveQuizSetsToStorage();
 
@@ -798,7 +813,7 @@ async function handleGenerateQuiz(e)
 
     showLoading('AIがクイズを作成中...', '入力に合わせた最適な問題を生成しています');
 
-    let systemPrompt = `あなたは優秀なクイズ作成AIです。指定された形式に従ってクイズを作成し、指定されたJSON構造のみを出力してください。Markdownのコードブロック(\`\`\`json ...)や解説テキストは含めず、純粋なJSON文字列のみを出力してください。なお、選択肢式の場合は、正解の選択肢を必ず入れてください。`;
+    let systemPrompt = `あなたは優秀なクイズ作成AIです。指定された形式に従ってクイズを作成し、指定されたJSON構造のみを出力してください。Markdownのコードブロック(\`\`\`json ...)や解説テキストは含めず、純粋なJSON文字列のみを出力してください。なお、正解を必ず確認し、選択肢式の場合は、正解の選択肢を必ず入れてください。`;
 
     let userPrompt = `題名：${topic}
 ${topic2 ? `重点分野：${topic2}\n`: ''}
@@ -815,7 +830,7 @@ ${topic2 ? `重点分野：${topic2}\n`: ''}
         "options": ["選択肢1", "選択肢2", "選択肢3", "選択肢4"],
         "answer": "正解の選択肢の文章 または 記述の正解例・キーワード",
         "explanation": "問題の詳しい解説"
-    }
+    }, ...
 ]`;
 
     try
@@ -826,6 +841,7 @@ ${topic2 ? `重点分野：${topic2}\n`: ''}
 
         if (!Array.isArray(quizArray) || quizArray.length === 0)
         {
+            console.error(rawReply);
             throw new Error('有効なクイズデータが生成されませんでした。');
         }
 
@@ -914,10 +930,10 @@ function displayQuestion(idx)
 
     if (q.type === 'choice')
     {
-        typeBadge.innerText = '選択式 (4択)';
+        typeBadge.innerText = '選択式（4択）';
         typeBadge.className = 'inline-block px-2.5 py-0.5 text-xs font-semibold rounded bg-blue-100 dark:bg-blue-900/60 text-blue-700 dark:text-blue-300 mb-2';
     } else {
-        typeBadge.innerText = '記述式 (AI自動採点)';
+        typeBadge.innerText = '記述式（AI自動採点）';
         typeBadge.className = 'inline-block px-2.5 py-0.5 text-xs font-semibold rounded bg-purple-100 dark:bg-purple-900/60 text-purple-700 dark:text-purple-300 mb-2';
     }
 
@@ -969,7 +985,7 @@ function displayQuestion(idx)
     }
 
     s('prevQBtn').disabled = (idx === 0);
-    
+
     if (idx === currentQuizData.questions.length - 1)
     {
         s('nextQBtn').classList.add('hidden');
@@ -1200,11 +1216,13 @@ function showResultModal(score, gradings)
     );
 
     s('resultModal').classList.remove('hidden');
+    s('main').setAttribute('inert', '');
 }
 
 function closeResultModal()
 {
     s('resultModal').classList.add('hidden');
+    s('main').removeAttribute('inert');
 }
 
 function initStreak()
@@ -1388,8 +1406,7 @@ function renderHistoryList()
                 let logRows = item.logs.map(
                     (log, index) => {
                         let attemptNum = item.logs.length - index;
-                        return `
-                            <div class="bg-slate-50 dark:bg-slate-900/50 rounded-xl p-3 flex items-center justify-between gap-3 text-xs border border-slate-100 dark:border-slate-700/40">
+                        return `<div class="bg-slate-50 dark:bg-slate-900/50 rounded-xl p-3 flex items-center justify-between gap-3 text-xs border border-slate-100 dark:border-slate-700/40">
                                 <div class="flex items-center gap-3">
                                     <span class="font-bold text-slate-500 dark:text-slate-400 w-12 shrink-0">${attemptNum}.</span>
                                     <span class="text-slate-400">${escapeHTML(log.date)}</span>
@@ -1402,12 +1419,12 @@ function renderHistoryList()
                                         結果詳細
                                     </button>
                                 </div>
-                            </div>`;
+                            </div>
+                        `;
                     }
                 ).join('');
 
-                logsHTML = `
-                    <div class="space-y-2 pt-1">
+                logsHTML = `<div class="space-y-2 pt-1">
                         <div class="text-xs font-bold text-slate-500 dark:text-slate-400 flex items-center gap-1.5 mb-2">
                             <i class="fa-solid fa-list-check"></i>
                             <span>解答履歴（全${item.logs.length}回）</span>
@@ -1418,8 +1435,7 @@ function renderHistoryList()
                     </div>
                 `;
             } else {
-                logsHTML = `
-                    <div class="text-xs text-slate-400 dark:text-slate-500 py-1 italic">
+                logsHTML = `<div class="text-xs text-slate-400 dark:text-slate-500 py-1 italic">
                         まだ採点済みの履歴はありません。
                     </div>
                 `;
@@ -1467,11 +1483,13 @@ function showLoading(title, subtitle)
     s('loadingTitle').innerText = title || 'AIが処理中...';
     s('loadingSubtitle').innerText = subtitle || 'しばらくお待ちください';
     s('loadingModal').classList.remove('hidden');
+    s('main').setAttribute('inert', '');
 }
 
 function hideLoading()
 {
     s('loadingModal').classList.add('hidden');
+    s('main').removeAttribute('inert');
 }
 
 function setupTheme()
