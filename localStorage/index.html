@@ -830,11 +830,13 @@ textarea.form-control
 
     <!-- ツールバー -->
     <div class="toolbar">
-        <button class="tool-btn responsive-menu" id="btnNewFile" title="新規ファイル">
-            <span style="color: var(--accent-color); font-weight: bold;">＋</span> <span class="menu-label">新規ファイル</span>
+        <button class="tool-btn responsive-menu" id="btnNewFile" title="新規ファイル、Ctrl+N">
+            <span style="color: var(--accent-color); font-weight: bold;">＋</span>
+            <span class="menu-label">新規ファイル</span>
         </button>
-        <button class="tool-btn responsive-menu" id="btnNewFolder" title="新規フォルダー">
-            <span style="color: #ffb900; font-weight: bold;">📁</span> <span class="menu-label">新規フォルダー</span>
+        <button class="tool-btn responsive-menu" id="btnNewFolder" title="新規フォルダー、Ctrl+Shift+N">
+            <span style="color: #ffb900; font-weight: bold;">📁</span>
+            <span class="menu-label">新規フォルダー</span>
         </button>
         <div class="tool-sep"></div>
         <button class="tool-btn" id="btnCut" disabled title="切り取り、Ctrl+C、Delete">✂️</button>
@@ -855,10 +857,19 @@ textarea.form-control
         <input type="file" id="hiddenFileInput" accept=".json,.txt,.html,.css,.js,.xml,.svg,.md,.csv,text/*,application/json" style="display: none;">
 
         <div class="toolbar-right">
-            <button class="tool-btn responsive-menu" id="btnSort" title="並べ替え">⇅ <span class="menu-label">並べ替え</span></button>
-            <button class="tool-btn responsive-menu" id="btnViewToggle" title="表示切替">☰ <span class="menu-label">表示切替</span></button>
+            <button class="tool-btn responsive-menu" id="btnSort" title="並べ替え">
+                <span>⇅</span>
+                <span class="menu-label">並べ替え</span>
+            </button>
+            <button class="tool-btn responsive-menu" id="btnViewToggle" title="表示切替">
+                <span>☰</span>
+                <span class="menu-label">表示切替</span>
+            </button>
             <div class="tool-sep"></div>
-            <button class="tool-btn responsive-menu" id="btnDetailsToggle" title="詳細">ℹ️ <span class="menu-label">詳細</span></button>
+            <button class="tool-btn responsive-menu" id="btnDetailsToggle" title="詳細">
+                <span>ℹ️</span>
+                <span class="menu-label">詳細</span>
+            </button>
         </div>
     </div>
 
@@ -2203,7 +2214,7 @@ function bindEvents()
             // フォーカス位置
             if (s('modalOverlay').style.display === 'flex')
             {
-                if (e.key.toLowerCase() === 'esc') s('modalCancel').click();
+                if (e.key.toLowerCase() === 'escape') s('modalCancel').click();
                 if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'enter') s('modalSave').click();
             } else {
                 if (e.key === 'Delete') deleteSelected();
@@ -2234,6 +2245,12 @@ function bindEvents()
                 {
                     e.preventDefault();
                     duplicateSelected();
+                }
+
+                if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'n')
+                {
+                    e.preventDefault();
+                    openCreateModal(e.shiftKey);
                 }
             }
         }
