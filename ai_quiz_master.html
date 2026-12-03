@@ -766,6 +766,8 @@ function deleteQuizSet(e, id)
 {
     e.stopPropagation();
 
+    if (!confirm('このクイズセットを削除しますか？')) return;
+
     quizSets = quizSets.filter(q => q.id !== id);
     saveQuizSetsToStorage();
 
