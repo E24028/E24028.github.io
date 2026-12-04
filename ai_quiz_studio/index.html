@@ -257,6 +257,31 @@ html, body
     margin-bottom: 16px;
 }
 
+/* クイズセット延長生成パネル */
+.extend-panel
+{
+    margin-top: 10px;
+    padding: 10px;
+    border-radius: var(--radius-sm);
+    background-color: var(--bg-card);
+    border: 1px dashed var(--border-color);
+}
+
+.extend-panel-row
+{
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.extend-count-input
+{
+    width: 78px !important;
+    padding: 6px 8px !important;
+    font-size: 0.82rem !important;
+}
+
 /* 削除警告カスタムモーダル */
 .modal-backdrop
 {
@@ -1380,13 +1405,15 @@ const STORAGE_KEYS = {
     SETS: 'ai_quiz_studio_sets_v1',
     HISTORY: 'ai_quiz_studio_history_v1',
     STREAK: 'ai_quiz_studio_streak_v1',
-    THEME: 'ai_quiz_studio_theme_v1'
+    THEME: 'ai_quiz_studio_theme_v1',
+    DRAFT_ANSWERS: 'ai_quiz_studio_draft_answers_v1'
 };
 
 // アプリケーション状態管理
 const appState = {
     sets: [],
     history: [],
+    draftAnswers: {}, // setId → { answers: { [qId]: string }, currentIndex: number, updatedAt: string }
     streak: {
         count: 0,
         lastCompletedDate: null // 'YYYY-MM-DD' 形式
@@ -1397,6 +1424,8 @@ const appState = {
     historySearchQuery: '',
     historySelectedSetId: '',
     isExpandedView: false,
+    extendingSetId: null,
+    isExtendingBusy: false,
     pendingDeleteAction: null,
     session: null // 進行中のクイズセッション状態
 };
@@ -1722,6 +1751,22 @@ function loadAllFromStorage()
         console.error('テーマ設定の読み込みに失敗：', err);
     }
 
+    try
+    {
+        const rawDrafts = localStorage.getItem(STORAGE_KEYS.DRAFT_ANSWERS);
+        if (rawDrafts)
+        {
+            const parsedDrafts = JSON.parse(rawDrafts);
+            if (parsedDrafts && typeof parsedDrafts === 'object' && !Array.isArray(parsedDrafts))
+            {
+                appState.draftAnswers = parsedDrafts;
+            }
+        }
+    } catch (err) {
+        console.error('途中回答ドラフトの読み込みに失敗：', err);
+        appState.draftAnswers = {};
+    }
+
     normalizeStreak();
 }
 
@@ -1736,6 +1781,7 @@ function saveAllToStorage()
         localStorage.setItem(STORAGE_KEYS.HISTORY, JSON.stringify(appState.history));
         localStorage.setItem(STORAGE_KEYS.STREAK, JSON.stringify(appState.streak));
         localStorage.setItem(STORAGE_KEYS.THEME, appState.theme);
+        localStorage.setItem(STORAGE_KEYS.DRAFT_ANSWERS, JSON.stringify(appState.draftAnswers));
     } catch (err) {
         console.error('localStorageへの保存に失敗：', err);
         showNotice('ブラウザの保存領域への書き込みに失敗しました。容量やプライバシー設定をご確認ください。', 'error');
@@ -1800,6 +1846,255 @@ function switchTab(tabName)
         renderHistoryList();
     } else if (tabName === 'export') {
         renderExportOutput();
+    }
+}
+
+/**
+ * 現在のセッションの途中回答をローカルストレージに保存する
+ * @param {Object|null} sessionObj
+ */
+function saveDraftForSession(sessionObj = appState.session)
+{
+    if (!sessionObj || !sessionObj.setId || sessionObj.result)
+    {
+        return;
+    }
+
+    const answersCopy = { ...(sessionObj.answers || {}) };
+    const hasAnyAnswer = Object.values(answersCopy).some((val) => String(val ?? '').trim().length > 0);
+    const hasMoved = (Number(sessionObj.currentIndex) || 0) > 0;
+
+    if (!hasAnyAnswer && !hasMoved)
+    {
+        if (appState.draftAnswers[sessionObj.setId])
+        {
+            delete appState.draftAnswers[sessionObj.setId];
+            saveAllToStorage();
+        }
+        return;
+    }
+
+    appState.draftAnswers[sessionObj.setId] = {
+        answers: answersCopy,
+        currentIndex: Math.max(0, Number(sessionObj.currentIndex) || 0),
+        updatedAt: new Date().toISOString()
+    };
+    saveAllToStorage();
+}
+
+/**
+ * 指定クイズセットの途中回答ドラフトを削除する
+ * @param {string} setId
+ */
+function clearDraftForSet(setId)
+{
+    if (!setId || !appState.draftAnswers[setId])
+    {
+        return;
+    }
+
+    delete appState.draftAnswers[setId];
+    saveAllToStorage();
+}
+
+/**
+ * javascript.js の askAI() を用いてクイズ問題を生成する（既存問題の延長生成にも対応）
+ * @param {Object} params
+ * @returns {Promise<Array<Object>>}
+ */
+async function generateQuestionsWithAI({ title, focusArea, count, format, existingQuestions = [], idOffset = 0 }) {
+    if (typeof askAI !== 'function')
+    {
+        throw new Error('askAI 関数が読み込まれていません。javascript.js の読み込みを確認してください。');
+    }
+
+    let formatInstruction = '';
+    if (format === 'choice')
+    {
+        formatInstruction = [
+            '全問題を四択問題（"type": "choice"）にしてください。',
+            '各問題に4つの選択肢（"options": ["選択肢1", "選択肢2", "選択肢3", "選択肢4"]）を用意し、',
+            '"answer" には正解の選択肢文字列を完全一致で入れてください。'
+        ].join('\n');
+    } else if (format === 'written_mixed') {
+        formatInstruction = [
+            '記述問題のみを出題し、"type" に "short_text"（単一行記述：用語・数値・短い語句で答える問題）と',
+            '"long_text"（長文記述：理由・仕組み・比較などを100〜250字程度で説明する問題）を混合してください。',
+            '記述問題では "options": [] とし、"answer" に模範解答（長文の場合は重要ポイントを含む模範解答文）を入れてください。'
+        ].join('\n');
+    } else {
+        // mixed
+        formatInstruction = [
+            '"type" に "choice"（四択：4つの "options" 配列必須）、"short_text"（単一行記述）、"long_text"（長文記述：100〜250字程度の説明）を',
+            'バランスよく混合して出題してください。',
+            '四択以外は "options": [] としてください。'
+        ].join('\n');
+    }
+
+    const systemPrompt = [
+        'あなたは優秀な教育コンテンツ作成者・試験問題出題AIです。',
+        'ユーザーの指示に従って高品質なクイズセットを作成し、必ず有効なJSONのみを出力してください。',
+        'マークダウンの装飾や前置き・後書きは一切含めないでください。',
+        '出力JSONスキーマ：',
+        '{',
+        '  "questions": [',
+        '    {',
+        '      "type": "choice" | "short_text" | "long_text",',
+        '      "question": "問題文",',
+        '      "options": ["...", "...", "...", "..."],',
+        '      "answer": "正解または模範解答",',
+        '      "explanation": "解説"',
+        '    }',
+        '  ]',
+        '}'
+    ].join('\n');
+
+    const existingSummary = Array.isArray(existingQuestions) && existingQuestions.length > 0
+        ? [
+            `既存問題数：${existingQuestions.length}問（これらと内容・切り口が重複しない新しい問題を作成してください）`,
+            '既存問題の一覧：',
+            ...existingQuestions.map((item, idx) => `${idx + 1}. ${item.question}`)
+        ].join('\n')
+        : '';
+
+    const userPrompt = [
+        `題名：${title}`,
+        `カスタム重点分野：${focusArea || '指定なし（題名の主要テーマから幅広く出題）'}`,
+        `問題数：${count}問`,
+        existingSummary,
+        `出題形式の指定：\n${formatInstruction}`,
+        '注意点：',
+        '・問題数は必ず指定された数と一致させてください。',
+        '・解説（explanation）は学習者が理解しやすいように丁寧に記載してください。'
+    ].filter(Boolean).join('\n\n');
+
+    const aiResponse = await askAI(systemPrompt, userPrompt);
+    const parsed = extractJSONFromAIResponse(aiResponse);
+
+    if (!parsed || !Array.isArray(parsed.questions) || parsed.questions.length === 0)
+    {
+        throw new Error('生成された問題データが空または不正な形式です。');
+    }
+
+    // 正規化して指定問題数に整形
+    const normalized = parsed.questions.slice(0, count).map(
+        (q, idx) => {
+            const seq = idOffset + idx;
+            let qType = q.type;
+
+            if (!['choice', 'short_text', 'long_text'].includes(qType))
+            {
+                if (format === 'choice')
+                {
+                    qType = 'choice';
+                } else if (format === 'written_mixed') {
+                    qType = (seq % 2 === 0) ? 'short_text' : 'long_text';
+                } else {
+                    const cycle = ['choice', 'short_text', 'long_text'];
+                    qType = cycle[seq % cycle.length];
+                }
+            }
+
+            let options = Array.isArray(q.options) ? q.options.map(String).filter(Boolean) : [];
+
+            if (qType === 'choice')
+            {
+                if (options.length < 2) {
+                    options = ['選択肢A', '選択肢B', '選択肢C', '選択肢D'];
+                }
+                const ansStr = String(q.answer ?? options[0]);
+                if (!options.includes(ansStr)) {
+                    options[0] = ansStr;
+                }
+            } else {
+                options = [];
+            }
+
+            return {
+                id: `q_${Date.now()}_${seq}_${Math.random().toString(36).slice(2, 5)}`,
+                type: qType,
+                question: String(q.question || `第${seq + 1}問`).trim(),
+                options,
+                answer: String(q.answer || '').trim(),
+                explanation: String(q.explanation || '解説は省略されました。').trim()
+            };
+        }
+    );
+
+    return normalized;
+}
+
+/**
+ * 保存済みクイズセットにカスタム重点分野を活かして問題を追加生成する
+ * @param {string} setId
+ * @param {number} addCount
+ */
+async function extendQuizSetById(setId, addCount = 5)
+{
+    if (appState.isExtendingBusy)
+    {
+        return;
+    }
+
+    const targetSet = appState.sets.find((item) => item.id === setId);
+    if (!targetSet)
+    {
+        showNotice('対象のクイズセットが見つかりません。', 'error');
+        return;
+    }
+
+    const clampedAdd = Math.min(20, Math.max(1, Number.isNaN(Number(addCount)) ? 5 : Math.round(Number(addCount))));
+    const nextTotal = targetSet.questions.length + clampedAdd;
+
+    if (nextTotal > 40)
+    {
+        showNotice(`1セットあたりの問題数は最大40問までです（現在${targetSet.questions.length}問）。`, 'error');
+        return;
+    }
+
+    appState.isExtendingBusy = true;
+    syncPlaySidebarControls();
+    showNotice(`「${targetSet.title}」に${clampedAdd}問を追加生成中...`, 'info', 8000);
+
+    try
+    {
+        const addedQuestions = await generateQuestionsWithAI(
+            {
+                title: targetSet.title,
+                focusArea: targetSet.focusArea,
+                count: clampedAdd,
+                format: targetSet.format || 'mixed',
+                existingQuestions: targetSet.questions,
+                idOffset: targetSet.questions.length
+            }
+        );
+
+        targetSet.questions = [...targetSet.questions, ...addedQuestions];
+        targetSet.questionCount = targetSet.questions.length;
+        targetSet.updatedAt = new Date().toISOString();
+        appState.extendingSetId = null;
+
+        // 同じセットを実施中の場合は問題配列を更新してそのまま続きから解けるようにする
+        if (appState.session && appState.session.setId === targetSet.id && !appState.session.result)
+        {
+            appState.session.questions = targetSet.questions;
+            saveDraftForSession(appState.session);
+        }
+
+        saveAllToStorage();
+        syncPlaySidebarControls();
+        syncHistorySidebarControls();
+        renderQuizSession();
+        renderExportOutput();
+
+        showNotice(`「${targetSet.title}」に${addedQuestions.length}問を追加しました（合計${targetSet.questions.length}問）！`, 'success');
+        await sendGenerationNotification(`${targetSet.title}（延長+${addedQuestions.length}問）`, targetSet.questions.length);
+    } catch (err) {
+        console.error('クイズ延長生成エラー：', err);
+        showNotice(`延長生成に失敗しました：${err.message || err}`, 'error');
+    } finally {
+        appState.isExtendingBusy = false;
+        syncPlaySidebarControls();
     }
 }
 
@@ -2147,6 +2442,13 @@ function deleteQuizSet(setId)
                 appState.session = null;
             }
 
+            if (appState.extendingSetId === setId)
+            {
+                appState.extendingSetId = null;
+            }
+
+            clearDraftForSet(setId);
+
             saveAllToStorage();
             syncPlaySidebarControls();
             syncHistorySidebarControls();
@@ -2215,21 +2517,58 @@ function syncPlaySidebarControls()
         (setItem) => {
             const isSelected = setItem.id === activeSetId;
             const latestHist = getLatestHistoryForSet(setItem.id);
+            const draft = appState.draftAnswers[setItem.id];
+            const draftAnsweredCount = draft && draft.answers
+                ? Object.values(draft.answers).filter((v) => String(v ?? '').trim().length > 0).length
+                : 0;
+            const isExtendOpen = appState.extendingSetId === setItem.id;
+
             return `
                 <div class="sidebar-set-card ${isSelected ? 'active' : ''}" data-set-id="${escapeHTML(setItem.id)}">
                     <div class="sidebar-set-title">${escapeHTML(setItem.title)}</div>
                     <div class="sidebar-set-meta">
                         ${setItem.questions.length}問 ／ ${escapeHTML(getFormatLabel(setItem.format))}
                         ${latestHist ? ` ／ 直近 ${latestHist.percentage}%` : ''}
+                        ${draft ? ` ／ 途中保存(${draftAnsweredCount}問済)` : ''}
                     </div>
+                    ${setItem.focusArea ? `<div class="sidebar-set-meta" style="margin-top: 2px;">重点: ${escapeHTML(setItem.focusArea.slice(0, 36))}${setItem.focusArea.length > 36 ? '…' : ''}</div>` : ''}
                     <div class="button-row" style="margin-top: 8px;">
-                        <button type="button" class="btn btn-primary btn-sm sidebar-start-btn" data-id="${escapeHTML(setItem.id)}">
-                            実施
+                        <button type="button" class="btn btn-primary btn-sm sidebar-start-btn" data-id="${escapeHTML(setItem.id)}" ${appState.isExtendingBusy ? 'disabled' : ''}>
+                            ${draft ? '続きから実施' : '実施'}
                         </button>
-                        <button type="button" class="btn btn-danger btn-sm sidebar-delete-set-btn" data-id="${escapeHTML(setItem.id)}">
+                        <button type="button" class="btn btn-secondary btn-sm sidebar-extend-toggle-btn" data-id="${escapeHTML(setItem.id)}" ${appState.isExtendingBusy ? 'disabled' : ''}>
+                            ${isExtendOpen ? '閉じる' : '+ 延長'}
+                        </button>
+                        <button type="button" class="btn btn-danger btn-sm sidebar-delete-set-btn" data-id="${escapeHTML(setItem.id)}" ${appState.isExtendingBusy ? 'disabled' : ''}>
                             削除
                         </button>
                     </div>
+                    ${isExtendOpen ? `
+                        <div class="extend-panel" data-extend-box="${escapeHTML(setItem.id)}">
+                            <div class="sidebar-set-meta" style="margin-bottom: 6px;">
+                                重点分野「${escapeHTML(setItem.focusArea || '指定なし')}」を引き継ぎ追加生成：
+                            </div>
+                            <div class="extend-panel-row">
+                                <input
+                                    type="number"
+                                    min="1"
+                                    max="20"
+                                    value="5"
+                                    class="extend-count-input"
+                                    aria-label="追加問題数"
+                                    data-extend-input="${escapeHTML(setItem.id)}"
+                                >
+                                <button
+                                    type="button"
+                                    class="btn btn-primary btn-sm sidebar-extend-exec-btn"
+                                    data-id="${escapeHTML(setItem.id)}"
+                                    ${appState.isExtendingBusy ? 'disabled' : ''}
+                                >
+                                    ${appState.isExtendingBusy ? '生成中...' : '追加生成'}
+                                </button>
+                            </div>
+                        </div>
+                    ` : ''}
                 </div>
             `;
         }
@@ -2239,7 +2578,7 @@ function syncPlaySidebarControls()
         (card) => {
             card.addEventListener('click',
                 (ev) => {
-                    if (ev.target.closest('button'))
+                    if (ev.target.closest('button, input, .extend-panel'))
                     {
                         return;
                     }
@@ -2255,6 +2594,33 @@ function syncPlaySidebarControls()
                 (ev) => {
                     ev.stopPropagation();
                     startQuizById(btn.dataset.id, false);
+                }
+            );
+        }
+    );
+
+    listEl.querySelectorAll('.sidebar-extend-toggle-btn').forEach(
+        (btn) => {
+            btn.addEventListener('click',
+                (ev) => {
+                    ev.stopPropagation();
+                    const targetId = btn.dataset.id;
+                    appState.extendingSetId = (appState.extendingSetId === targetId) ? null : targetId;
+                    syncPlaySidebarControls();
+                }
+            );
+        }
+    );
+
+    listEl.querySelectorAll('.sidebar-extend-exec-btn').forEach(
+        (btn) => {
+            btn.addEventListener('click',
+                (ev) => {
+                    ev.stopPropagation();
+                    const targetId = btn.dataset.id;
+                    const inputEl = listEl.querySelector(`input[data-extend-input="${targetId}"]`);
+                    const addNum = inputEl ? Number(inputEl.value) : 5;
+                    extendQuizSetById(targetId, addNum);
                 }
             );
         }
@@ -2413,7 +2779,7 @@ function toggleExpandedQuizView()
 }
 
 /**
- * 指定IDのクイズセッションを開始する
+ * 指定IDのクイズセッションを開始する（保存済みの途中回答ドラフトがあれば復元）
  * @param {string} setId
  * @param {boolean} shouldSwitchTab
  */
@@ -2427,14 +2793,32 @@ function startQuizById(setId, shouldSwitchTab = false)
         return;
     }
 
+    const savedDraft = appState.draftAnswers[setItem.id];
+    const restoredAnswers = {};
+    let restoredIndex = 0;
+
+    if (savedDraft && savedDraft.answers && typeof savedDraft.answers === 'object')
+    {
+        setItem.questions.forEach(
+            (q) => {
+                if (Object.prototype.hasOwnProperty.call(savedDraft.answers, q.id))
+                {
+                    restoredAnswers[q.id] = String(savedDraft.answers[q.id] ?? '');
+                }
+            }
+        );
+        const rawIdx = Number(savedDraft.currentIndex) || 0;
+        restoredIndex = Math.min(Math.max(0, rawIdx), Math.max(0, setItem.questions.length - 1));
+    }
+
     appState.session = {
         setId: setItem.id,
         title: setItem.title,
         focusArea: setItem.focusArea,
         format: setItem.format,
         questions: setItem.questions,
-        currentIndex: 0,
-        answers: {}, // questionId → 回答文字列
+        currentIndex: restoredIndex,
+        answers: restoredAnswers, // questionId → 回答文字列
         isGrading: false,
         result: null
     };
@@ -2608,6 +2992,7 @@ function renderQuizSession()
             </button>
 
             <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+                <button type="button" id="resetDraftBtn" class="btn btn-secondary btn-sm">途中回答をクリア</button>
                 ${!isLastQuestion
                     ? `<button type="button" id="nextQuestionBtn" class="btn btn-primary">次の問題 →</button>`
                     : `<button type="button" id="submitAnswersBtn" class="btn btn-primary">✅ AI採点</button>`}
@@ -2617,26 +3002,28 @@ function renderQuizSession()
 
     s('toggleExpandBtn')?.addEventListener('click', toggleExpandedQuizView);
 
-    // 四択イベントバインド
+    // 四択イベントバインド（選択と同時に途中回答をローカル保存）
     container.querySelectorAll('.choice-btn').forEach(
         (btn) => {
             btn.addEventListener('click',
                 () => {
                     const val = btn.dataset.choiceValue ?? '';
                     session.answers[q.id] = val;
+                    saveDraftForSession(session);
                     renderQuizSession();
                 }
             );
         }
     );
 
-    // 記述入力イベントバインド
+    // 記述入力イベントバインド（入力のたびに途中回答をローカル保存）
     const writtenInput = s('writtenAnswerInput');
     if (writtenInput)
     {
         writtenInput.addEventListener('input',
             () => {
                 session.answers[q.id] = writtenInput.value;
+                saveDraftForSession(session);
             }
         );
     }
@@ -2648,6 +3035,7 @@ function renderQuizSession()
         prevBtn.addEventListener('click',
             () => {
                 session.currentIndex = Math.max(0, session.currentIndex - 1);
+                saveDraftForSession(session);
                 renderQuizSession();
             }
         );
@@ -2660,7 +3048,23 @@ function renderQuizSession()
         nextBtn.addEventListener('click',
             () => {
                 session.currentIndex = Math.min(session.questions.length - 1, session.currentIndex + 1);
+                saveDraftForSession(session);
                 renderQuizSession();
+            }
+        );
+    }
+
+    const resetDraftBtn = s('resetDraftBtn');
+    if (resetDraftBtn)
+    {
+        resetDraftBtn.addEventListener('click',
+            () => {
+                session.answers = {};
+                session.currentIndex = 0;
+                clearDraftForSet(session.setId);
+                syncPlaySidebarControls();
+                renderQuizSession();
+                showNotice('途中までの回答をクリアしました。', 'info');
             }
         );
     }
@@ -2829,6 +3233,7 @@ async function submitSessionForGrading()
         };
 
         appState.history.unshift(historyEntry);
+        clearDraftForSet(session.setId);
         recordDailyCompletion(); // saveAllToStorage() も内部で呼ばれる
 
         renderQuizSession();
