@@ -30,6 +30,11 @@
     user-select: none;
 }
 
+*:disabled
+{
+    cursor: not-allowed !important;
+}
+
 body
 {
     font-family: var(--font-family);
@@ -39,6 +44,11 @@ body
     flex-direction: column;
     overflow: hidden;
     font-size: 13px;
+}
+
+input[type="checkbox"]
+{
+    cursor: pointer;
 }
 
 #main
@@ -155,7 +165,7 @@ body
 .nav-btn:disabled
 {
     color: #bbbbbb;
-    cursor: default;
+    /* cursor: default; */
 }
 
 .address-bar
@@ -231,6 +241,11 @@ body
     border-color: #cccccc;
 }
 
+.search-box:focus-within
+{
+    outline: 2px solid blue;
+}
+
 .search-box input
 {
     border: none;
@@ -240,7 +255,7 @@ body
     font-family: inherit;
 }
 
-/* コマンドバー（ツールバー） */
+/* ツールバー */
 .toolbar
 {
     background-color: var(--bg-toolbar);
@@ -278,7 +293,7 @@ body
 .tool-btn:disabled
 {
     opacity: 0.4;
-    cursor: default;
+    /* cursor: default; */
 }
 
 .tool-sep
@@ -402,7 +417,8 @@ body
     align-items: center;
     border-radius: 4px;
     margin-bottom: 1px;
-    cursor: default;
+    /* cursor: default; */
+    cursor: pointer;
 }
 
 .file-row:hover
@@ -798,7 +814,7 @@ textarea.form-control
 }
 </style>
 </head>
-<body onload="onLoad()" onstorage="renderAll()">
+<body onload="onLoad()" onstorage="renderAll()" onkeydown="onKeyDown(event)" onhashchange="onHashChange()" onclick="hideContextMenu()">
 <div id="main">
     <!-- タブバー -->
     <div class="titlebar">
@@ -812,10 +828,10 @@ textarea.form-control
 
     <!-- ナビゲーション＆アドレスバー -->
     <div class="navbar">
-        <button class="nav-btn" id="btnBack" title="戻る" disabled>←</button>
-        <button class="nav-btn" id="btnForward" title="進む" disabled>→</button>
-        <button class="nav-btn" id="btnUp" title="上の階層へ" disabled>↑</button>
-        <button class="nav-btn" id="btnRefresh" title="最新の情報に更新">↻</button>
+        <button class="nav-btn" id="btnBack" onclick="historyBack()" title="戻る" disabled>←</button>
+        <button class="nav-btn" id="btnForward" onclick="historyForward()" title="進む" disabled>→</button>
+        <button class="nav-btn" id="btnUp" onclick="historyUp()" title="上の階層へ" disabled>↑</button>
+        <button class="nav-btn" id="btnRefresh" onclick="renderAll()" title="最新の情報に更新">↻</button>
 
         <div class="address-bar">
             <span style="color: #666; cursor: pointer;">💻</span>
@@ -823,50 +839,50 @@ textarea.form-control
         </div>
 
         <div class="search-box" title="現在のフォルダーの検索、Ctrl+F">
-            <input type="text" id="searchInput" placeholder="現在のフォルダーの検索">
+            <input type="text" id="searchInput" oninput="searchStorage()" placeholder="現在のフォルダーの検索">
             <span style="color: #666; font-size: 12px; cursor: pointer;">🔍</span>
         </div>
     </div>
 
     <!-- ツールバー -->
     <div class="toolbar">
-        <button class="tool-btn responsive-menu" id="btnNewFile" title="新規ファイル、Ctrl+N">
+        <button class="tool-btn responsive-menu" id="btnNewFile" onclick="openCreateModal(false)" title="新規ファイル、Alt+N">
             <span style="color: var(--accent-color); font-weight: bold;">＋</span>
             <span class="menu-label">新規ファイル</span>
         </button>
-        <button class="tool-btn responsive-menu" id="btnNewFolder" title="新規フォルダー、Ctrl+Shift+N">
+        <button class="tool-btn responsive-menu" id="btnNewFolder" onclick="openCreateModal(true)" title="新規フォルダー、Alt+Shift+N">
             <span style="color: #ffb900; font-weight: bold;">📁</span>
             <span class="menu-label">新規フォルダー</span>
         </button>
         <div class="tool-sep"></div>
-        <button class="tool-btn" id="btnCut" disabled title="切り取り、Ctrl+C、Delete">✂️</button>
-        <button class="tool-btn" id="btnCopy" disabled title="コピー、Ctrl+C">📋</button>
-        <button class="tool-btn" id="btnPaste" disabled title="貼り付け、Ctrl+V">📥</button>
-        <button class="tool-btn" id="btnDuplicate" disabled title="複製、Ctrl+D">📑</button>
-        <button class="tool-btn" id="btnRename" disabled title="名前の変更、F2">✏️</button>
-        <button class="tool-btn" id="btnDelete" disabled title="削除、Delete">🗑️</button>
+        <button class="tool-btn" id="btnCut" onclick="copyOrCut('cut')" disabled title="切り取り、Ctrl+C、Delete">✂️</button>
+        <button class="tool-btn" id="btnCopy" onclick="copyOrCut('copy')" disabled title="コピー、Ctrl+C">📋</button>
+        <button class="tool-btn" id="btnPaste" onclick="pasteClipboard()" disabled title="貼り付け、Ctrl+V">📥</button>
+        <button class="tool-btn" id="btnDuplicate" onclick="duplicateSelected()" disabled title="複製、Ctrl+D">📑</button>
+        <button class="tool-btn" id="btnRename" onclick="renameSelected()" disabled title="名前の変更、F2">✏️</button>
+        <button class="tool-btn" id="btnDelete" onclick="deleteSelected()" disabled title="削除、Delete">🗑️</button>
         <div class="tool-sep"></div>
-        <button class="tool-btn responsive-menu" id="btnSaveLocal" title="名前を付けて保存、Ctrl+S">
+        <button class="tool-btn responsive-menu" id="btnSaveLocal" onclick="saveToLocalFile()" title="名前を付けて保存、Ctrl+S">
             <span>💾</span>
             <span class="menu-label">名前を付けて保存</span>
         </button>
-        <button class="tool-btn responsive-menu" id="btnLoadLocal" title="アップロード、Ctrl+O">
+        <button class="tool-btn responsive-menu" id="btnLoadLocal" onclick="loadFromLocalFile()" title="アップロード、Ctrl+O">
             <span>📂</span>
             <span class="menu-label">アップロード</span>
         </button>
-        <input type="file" id="hiddenFileInput" accept=".json,.txt,.html,.css,.js,.xml,.svg,.md,.csv,text/*,application/json" style="display: none;">
+        <input type="file" id="hiddenFileInput" onchange="onUpload()" accept=".json,.txt,.html,.css,.js,.xml,.svg,.md,.csv,text/*,application/json" style="display: none;">
 
         <div class="toolbar-right">
-            <button class="tool-btn responsive-menu" id="btnSort" title="並べ替え">
+            <button class="tool-btn responsive-menu" id="btnSort" onclick="toggleSort()" title="並べ替え、Alt+S">
                 <span>⇅</span>
                 <span class="menu-label">並べ替え</span>
             </button>
-            <button class="tool-btn responsive-menu" id="btnViewToggle" title="表示切替">
+            <button class="tool-btn responsive-menu" id="btnViewToggle" onclick="viewToggle()" title="表示切替、Alt+M">
                 <span>☰</span>
                 <span class="menu-label">表示切替</span>
             </button>
             <div class="tool-sep"></div>
-            <button class="tool-btn responsive-menu" id="btnDetailsToggle" title="詳細">
+            <button class="tool-btn responsive-menu" id="btnDetailsToggle" onclick="detailsToggle()" title="詳細、Alt+D">
                 <span>ℹ️</span>
                 <span class="menu-label">詳細</span>
             </button>
@@ -881,13 +897,24 @@ textarea.form-control
         <!-- ファイルリスト -->
         <div class="main-pane" id="mainPane">
             <div class="list-header" id="listHeader">
-                <div><input type="checkbox" id="checkAll"></div>
-                <div data-sort="name">名前 <span id="sortIndicatorName">▲</span></div>
-                <div data-sort="type">種類 <span id="sortIndicatorType"></span></div>
-                <div data-sort="size">サイズ <span id="sortIndicatorSize"></span></div>
+                <div>
+                    <input type="checkbox" id="checkAll" oninput="toggleCheckAll()">
+                </div>
+                <div onclick="quickSort('name')">
+                    <span>名前</span>
+                    <span id="sortIndicatorName">▲</span>
+                </div>
+                <div onclick="quickSort('type')">
+                    <span>種類</span>
+                    <span id="sortIndicatorType"></span>
+                </div>
+                <div onclick="quickSort('size')">
+                    <span>サイズ</span>
+                    <span id="sortIndicatorSize"></span>
+                </div>
                 <div>データ型</div>
             </div>
-            <div class="file-list" id="fileList">
+            <div class="file-list" id="fileList" onclick="fileListClick(event)">
                 <div style="padding: 24px; text-align: center; color: #888;">読み込み中...</div>
             </div>
         </div>
@@ -958,7 +985,6 @@ let state = {
 function onLoad()
 {
     initFromHash();
-    bindEvents();
     renderAll();
 }
 
@@ -1272,7 +1298,7 @@ function renderAll()
 function renderHeaderAndNav()
 {
     let currentName = state.currentPath.length === 0
-        ? 'localStorage'
+        ? 'ホーム'
         : state.currentPath[state.currentPath.length - 1];
 
     s('tabTitle').innerText = currentName;
@@ -1595,6 +1621,20 @@ function toggleSelection(key)
         state.selectedKeys.add(key);
     }
 
+    updateSelectionUI();
+    renderDetailsPane();
+    updateToolbarState();
+    updateStatusBar();
+}
+
+function toggleCheckAll()
+{
+    if (e.target.checked)
+    {
+        getCurrentItems().forEach(i => state.selectedKeys.add(i.key));
+    } else {
+        state.selectedKeys.clear();
+    }
     updateSelectionUI();
     renderDetailsPane();
     updateToolbarState();
@@ -2072,189 +2112,167 @@ function showModal(title, renderBodyFn, onSaveFn)
     };
 }
 
-// イベントバインド
-function bindEvents()
+function onHashChange()
 {
-    window.addEventListener('hashchange',
-        () => {
-            initFromHash();
-            renderAll();
-        }
-    );
+    initFromHash();
+    renderAll();
+}
 
-    document.addEventListener('click', hideContextMenu);
-
-    // 背景クリックで選択解除
-    s('fileList').addEventListener('click',
-        (e) => {
-            if (e.target === s('fileList'))
-            {
-                state.selectedKeys.clear();
-                updateSelectionUI();
-                renderDetailsPane();
-                updateToolbarState();
-                updateStatusBar();
-            }
-        }
-    );
-
-    // ナビゲーションボタン
-    s('btnBack').onclick = () => {
-        if (state.historyIndex > 0)
-        {
-            state.historyIndex--;
-            navigateTo(state.history[state.historyIndex], false);
-        }
-    };
-
-    s('btnForward').onclick = () => {
-        if (state.historyIndex < state.history.length - 1)
-        {
-            state.historyIndex++;
-            navigateTo(state.history[state.historyIndex], false);
-        }
-    };
-
-    s('btnUp').onclick = () => {
-        if (state.currentPath.length > 0)
-        {
-            navigateTo(state.currentPath.slice(0, -1));
-        }
-    };
-
-    s('btnRefresh').onclick = renderAll;
-
-    // 検索
-    s('searchInput').addEventListener('input',
-        (e) => {
-            state.searchQuery = e.target.value;
-            renderFileList();
-            updateStatusBar();
-        }
-    );
-
-    // ツールバーボタン
-    s('btnNewFile').onclick = () => openCreateModal(false);
-    s('btnNewFolder').onclick = () => openCreateModal(true);
-    s('btnCut').onclick = () => copyOrCut('cut');
-    s('btnCopy').onclick = () => copyOrCut('copy');
-    s('btnPaste').onclick = pasteClipboard;
-    s('btnDuplicate').onclick = duplicateSelected;
-    s('btnRename').onclick = renameSelected;
-    s('btnDelete').onclick = deleteSelected;
-    s('btnSaveLocal').onclick = saveToLocalFile;
-    s('btnLoadLocal').onclick = loadFromLocalFile;
-
-    s('hiddenFileInput').addEventListener('change',
-        async (e) => {
-            let file = e.target.files[0];
-            if (file)
-            {
-                let text = await file.text();
-                importTextData(file.name, text);
-            }
-            e.target.value = '';
-        }
-    );
-
-    s('btnViewToggle').onclick = () => {
-        state.viewMode = state.viewMode === 'list' ? 'grid' : 'list';
-        renderFileList();
-    };
-
-    s('btnDetailsToggle').onclick = () => {
-        state.showDetails = !state.showDetails;
+// 背景クリックで選択解除
+function fileListClick(e)
+{
+    if (e.target === s('fileList'))
+    {
+        state.selectedKeys.clear();
+        updateSelectionUI();
         renderDetailsPane();
-    };
+        updateToolbarState();
+        updateStatusBar();
+    }
+}
 
-    s('btnSort').onclick = () => {
+// ナビゲーションボタン
+function historyBack()
+{
+    if (state.historyIndex > 0)
+    {
+        state.historyIndex--;
+        navigateTo(state.history[state.historyIndex], false);
+    }
+}
+
+function historyForward()
+{
+    if (state.historyIndex < state.history.length - 1)
+    {
+        state.historyIndex++;
+        navigateTo(state.history[state.historyIndex], false);
+    }
+}
+
+function historyUp()
+{
+    if (state.currentPath.length > 0)
+    {
+        navigateTo(state.currentPath.slice(0, -1));
+    }
+}
+
+function searchStorage()
+{
+    state.searchQuery = s('searchInput').value;
+    renderFileList();
+    updateStatusBar();
+}
+
+async function onUpload()
+{
+    let file = s('hiddenFileInput').files[0];
+
+    if (file)
+    {
+        let text = await file.text();
+        importTextData(file.name, text);
+    }
+
+    s('hiddenFileInput').value = '';
+}
+
+function viewToggle()
+{
+    state.viewMode = (state.viewMode === 'list') ? 'grid' : 'list';
+    renderFileList();
+}
+
+function detailsToggle()
+{
+    state.showDetails = !state.showDetails;
+    renderDetailsPane();
+}
+
+function toggleSort()
+{
+    state.sortAsc = !state.sortAsc;
+    renderFileList();
+}
+
+function quickSort(sortKey)
+{
+    if (state.sortBy === sortKey)
+    {
         state.sortAsc = !state.sortAsc;
-        renderFileList();
-    };
+    } else {
+        state.sortBy = sortKey;
+        state.sortAsc = true;
+    }
+    renderFileList();
+}
 
-    // 全選択チェックボックス
-    s('checkAll').addEventListener('change',
-        (e) => {
-            if (e.target.checked)
-            {
-                getCurrentItems().forEach(i => state.selectedKeys.add(i.key));
-            } else {
-                state.selectedKeys.clear();
-            }
-            updateSelectionUI();
-            renderDetailsPane();
-            updateToolbarState();
-            updateStatusBar();
+// キーボードショートカット
+function onKeyDown(e)
+{
+    if (document.activeElement === s('searchInput')) return;
+
+    // フォーカス位置で判定
+    if (s('modalOverlay').style.display === 'flex')
+    {
+        if (e.key.toLowerCase() === 'escape') s('modalCancel').click();
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'enter') s('modalSave').click();
+    } else {
+        if (e.key === 'Delete') deleteSelected();
+        if (e.key === 'F2') renameSelected();
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'c') copyOrCut('copy');
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'x') copyOrCut('cut');
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'v') pasteClipboard();
+
+        if (((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'f') || e.key === 'F3')
+        {
+            e.preventDefault();
+            s('searchInput').focus();
         }
-    );
 
-    // 列ヘッダークリックでソート
-    qAll('.list-header > div[data-sort]').forEach(
-        (col) => {
-            col.onclick = () => {
-                let sortKey = col.getAttribute('data-sort');
-
-                if (state.sortBy === sortKey)
-                {
-                    state.sortAsc = !state.sortAsc;
-                } else {
-                    state.sortBy = sortKey;
-                    state.sortAsc = true;
-                }
-                renderFileList();
-            };
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'o')
+        {
+            e.preventDefault();
+            loadFromLocalFile();
         }
-    );
 
-    // キーボードショートカット
-    document.addEventListener('keydown',
-        (e) => {
-            if (document.activeElement === s('searchInput')) return;
-
-            // フォーカス位置
-            if (s('modalOverlay').style.display === 'flex')
-            {
-                if (e.key.toLowerCase() === 'escape') s('modalCancel').click();
-                if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'enter') s('modalSave').click();
-            } else {
-                if (e.key === 'Delete') deleteSelected();
-                if (e.key === 'F2') renameSelected();
-                if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'c') copyOrCut('copy');
-                if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'x') copyOrCut('cut');
-                if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'v') pasteClipboard();
-
-                if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'f')
-                {
-                    e.preventDefault();
-                    s('searchInput').focus();
-                }
-
-                if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'o')
-                {
-                    e.preventDefault();
-                    loadFromLocalFile();
-                }
-
-                if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's')
-                {
-                    e.preventDefault();
-                    saveToLocalFile();
-                }
-
-                if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'd')
-                {
-                    e.preventDefault();
-                    duplicateSelected();
-                }
-
-                if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'n')
-                {
-                    e.preventDefault();
-                    openCreateModal(e.shiftKey);
-                }
-            }
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's')
+        {
+            e.preventDefault();
+            saveToLocalFile();
         }
-    );
+
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'd')
+        {
+            e.preventDefault();
+            duplicateSelected();
+        }
+
+        if (e.altKey && e.key.toLowerCase() === 'n')
+        {
+            e.preventDefault();
+            openCreateModal(e.shiftKey);
+        }
+
+        if (e.altKey && e.key.toLowerCase() === 's')
+        {
+            e.preventDefault();
+            toggleSort();
+        }
+
+        if (e.altKey && e.key.toLowerCase() === 'm')
+        {
+            e.preventDefault();
+            viewToggle();
+        }
+
+        if (e.altKey && e.key.toLowerCase() === 'd')
+        {
+            e.preventDefault();
+            detailsToggle();
+        }
+    }
 }
 
 // ユーティリティ
@@ -2279,17 +2297,22 @@ async function saveToLocalFile()
         ? 'localStorage_backup.json'
         : `${state.currentPath[state.currentPath.length - 1]}.json`;
 
-    // 1項目だけ選択中の場合はその項目だけを保存対象にする
-    if (state.selectedKeys.size === 1)
+    // 選択中の項目がある場合はその項目だけを保存対象にする
+    if (state.selectedKeys.size > 0)
     {
-        let key = Array.from(state.selectedKeys)[0];
-        let item = getCurrentItems().find(i => i.key === key);
-        if (item)
+        let keys = Array.from(state.selectedKeys);
+        let items = getCurrentItems().find(i => keys.includes(i.key));
+
+        if (items.length === 1)
         {
+            let item = items[0];
             exportData = item.value;
             // 既に拡張子が付いている場合はそのまま使い、無ければ型に応じて付与
             let hasExt = /\.[a-zA-Z0-9]+$/.test(item.key);
             defaultName = hasExt ? item.key : (item.isContainer ? `${item.key}.json` : `${item.key}.txt`);
+        } else if (items.length > 1) {
+            exportData = items.map((item) => item.value);
+            defaultName = `${items.join('_')}.json`;
         }
     }
 
