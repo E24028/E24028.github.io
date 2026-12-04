@@ -767,7 +767,8 @@ textarea.form-control
 .icon-json { color: #107c10; }
 
 /* 画面幅が狭いときのメニュー・アイコンのみ表示用クラス */
-@media (max-width: 768px)
+/* @media (max-width: 768px) */
+@media (max-width: 853px)
 {
     .responsive-menu .menu-label
     {
@@ -1517,7 +1518,7 @@ function renderDetailsPane()
     {
         let key = Array.from(state.selectedKeys)[0];
         let item = getCurrentItems().find(i => i.key === key);
-        if (!item || !item.value) return;
+        // if (!item || !item.value) return;
 
         iconEl.innerHTML = (item.isArray ? ICONS.array : (item.isContainer ? ICONS.folder : ICONS.file))
             .replace('width="20" height="20"', 'width="64" height="64"');
@@ -1536,7 +1537,6 @@ function renderDetailsPane()
         previewEl.innerText = previewText.length > 10000
             ? previewText.slice(0, 10000) + '\n\n... (長すぎるためプレビューを省略しました)'
             : previewText;
-
     } else if (state.selectedKeys.size > 1) {
         iconEl.innerHTML = ICONS.folder.replace('width="20" height="20"', 'width="64" height="64"');
         titleEl.innerText = `${state.selectedKeys.size} 個の項目を選択中`;
