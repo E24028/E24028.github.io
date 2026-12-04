@@ -1,0 +1,2920 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="icon" type="image/png" href="/ai_quiz_studio/favicon.png">
+<link rel="manifest" href="/ai_quiz_studio/manifest.json">
+<title>AIクイズスタジオ</title>
+<style>
+/* カラーテーマ変数定義（デフォルト：ミッドナイト・インディゴ） */
+:root
+{
+    --bg-primary: #0f172a;
+    --bg-secondary: #1e293b;
+    --bg-card: #1e293b;
+    --bg-hover: #334155;
+    --bg-input: #0f172a;
+    --text-primary: #f8fafc;
+    --text-secondary: #94a3b8;
+    --text-muted: #64748b;
+    --border-color: #334155;
+    --accent-primary: #6366f1;
+    --accent-hover: #4f46e5;
+    --accent-soft: rgba(99, 102, 241, 0.15);
+    --success: #10b981;
+    --success-soft: rgba(16, 185, 129, 0.15);
+    --warning: #f59e0b;
+    --warning-soft: rgba(245, 158, 11, 0.15);
+    --danger: #ef4444;
+    --danger-soft: rgba(239, 68, 68, 0.15);
+    --shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.35);
+    --radius-lg: 16px;
+    --radius-md: 10px;
+    --radius-sm: 6px;
+}
+
+/* ライトテーマ：クリーン・ペーパー */
+[data-theme="paper"]
+{
+    --bg-primary: #f8fafc;
+    --bg-secondary: #ffffff;
+    --bg-card: #ffffff;
+    --bg-hover: #f1f5f9;
+    --bg-input: #f8fafc;
+    --text-primary: #0f172a;
+    --text-secondary: #475569;
+    --text-muted: #94a3b8;
+    --border-color: #e2e8f0;
+    --accent-primary: #2563eb;
+    --accent-hover: #1d4ed8;
+    --accent-soft: rgba(37, 99, 235, 0.1);
+    --success: #059669;
+    --success-soft: rgba(5, 150, 105, 0.12);
+    --warning: #d97706;
+    --warning-soft: rgba(217, 119, 6, 0.12);
+    --danger: #dc2626;
+    --danger-soft: rgba(220, 38, 38, 0.12);
+    --shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.08);
+}
+
+/* ダークテーマ：フォレスト・エメラルド */
+[data-theme="forest"]
+{
+    --bg-primary: #0b1915;
+    --bg-secondary: #132a23;
+    --bg-card: #132a23;
+    --bg-hover: #1e4036;
+    --bg-input: #0b1915;
+    --text-primary: #ecfdf5;
+    --text-secondary: #a7f3d0;
+    --text-muted: #6ee7b7;
+    --border-color: #1f463a;
+    --accent-primary: #10b981;
+    --accent-hover: #059669;
+    --accent-soft: rgba(16, 185, 129, 0.16);
+    --success: #34d399;
+    --success-soft: rgba(52, 211, 153, 0.16);
+    --warning: #fbbf24;
+    --warning-soft: rgba(251, 191, 36, 0.16);
+    --danger: #f87171;
+    --danger-soft: rgba(248, 113, 113, 0.16);
+    --shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.45);
+}
+
+/* ダークテーマ：サンセット・アンバー */
+[data-theme="sunset"]
+{
+    --bg-primary: #1c1215;
+    --bg-secondary: #2b1b20;
+    --bg-card: #2b1b20;
+    --bg-hover: #3f272e;
+    --bg-input: #1c1215;
+    --text-primary: #fff1f2;
+    --text-secondary: #fecdd3;
+    --text-muted: #fda4af;
+    --border-color: #4c2d36;
+    --accent-primary: #f43f5e;
+    --accent-hover: #e11d48;
+    --accent-soft: rgba(244, 63, 94, 0.16);
+    --success: #2dd4bf;
+    --success-soft: rgba(45, 212, 191, 0.15);
+    --warning: #fbbf24;
+    --warning-soft: rgba(251, 191, 36, 0.15);
+    --danger: #fb7185;
+    --danger-soft: rgba(251, 113, 133, 0.15);
+    --shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.45);
+}
+
+*
+{
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+body
+{
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif;
+    background-color: var(--bg-primary);
+    color: var(--text-primary);
+    line-height: 1.6;
+    transition: background-color 0.25s ease, color 0.25s ease;
+    min-height: 100vh;
+}
+
+.container
+{
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 24px 16px 64px;
+}
+
+/* ヘッダー領域 */
+header
+{
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 24px;
+    padding: 20px 24px;
+    background-color: var(--bg-card);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow);
+}
+
+.brand
+{
+    display: flex;
+    align-items: center;
+    gap: 14px;
+}
+
+.brand-logo
+{
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    background: linear-gradient(135deg, var(--accent-primary), #8b5cf6);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #ffffff;
+    font-weight: 700;
+    font-size: 1.2rem;
+    flex-shrink: 0;
+}
+
+.brand-title
+{
+    font-size: 1.35rem;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+}
+
+.brand-subtitle
+{
+    font-size: 0.82rem;
+    color: var(--text-secondary);
+}
+
+.header-controls
+{
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+}
+
+/* 連続日数バッジ */
+.streak-badge
+{
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 14px;
+    background-color: var(--warning-soft);
+    color: var(--warning);
+    border: 1px solid rgba(245, 158, 11, 0.35);
+    border-radius: 999px;
+    font-weight: 700;
+    font-size: 0.9rem;
+}
+
+.streak-sub
+{
+    font-size: 0.78rem;
+    font-weight: 500;
+    color: var(--text-secondary);
+}
+
+/* テーマ切り替えセレクタ */
+.theme-picker
+{
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background-color: var(--bg-input);
+    border: 1px solid var(--border-color);
+    padding: 5px 10px;
+    border-radius: var(--radius-md);
+}
+
+.theme-picker label
+{
+    font-size: 0.8rem;
+    color: var(--text-secondary);
+}
+
+.theme-picker select
+{
+    background: transparent;
+    color: var(--text-primary);
+    border: none;
+    font-size: 0.85rem;
+    font-weight: 600;
+    cursor: pointer;
+    outline: none;
+}
+
+.theme-picker select option
+{
+    background-color: var(--bg-secondary);
+    color: var(--text-primary);
+}
+
+/* タブナビゲーション */
+.tabs
+{
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+    background-color: var(--bg-card);
+    padding: 8px;
+    border-radius: var(--radius-lg);
+    border: 1px solid var(--border-color);
+    margin-bottom: 24px;
+    box-shadow: var(--shadow);
+}
+
+.tab-btn
+{
+    padding: 12px 10px;
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    font-size: 0.92rem;
+    font-weight: 600;
+    border-radius: var(--radius-md);
+    cursor: pointer;
+    transition: all 0.2s ease;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+}
+
+.tab-btn:hover
+{
+    background-color: var(--bg-hover);
+    color: var(--text-primary);
+}
+
+.tab-btn.active
+{
+    background-color: var(--accent-primary);
+    color: #ffffff;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+}
+
+/* パネル表示制御 */
+.tab-panel
+{
+    display: none;
+    animation: fadeIn 0.22s ease;
+}
+
+.tab-panel.active
+{
+    display: block;
+}
+
+@keyframes fadeIn
+{
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+/* カード */
+.card
+{
+    background-color: var(--bg-card);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-lg);
+    padding: 24px;
+    margin-bottom: 20px;
+    box-shadow: var(--shadow);
+}
+
+.card-title
+{
+    font-size: 1.1rem;
+    font-weight: 700;
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+/* フォーム要素 */
+.form-group
+{
+    margin-bottom: 18px;
+}
+
+.form-label
+{
+    display: block;
+    font-size: 0.9rem;
+    font-weight: 600;
+    margin-bottom: 8px;
+    color: var(--text-primary);
+}
+
+.form-help
+{
+    font-size: 0.78rem;
+    color: var(--text-secondary);
+    margin-top: 5px;
+}
+
+input[type="text"], input[type="search"], textarea, select.form-select
+{
+    width: 100%;
+    padding: 12px 14px;
+    background-color: var(--bg-input);
+    color: var(--text-primary);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-md);
+    font-size: 0.95rem;
+    font-family: inherit;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+input[type="text"]:focus, input[type="search"]:focus, textarea:focus, select.form-select:focus
+{
+    outline: none;
+    border-color: var(--accent-primary);
+    box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+textarea
+{
+    min-height: 110px;
+    resize: vertical;
+}
+
+textarea.long-answer
+{
+    min-height: 150px;
+}
+
+/* スライダー（問題数 1〜20） */
+.range-wrapper
+{
+    display: flex;
+    align-items: center;
+    gap: 16px;
+}
+
+input[type="range"]
+{
+    flex: 1;
+    accent-color: var(--accent-primary);
+    cursor: pointer;
+    height: 6px;
+}
+
+.range-value
+{
+    min-width: 72px;
+    text-align: center;
+    padding: 6px 12px;
+    background-color: var(--accent-soft);
+    color: var(--accent-primary);
+    font-weight: 700;
+    border-radius: var(--radius-sm);
+    font-size: 0.95rem;
+}
+
+/* 出題形式ラジオカード */
+.format-grid
+{
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 12px;
+}
+
+.format-option
+{
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 14px;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-md);
+    background-color: var(--bg-input);
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.format-option:hover
+{
+    border-color: var(--accent-primary);
+    background-color: var(--bg-hover);
+}
+
+.format-option input[type="radio"]
+{
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.format-option.selected
+{
+    border-color: var(--accent-primary);
+    background-color: var(--accent-soft);
+    box-shadow: 0 0 0 2px var(--accent-soft);
+}
+
+.format-name
+{
+    font-weight: 700;
+    font-size: 0.92rem;
+    color: var(--text-primary);
+}
+
+.format-desc
+{
+    font-size: 0.78rem;
+    color: var(--text-secondary);
+}
+
+/* ボタン類 */
+.btn
+{
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 11px 18px;
+    border-radius: var(--radius-md);
+    border: 1px solid transparent;
+    font-size: 0.92rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    font-family: inherit;
+}
+
+.btn:disabled
+{
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
+.btn-primary
+{
+    background-color: var(--accent-primary);
+    color: #ffffff;
+}
+
+.btn-primary:hover:not(:disabled)
+{
+    background-color: var(--accent-hover);
+}
+
+.btn-secondary
+{
+    background-color: var(--bg-hover);
+    color: var(--text-primary);
+    border-color: var(--border-color);
+}
+
+.btn-secondary:hover:not(:disabled)
+{
+    filter: brightness(1.06);
+}
+
+.btn-danger
+{
+    background-color: var(--danger-soft);
+    color: var(--danger);
+    border-color: rgba(239, 68, 68, 0.35);
+}
+
+.btn-danger:hover:not(:disabled)
+{
+    background-color: var(--danger);
+    color: #ffffff;
+}
+
+.btn-sm
+{
+    padding: 7px 12px;
+    font-size: 0.82rem;
+}
+
+.btn-block
+{
+    width: 100%;
+    padding: 14px 20px;
+    font-size: 1rem;
+}
+
+/* 検索・セット一覧 */
+.search-bar-row
+{
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 16px;
+}
+
+.search-bar-row input
+{
+    flex: 1;
+    min-width: 220px;
+}
+
+.quiz-set-list
+{
+    display: grid;
+    gap: 12px;
+}
+
+.quiz-set-item
+{
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 14px;
+    padding: 16px;
+    background-color: var(--bg-input);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-md);
+    transition: border-color 0.2s ease;
+}
+
+.quiz-set-item:hover
+{
+    border-color: var(--accent-primary);
+}
+
+.quiz-set-meta
+{
+    flex: 1;
+    min-width: 240px;
+}
+
+.quiz-set-title
+{
+    font-weight: 700;
+    font-size: 1rem;
+    margin-bottom: 4px;
+}
+
+.quiz-set-sub
+{
+    font-size: 0.82rem;
+    color: var(--text-secondary);
+}
+
+.tag-row
+{
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 8px;
+}
+
+.tag
+{
+    display: inline-block;
+    padding: 2px 9px;
+    font-size: 0.75rem;
+    border-radius: 999px;
+    background-color: var(--accent-soft);
+    color: var(--accent-primary);
+    font-weight: 600;
+}
+
+.tag.score-tag
+{
+    background-color: var(--success-soft);
+    color: var(--success);
+}
+
+.quiz-set-actions
+{
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+/* クイズ実施画面 */
+.quiz-progress-box
+{
+    margin-bottom: 20px;
+}
+
+.quiz-progress-header
+{
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.88rem;
+    color: var(--text-secondary);
+    margin-bottom: 8px;
+    font-weight: 600;
+}
+
+.progress-track
+{
+    width: 100%;
+    height: 8px;
+    background-color: var(--bg-input);
+    border-radius: 999px;
+    overflow: hidden;
+    border: 1px solid var(--border-color);
+}
+
+.progress-fill
+{
+    height: 100%;
+    background-color: var(--accent-primary);
+    transition: width 0.3s ease;
+    width: 0%;
+}
+
+.question-type-badge
+{
+    display: inline-block;
+    padding: 4px 10px;
+    border-radius: var(--radius-sm);
+    background-color: var(--accent-soft);
+    color: var(--accent-primary);
+    font-size: 0.78rem;
+    font-weight: 700;
+    margin-bottom: 10px;
+}
+
+.question-text
+{
+    font-size: 1.15rem;
+    font-weight: 700;
+    margin-bottom: 18px;
+    white-space: pre-wrap;
+}
+
+.choices-list
+{
+    display: grid;
+    gap: 10px;
+}
+
+.choice-btn
+{
+    width: 100%;
+    text-align: left;
+    padding: 14px 16px;
+    background-color: var(--bg-input);
+    color: var(--text-primary);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-md);
+    font-size: 0.95rem;
+    cursor: pointer;
+    transition: all 0.18s ease;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.choice-btn:hover
+{
+    border-color: var(--accent-primary);
+    background-color: var(--bg-hover);
+}
+
+.choice-btn.selected
+{
+    border-color: var(--accent-primary);
+    background-color: var(--accent-soft);
+    font-weight: 600;
+}
+
+.choice-key
+{
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    background-color: var(--bg-hover);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.8rem;
+    font-weight: 700;
+    flex-shrink: 0;
+}
+
+.choice-btn.selected .choice-key
+{
+    background-color: var(--accent-primary);
+    color: #ffffff;
+}
+
+.quiz-nav-footer
+{
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    margin-top: 24px;
+    padding-top: 18px;
+    border-top: 1px solid var(--border-color);
+}
+
+/* 採点結果表示 */
+.score-banner
+{
+    text-align: center;
+    padding: 24px;
+    border-radius: var(--radius-lg);
+    background-color: var(--accent-soft);
+    border: 1px solid var(--accent-primary);
+    margin-bottom: 24px;
+}
+
+.score-number
+{
+    font-size: 2.5rem;
+    font-weight: 800;
+    color: var(--accent-primary);
+    line-height: 1.2;
+}
+
+.grading-item
+{
+    padding: 18px;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--border-color);
+    background-color: var(--bg-input);
+    margin-bottom: 14px;
+}
+
+.grading-item.correct
+{
+    border-left: 5px solid var(--success);
+}
+
+.grading-item.partial
+{
+    border-left: 5px solid var(--warning);
+}
+
+.grading-item.incorrect
+{
+    border-left: 5px solid var(--danger);
+}
+
+.grading-header
+{
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 8px;
+    font-weight: 700;
+}
+
+.verdict-pill
+{
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-size: 0.78rem;
+    font-weight: 700;
+}
+
+.verdict-pill.correct
+{
+    background-color: var(--success-soft);
+    color: var(--success);
+}
+
+.verdict-pill.partial
+{
+    background-color: var(--warning-soft);
+    color: var(--warning);
+}
+
+.verdict-pill.incorrect
+{
+    background-color: var(--danger-soft);
+    color: var(--danger);
+}
+
+.grading-detail
+{
+    font-size: 0.88rem;
+    color: var(--text-secondary);
+    margin-top: 6px;
+    white-space: pre-wrap;
+}
+
+.grading-detail strong
+{
+    color: var(--text-primary);
+}
+
+/* 履歴リスト */
+.history-item
+{
+    padding: 16px;
+    border: 1px solid var(--border-color);
+    background-color: var(--bg-input);
+    border-radius: var(--radius-md);
+    margin-bottom: 12px;
+}
+
+.history-top
+{
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 6px;
+}
+
+/* エクスポート領域 */
+.export-box
+{
+    width: 100%;
+    min-height: 240px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 0.82rem;
+}
+
+.button-row
+{
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 12px;
+}
+
+/* ステータス・トースト通知 */
+.notice
+{
+    padding: 12px 16px;
+    border-radius: var(--radius-md);
+    margin-bottom: 16px;
+    font-size: 0.88rem;
+    font-weight: 600;
+    display: none;
+}
+
+.notice.show
+{
+    display: block;
+}
+
+.notice.info
+{
+    background-color: var(--accent-soft);
+    color: var(--accent-primary);
+    border: 1px solid var(--accent-primary);
+}
+
+.notice.success
+{
+    background-color: var(--success-soft);
+    color: var(--success);
+    border: 1px solid var(--success);
+}
+
+.notice.error
+{
+    background-color: var(--danger-soft);
+    color: var(--danger);
+    border: 1px solid var(--danger);
+}
+
+.empty-state
+{
+    text-align: center;
+    padding: 36px 16px;
+    color: var(--text-secondary);
+    font-size: 0.92rem;
+}
+
+/* ローディングスピナー */
+.loading-box
+{
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 36px 16px;
+    gap: 14px;
+    color: var(--text-secondary);
+}
+
+.spinner
+{
+    width: 36px;
+    height: 36px;
+    border: 4px solid var(--border-color);
+    border-top-color: var(--accent-primary);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin
+{
+    to { transform: rotate(360deg); }
+}
+
+@media (max-width: 640px)
+{
+    .tabs
+    {
+        grid-template-columns: repeat(2, 1fr);
+    }
+
+    header
+    {
+        padding: 16px;
+    }
+
+    .card
+    {
+        padding: 18px;
+    }
+}
+</style>
+</head>
+<body>
+<div class="container">
+    <!-- アプリケーションヘッダー（連続日数＆テーマ切替） -->
+    <header>
+        <div class="brand">
+            <div class="brand-logo">Q</div>
+            <div>
+                <h1 class="brand-title">AIクイズスタジオ</h1>
+                <p class="brand-subtitle">AI生成・自動採点・進捗管理ワークスペース</p>
+            </div>
+        </div>
+
+        <div class="header-controls">
+            <div class="streak-badge" id="streakBadge" title="クイズを完了した連続日数">
+                <span>🔥 連続 <strong id="streakCount">0</strong> 日</span>
+                <span class="streak-sub" id="streakStatus">本日未完了</span>
+            </div>
+
+            <div class="theme-picker">
+                <label for="themeSelect">テーマ:</label>
+                <select id="themeSelect" aria-label="カラーテーマ選択">
+                    <option value="indigo">ミッドナイト・インディゴ</option>
+                    <option value="paper">クリーン・ペーパー</option>
+                    <option value="forest">フォレスト・エメラルド</option>
+                    <option value="sunset">サンセット・アンバー</option>
+                </select>
+            </div>
+        </div>
+    </header>
+
+    <!-- 4つのメインタブ -->
+    <nav class="tabs" role="tablist" aria-label="メイン機能タブ">
+        <button type="button" class="tab-btn active" data-tab="generate" role="tab" aria-selected="true">
+            ✨ 生成
+        </button>
+        <button type="button" class="tab-btn" data-tab="play" role="tab" aria-selected="false">
+            📝 実施
+        </button>
+        <button type="button" class="tab-btn" data-tab="history" role="tab" aria-selected="false">
+            📊 履歴
+        </button>
+        <button type="button" class="tab-btn" data-tab="export" role="tab" aria-selected="false">
+            📦 エクスポート
+        </button>
+    </nav>
+
+    <!-- グローバル通知エリア -->
+    <div id="globalNotice" class="notice" role="status" aria-live="polite"></div>
+
+    <!-- ==================== タブ1：生成 ==================== -->
+    <section id="panel-generate" class="tab-panel active" role="tabpanel">
+        <div class="card">
+            <h2 class="card-title">新規クイズセットを生成</h2>
+            <form id="generateForm">
+                <div class="form-group">
+                    <label for="quizTitle" class="form-label">題名（必須）</label>
+                    <input
+                        type="text"
+                        id="quizTitle"
+                        placeholder="例：日本の近現代史 / JavaScript非同期処理 / 簿記3級 仕訳基礎"
+                        required
+                    >
+                    <p class="form-help">クイズセットのタイトルと検索・履歴管理用の見出しになります。</p>
+                </div>
+
+                <div class="form-group">
+                    <label for="focusArea" class="form-label">カスタム重点分野</label>
+                    <textarea
+                        id="focusArea"
+                        placeholder="例：大正デモクラシーと政党政治の変遷を中心に問う。年号の暗記だけでなく因果関係を重視した問題を含める。"
+                    ></textarea>
+                    <p class="form-help">特に深く出題してほしい論点、難易度、ひっかけ要素、参考ノートなどを自由に記述できます。</p>
+                </div>
+
+                <div class="form-group">
+                    <label for="questionCount" class="form-label">問題数（1〜20問）</label>
+                    <div class="range-wrapper">
+                        <input
+                            type="range"
+                            id="questionCount"
+                            min="1"
+                            max="20"
+                            step="1"
+                            value="5"
+                        >
+                        <span class="range-value" id="questionCountDisplay">5問</span>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">カスタム出題形式</label>
+                    <div class="format-grid" id="formatSelector">
+                        <label class="format-option selected" data-format="choice">
+                            <input type="radio" name="questionFormat" value="choice" checked>
+                            <span class="format-name">四択のみ</span>
+                            <span class="format-desc">4つの選択肢から正解を1つ選ぶ形式</span>
+                        </label>
+
+                        <label class="format-option" data-format="written_mixed">
+                            <input type="radio" name="questionFormat" value="written_mixed">
+                            <span class="format-name">記述のみ</span>
+                            <span class="format-desc">単語・短文の単一行記述と、説明・考察の長文記述</span>
+                        </label>
+
+                        <label class="format-option" data-format="mixed">
+                            <input type="radio" name="questionFormat" value="mixed">
+                            <span class="format-name">混合</span>
+                            <span class="format-desc">四択・記述をバランスよく組み合わせて出題</span>
+                        </label>
+                    </div>
+                </div>
+
+                <button type="submit" id="generateSubmitBtn" class="btn btn-primary btn-block">
+                    <span>🤖</span>
+                    <span>AIでクイズセットを生成して保存</span>
+                </button>
+            </form>
+
+            <div id="generateStatusArea" style="margin-top: 16px;"></div>
+        </div>
+
+        <!-- クイズセット検索＆クイック起動カード -->
+        <div class="card">
+            <h2 class="card-title">
+                <span>保存済みクイズセット検索</span>
+                <span id="savedSetsBadge" class="tag">0件</span>
+            </h2>
+            <div class="search-bar-row">
+                <input
+                    type="search"
+                    id="quizSearchInput"
+                    placeholder="題名、重点分野、出題形式で検索..."
+                    aria-label="クイズセット検索"
+                >
+                <button type="button" id="clearSearchBtn" class="btn btn-secondary btn-sm">検索クリア</button>
+            </div>
+            <div id="filteredSetsList" class="quiz-set-list"></div>
+        </div>
+    </section>
+
+    <!-- ==================== タブ2：実施 ==================== -->
+    <section id="panel-play" class="tab-panel" role="tabpanel">
+        <div class="card">
+            <div class="card-title">
+                <span>実施するクイズセットを選択</span>
+            </div>
+            <div class="search-bar-row">
+                <input
+                    type="search"
+                    id="playSearchInput"
+                    placeholder="実施したいクイズセットを検索..."
+                    aria-label="実施用クイズセット検索"
+                >
+                <select id="playSetSelect" class="form-select" style="max-width: 340px;" aria-label="クイズセット選択">
+                    <option value="">-- セットを選択してください --</option>
+                </select>
+                <button type="button" id="startQuizBtn" class="btn btn-primary">開始</button>
+            </div>
+        </div>
+
+        <!-- 出題・解答・採点表示エリア -->
+        <div id="quizSessionContainer" class="card">
+            <div class="empty-state">
+                上の選択欄または「生成／検索」一覧からクイズセットを選び、「開始」を押してください。
+            </div>
+        </div>
+    </section>
+
+    <!-- ==================== タブ3：履歴 ==================== -->
+    <section id="panel-history" class="tab-panel" role="tabpanel">
+        <div class="card">
+            <div class="card-title">
+                <span>学習・採点履歴</span>
+                <button type="button" id="clearHistoryBtn" class="btn btn-danger btn-sm">履歴を全消去</button>
+            </div>
+            <p class="form-help" style="margin-bottom: 16px;">
+                解答を提出したクイズの得点・AI採点フィードバック・連続学習記録がブラウザの localStorage に保存されています。
+            </p>
+            <div id="historyListContainer"></div>
+        </div>
+    </section>
+
+    <!-- ==================== タブ4：エクスポート ==================== -->
+    <section id="panel-export" class="tab-panel" role="tabpanel">
+        <div class="card">
+            <h2 class="card-title">データのエクスポート／インポート</h2>
+            <p class="form-help" style="margin-bottom: 16px;">
+                クイズセット・採点履歴・連続日数データをJSON形式で出力・コピー・ダウンロード・復元できます。
+            </p>
+
+            <div class="form-group">
+                <label for="exportScope" class="form-label">エクスポート対象</label>
+                <select id="exportScope" class="form-select">
+                    <option value="all">すべて（クイズセット + 採点履歴 + 連続日数 + テーマ）</option>
+                    <option value="sets">クイズセットのみ</option>
+                    <option value="history">採点履歴のみ</option>
+                    <option value="markdown">Markdownレポート（履歴・セット概要）</option>
+                </select>
+            </div>
+
+            <div class="button-row" style="margin-bottom: 14px;">
+                <button type="button" id="refreshExportBtn" class="btn btn-secondary btn-sm">出力を更新</button>
+                <button type="button" id="copyExportBtn" class="btn btn-primary btn-sm">クリップボードにコピー</button>
+                <button type="button" id="downloadExportBtn" class="btn btn-secondary btn-sm">ファイルとしてダウンロード</button>
+            </div>
+
+            <textarea id="exportOutput" class="export-box" readonly aria-label="エクスポートデータ出力欄"></textarea>
+
+            <hr style="border: none; border-top: 1px solid var(--border-color); margin: 24px 0;">
+
+            <h3 class="card-title">JSONデータのインポート（復元）</h3>
+            <p class="form-help" style="margin-bottom: 10px;">
+                エクスポートしたJSONデータを貼り付けて「インポート実行」を押すと、現在のデータにマージ（結合）されます。
+            </p>
+            <textarea
+                id="importInput"
+                class="export-box"
+                style="min-height: 140px;"
+                placeholder='{"sets": [...], "history": [...], "streak": {...}}'
+                aria-label="インポートJSON入力欄"
+            ></textarea>
+            <div class="button-row">
+                <button type="button" id="importDataBtn" class="btn btn-primary">インポート実行</button>
+            </div>
+        </div>
+    </section>
+</div>
+
+<script src="https://e24028.github.io/javascript.js"></script>
+<script>
+/**
+ * =====================================================================
+ * AIクイズスタジオ アプリケーションロジック
+ * - 外部ファイル javascript.js の askAI() を利用して問題生成と採点を実行
+ * - localStorage にクイズセット・採点履歴・連続日数・テーマ設定を永続化
+ * =====================================================================
+ */
+
+// localStorage キー定義
+const STORAGE_KEYS = {
+    SETS: 'ai_quiz_studio_sets_v1',
+    HISTORY: 'ai_quiz_studio_history_v1',
+    STREAK: 'ai_quiz_studio_streak_v1',
+    THEME: 'ai_quiz_studio_theme_v1'
+};
+
+// アプリケーション状態管理
+const appState = {
+    sets: [],
+    history: [],
+    streak: {
+        count: 0,
+        lastCompletedDate: null // 'YYYY-MM-DD' 形式
+    },
+    theme: 'paper',
+    activeTab: 'generate',
+    searchQuery: '',
+    playSearchQuery: '',
+    session: null // 進行中のクイズセッション状態
+};
+
+/**
+ * ローカルタイムゾーン基準の 'YYYY-MM-DD' 文字列を取得する
+ * @param {Date} dateObj
+ * @returns {string}
+ */
+function getLocalDateString(dateObj = new Date())
+{
+    const year = dateObj.getFullYear();
+    const month = String(dateObj.getMonth() + 1).padStart(2, '0');
+    const day = String(dateObj.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+}
+
+/**
+ * 指定日付の翌日 'YYYY-MM-DD' を取得する
+ * @param {string} dateStr
+ * @returns {string}
+ */
+function getNextDateString(dateStr)
+{
+    const parts = dateStr.split('-').map(Number);
+    const dt = new Date(parts[0], parts[1] - 1, parts[2]);
+    dt.setDate(dt.getDate() + 1);
+    return getLocalDateString(dt);
+}
+
+/**
+ * グローバル通知バナーを表示する（alert/confirm は使用しない）
+ * @param {string} message
+ * @param {'info'|'success'|'error'} type
+ */
+function showNotice(message, type = 'info')
+{
+    const noticeEl = s('globalNotice');
+    if (!noticeEl) {
+        return;
+    }
+    noticeEl.textContent = message;
+    noticeEl.className = `notice show ${type}`;
+
+    clearTimeout(showNotice._timer);
+
+    showNotice._timer = setTimeout(
+        () => {
+            noticeEl.classList.remove('show');
+        }, 4500
+    );
+}
+
+/**
+ * HTML特殊文字をエスケープする
+ * @param {*} str
+ * @returns {string}
+ */
+function escapeHTML(str)
+{
+    return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+}
+
+/**
+ * 連続日数の整合性を現在の日にちに合わせて検証・更新する
+ * 昨日以前から途切れている場合は 0 にリセットする（当日完了分は維持）
+ */
+function normalizeStreak()
+{
+    const today = getLocalDateString();
+    const last = appState.streak.lastCompletedDate;
+
+    if (!last)
+    {
+        appState.streak.count = 0;
+        return;
+    }
+
+    if (last === today)
+    {
+        if (!appState.streak.count || appState.streak.count < 1)
+        {
+            appState.streak.count = 1;
+        }
+        return;
+    }
+
+    const expectedTomorrowOfLast = getNextDateString(last);
+    if (expectedTomorrowOfLast !== today)
+    {
+        // 1日以上空いた場合は連続記録リセット
+        appState.streak.count = 0;
+    }
+}
+
+/**
+ * クイズ完了時に連続日数を更新して保存する
+ */
+function recordDailyCompletion()
+{
+    const today = getLocalDateString();
+    const last = appState.streak.lastCompletedDate;
+
+    if (last === today)
+    {
+        // 本日すでに記録済み
+        if (!appState.streak.count || appState.streak.count < 1) {
+            appState.streak.count = 1;
+        }
+    } else if (last && getNextDateString(last) === today) {
+        // 昨日からの連続達成
+        appState.streak.count = (appState.streak.count || 0) + 1;
+        appState.streak.lastCompletedDate = today;
+    } else {
+        // 新規または再開の1日目
+        appState.streak.count = 1;
+        appState.streak.lastCompletedDate = today;
+    }
+
+    saveAllToStorage();
+    renderStreakBadge();
+}
+
+/**
+ * 連続日数バッジの描画を更新する
+ */
+function renderStreakBadge()
+{
+    const countEl = s('streakCount');
+    const statusEl = s('streakStatus');
+    const today = getLocalDateString();
+
+    if (countEl)
+    {
+        countEl.textContent = String(appState.streak.count || 0);
+    }
+
+    if (statusEl)
+    {
+        if (appState.streak.lastCompletedDate === today)
+        {
+            statusEl.textContent = '本日達成済み';
+        } else {
+            statusEl.textContent = '本日未完了';
+        }
+    }
+}
+
+/**
+ * localStorage から全データを読み込む
+ */
+function loadAllFromStorage()
+{
+    try
+    {
+        const rawSets = localStorage.getItem(STORAGE_KEYS.SETS);
+        if (rawSets)
+        {
+            const parsed = JSON.parse(rawSets);
+            if (Array.isArray(parsed))
+            {
+                appState.sets = parsed;
+            }
+        }
+    } catch (err) {
+        console.error('クイズセットの読み込みに失敗:', err);
+        appState.sets = [];
+    }
+
+    try
+    {
+        const rawHistory = localStorage.getItem(STORAGE_KEYS.HISTORY);
+        if (rawHistory)
+        {
+            const parsed = JSON.parse(rawHistory);
+            if (Array.isArray(parsed))
+            {
+                appState.history = parsed;
+            }
+        }
+    } catch (err) {
+        console.error('履歴の読み込みに失敗:', err);
+        appState.history = [];
+    }
+
+    try
+    {
+        const rawStreak = localStorage.getItem(STORAGE_KEYS.STREAK);
+        if (rawStreak)
+        {
+            const parsed = JSON.parse(rawStreak);
+
+            if (parsed && typeof parsed === 'object')
+            {
+                appState.streak = {
+                    count: Number(parsed.count) || 0,
+                    lastCompletedDate: parsed.lastCompletedDate || null
+                };
+            }
+        }
+    } catch (err) {
+        console.error('連続日数の読み込みに失敗:', err);
+    }
+
+    try
+    {
+        const savedTheme = localStorage.getItem(STORAGE_KEYS.THEME);
+        if (savedTheme)
+        {
+            appState.theme = savedTheme;
+        }
+    } catch (err) {
+        console.error('テーマ設定の読み込みに失敗:', err);
+    }
+
+    normalizeStreak();
+}
+
+/**
+ * localStorage に全データを保存する
+ */
+function saveAllToStorage()
+{
+    try
+    {
+        localStorage.setItem(STORAGE_KEYS.SETS, JSON.stringify(appState.sets));
+        localStorage.setItem(STORAGE_KEYS.HISTORY, JSON.stringify(appState.history));
+        localStorage.setItem(STORAGE_KEYS.STREAK, JSON.stringify(appState.streak));
+        localStorage.setItem(STORAGE_KEYS.THEME, appState.theme);
+    } catch (err) {
+        console.error('localStorageへの保存に失敗:', err);
+        showNotice('ブラウザの保存領域への書き込みに失敗しました。容量やプライバシー設定をご確認ください。', 'error');
+    }
+}
+
+/**
+ * カラーテーマを適用する
+ * @param {string} themeName
+ */
+function applyTheme(themeName)
+{
+    const validThemes = ['indigo', 'paper', 'forest', 'sunset'];
+    const chosen = validThemes.includes(themeName) ? themeName : 'indigo';
+    appState.theme = chosen;
+
+    if (chosen === 'indigo')
+    {
+        document.documentElement.removeAttribute('data-theme');
+    } else {
+        document.documentElement.setAttribute('data-theme', chosen);
+    }
+
+    const themeSelect = s('themeSelect');
+
+    if (themeSelect && themeSelect.value !== chosen)
+    {
+        themeSelect.value = chosen;
+    }
+
+    saveAllToStorage();
+}
+
+/**
+ * タブ切り替え処理
+ * @param {'generate'|'play'|'history'|'export'} tabName
+ */
+function switchTab(tabName)
+{
+    appState.activeTab = tabName;
+
+    qAll('.tab-btn').forEach(
+        (btn) => {
+            const isActive = btn.dataset.tab === tabName;
+            btn.classList.toggle('active', isActive);
+            btn.setAttribute('aria-selected', String(isActive));
+        }
+    );
+
+    qAll('.tab-panel').forEach(
+        (panel) => {
+            panel.classList.toggle('active', panel.id === `panel-${tabName}`);
+        }
+    );
+
+    if (tabName === 'play')
+    {
+        populatePlaySetSelect();
+        renderQuizSession();
+    } else if (tabName === 'history') {
+        renderHistoryList();
+    } else if (tabName === 'export') {
+        renderExportOutput();
+    } else if (tabName === 'generate') {
+        renderFilteredSets();
+    }
+}
+
+/**
+ * 出題形式コードの日本語ラベルを取得する
+ * @param {string} formatCode
+ * @returns {string}
+ */
+function getFormatLabel(formatCode)
+{
+    switch (formatCode)
+    {
+        case 'choice':
+            return '四択のみ';
+        case 'written_mixed':
+            return '記述のみ';
+        case 'mixed':
+            return '混合';
+        default:
+            return '四択';
+    }
+}
+
+/**
+ * 個別問題の形式ラベルを取得する
+ * @param {string} qType
+ * @returns {string}
+ */
+function getQuestionTypeLabel(qType)
+{
+    switch (qType)
+    {
+        case 'choice':
+            return '四択問題';
+        case 'short_text':
+            return '単一行記述';
+        case 'long_text':
+            return '長文記述';
+        default:
+            return '問題';
+    }
+}
+
+/**
+ * AIの応答テキストからJSONオブジェクトを安全に抽出・パースする
+ * @param {string} rawText
+ * @returns {Object}
+ */
+function extractJSONFromAIResponse(rawText)
+{
+    if (!rawText || typeof rawText !== 'string')
+    {
+        throw new Error('AIからの応答が空でした。');
+    }
+
+    // コードブロック ```json ... ``` がある場合は中身を取り出す
+    let cleaned = rawText.trim();
+    const fencedMatch = cleaned.match(/```(?:json)?\s*([\s\S]*?)\s*```/i);
+
+    if (fencedMatch && fencedMatch[1])
+    {
+        cleaned = fencedMatch[1].trim();
+    }
+
+    // 直接パースを試行
+    try
+    {
+        return JSON.parse(cleaned);
+    } catch (e) {
+        // 最初の '{' から最後の '}' までを抽出して再試行
+        const firstBrace = cleaned.indexOf('{');
+        const lastBrace = cleaned.lastIndexOf('}');
+
+        if (firstBrace !== -1 && lastBrace !== -1 && lastBrace > firstBrace)
+        {
+            const sliced = cleaned.slice(firstBrace, lastBrace + 1);
+            return JSON.parse(sliced);
+        }
+        throw new Error('AI応答をJSON形式として解析できませんでした。', e);
+    }
+}
+
+/**
+ * javascript.js の askAI() を用いてクイズ問題を生成する
+ * @param {Object} params
+ * @returns {Promise<Array<Object>>}
+ */
+async function generateQuestionsWithAI({ title, focusArea, count, format }) {
+    if (typeof askAI !== 'function')
+    {
+        throw new Error('askAI 関数が読み込まれていません。javascript.js の読み込みを確認してください。');
+    }
+
+    let formatInstruction = '';
+    if (format === 'choice')
+    {
+        formatInstruction = [
+            '全問題を四択問題（"type": "choice"）にしてください。',
+            '各問題に4つの選択肢（"options": ["選択肢1", "選択肢2", "選択肢3", "選択肢4"]）を用意し、',
+            '"answer" には正解の選択肢文字列を完全一致で入れてください。'
+        ].join('\n');
+    } else if (format === 'written_mixed') {
+        formatInstruction = [
+            '記述問題のみを出題し、"type" に "short_text"（単一行記述：用語・数値・短い語句で答える問題）と',
+            '"long_text"（長文記述：理由・仕組み・比較などを100〜250字程度で説明する問題）を混合してください。',
+            '記述問題では "options": [] とし、"answer" に模範解答（長文の場合は重要ポイントを含む模範解答文）を入れてください。'
+        ].join('\n');
+    } else {
+        // mixed
+        formatInstruction = [
+            '"type" に "choice"（四択：4つの "options" 配列必須）、"short_text"（単一行記述）、"long_text"（長文記述：100〜250字程度の説明）を',
+            'バランスよく混合して出題してください。',
+            '四択以外は "options": [] としてください。'
+        ].join('\n');
+    }
+
+    const systemPrompt = [
+        'あなたは優秀な教育コンテンツ作成者・試験問題出題AIです。',
+        'ユーザーの指示に従って高品質なクイズセットを作成し、必ず有効なJSONのみを出力してください。',
+        'マークダウンの装飾や前置き・後書きは一切含めないでください。',
+        '出力JSONスキーマ:',
+        '{',
+        '  "questions": [',
+        '    {',
+        '      "type": "choice" | "short_text" | "long_text",',
+        '      "question": "問題文",',
+        '      "options": ["...", "...", "...", "..."],',
+        '      "answer": "正解または模範解答",',
+        '      "explanation": "解説"',
+        '    }',
+        '  ]',
+        '}'
+    ].join('\n');
+
+    const userPrompt = [
+        `題名: ${title}`,
+        `カスタム重点分野: ${focusArea || '指定なし（題名の主要テーマから幅広く出題）'}`,
+        `問題数: ${count}問`,
+        `出題形式の指定:\n${formatInstruction}`,
+        '注意点:',
+        '- 問題数は必ず指定された数と一致させてください。',
+        '- 解説（explanation）は学習者が理解しやすいように丁寧に記載してください。'
+    ].join('\n\n');
+
+    const aiResponse = await askAI(systemPrompt, userPrompt);
+    const parsed = extractJSONFromAIResponse(aiResponse);
+
+    if (!parsed || !Array.isArray(parsed.questions) || parsed.questions.length === 0)
+    {
+        throw new Error('生成された問題データが空または不正な形式です。');
+    }
+
+    // 正規化して指定問題数に整形
+    const normalized = parsed.questions.slice(0, count).map(
+        (q, idx) => {
+            let qType = q.type;
+
+            if (!['choice', 'short_text', 'long_text'].includes(qType))
+            {
+                if (format === 'choice')
+                {
+                    qType = 'choice';
+                } else if (format === 'written_mixed') {
+                    qType = (idx % 2 === 0) ? 'short_text' : 'long_text';
+                } else {
+                    const cycle = ['choice', 'short_text', 'long_text'];
+                    qType = cycle[idx % cycle.length];
+                }
+            }
+
+            let options = Array.isArray(q.options) ? q.options.map(String).filter(Boolean) : [];
+
+            if (qType === 'choice')
+            {
+                if (options.length < 2) {
+                    options = ['選択肢A', '選択肢B', '選択肢C', '選択肢D'];
+                }
+                const ansStr = String(q.answer ?? options[0]);
+                if (!options.includes(ansStr)) {
+                    options[0] = ansStr;
+                }
+            } else {
+                options = [];
+            }
+
+            return {
+                id: `q_${Date.now()}_${idx}`,
+                type: qType,
+                question: String(q.question || `第${idx + 1}問`).trim(),
+                options,
+                answer: String(q.answer || '').trim(),
+                explanation: String(q.explanation || '解説は省略されました。').trim()
+            };
+        }
+    );
+
+    return normalized;
+}
+
+/**
+ * クイズ生成フォーム送信ハンドラ
+ * @param {Event} event
+ */
+async function handleGenerateSubmit(event)
+{
+    event.preventDefault();
+
+    const titleInput = s('quizTitle');
+    const focusInput = s('focusArea');
+    const countInput = s('questionCount');
+    const selectedRadio = q('input[name="questionFormat"]:checked');
+    const submitBtn = s('generateSubmitBtn');
+    const statusArea = s('generateStatusArea');
+
+    const title = (titleInput?.value || '').trim();
+    const focusArea = (focusInput?.value || '').trim();
+    const count = Math.min(20, Math.max(1, Number(countInput?.value) || 5));
+    const format = selectedRadio ? selectedRadio.value : 'choice';
+
+    if (!title)
+    {
+        showNotice('題名を入力してください。', 'error');
+        titleInput?.focus();
+        return;
+    }
+
+    submitBtn.disabled = true;
+    statusArea.innerHTML = `
+        <div class="loading-box">
+            <div class="spinner"></div>
+            <div>AIが「${escapeHTML(title)}」のクイズ（${count}問 / ${escapeHTML(getFormatLabel(format))}）を生成中...</div>
+        </div>
+    `;
+
+    try
+    {
+        const questions = await generateQuestionsWithAI(
+            {
+                title,
+                focusArea,
+                count,
+                format
+            }
+        );
+
+        const newSet = {
+            id: `set_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+            title,
+            focusArea,
+            questionCount: questions.length,
+            format,
+            createdAt: new Date().toISOString(),
+            questions
+        };
+
+        appState.sets.unshift(newSet);
+        saveAllToStorage();
+
+        statusArea.innerHTML = '';
+        renderFilteredSets();
+        populatePlaySetSelect();
+        showNotice(`クイズセット「${title}」（${questions.length}問）を生成して保存しました！`, 'success');
+
+        // 生成後すぐに実施タブで開けるようセットを選択
+        startQuizById(newSet.id, true);
+    } catch (err) {
+        console.error('クイズ生成エラー：', err);
+        statusArea.innerHTML = `
+            <div class="notice show error">
+                生成に失敗しました：${escapeHTML(err.message || err)}
+            </div>
+        `;
+        showNotice('クイズの生成に失敗しました。時間をおいて再度お試しください。', 'error');
+    } finally {
+        submitBtn.disabled = false;
+    }
+}
+
+/**
+ * 検索条件に一致するクイズセット一覧を取得する
+ * @param {string} query
+ * @returns {Array<Object>}
+ */
+function getMatchingSets(query = '')
+{
+    const q = query.trim().toLowerCase();
+
+    if (!q)
+    {
+        return appState.sets;
+    }
+
+    return appState.sets.filter(
+        (setItem) => {
+            const titleMatch = (setItem.title || '').toLowerCase().includes(q);
+            const focusMatch = (setItem.focusArea || '').toLowerCase().includes(q);
+            const formatLabel = getFormatLabel(setItem.format).toLowerCase();
+            const formatMatch = formatLabel.includes(q) || (setItem.format || '').toLowerCase().includes(q);
+            const questionMatch = Array.isArray(setItem.questions) && setItem.questions.some(
+                (item) => (item.question || '').toLowerCase().includes(q)
+            );
+            return titleMatch || focusMatch || formatMatch || questionMatch;
+        }
+    );
+}
+
+/**
+ * クイズセットの直近スコアを取得する
+ * @param {string} setId
+ * @returns {Object|null}
+ */
+function getLatestHistoryForSet(setId)
+{
+    return appState.history.find((h) => h.setId === setId) || null;
+}
+
+/**
+ * 生成タブ内の検索結果一覧を描画する
+ */
+function renderFilteredSets()
+{
+    const listEl = s('filteredSetsList');
+    const badgeEl = s('savedSetsBadge');
+    if (!listEl)
+    {
+        return;
+    }
+
+    const matched = getMatchingSets(appState.searchQuery);
+
+    if (badgeEl)
+    {
+        badgeEl.textContent = `${matched.length} / ${appState.sets.length}件`;
+    }
+
+    if (matched.length === 0)
+    {
+        listEl.innerHTML = `
+            <div class="empty-state">
+                ${appState.sets.length === 0
+                    ? 'まだクイズセットがありません。上のフォームから最初のクイズセットを生成しましょう。'
+                    : '検索条件に一致するクイズセットが見つかりませんでした。'}
+            </div>
+        `;
+        return;
+    }
+
+    listEl.innerHTML = matched.map(
+        (setItem) => {
+            const latestHist = getLatestHistoryForSet(setItem.id);
+            const createdStr = new Date(setItem.createdAt).toLocaleString('ja-JP');
+
+            return `
+                <div class="quiz-set-item" data-set-id="${escapeHTML(setItem.id)}">
+                    <div class="quiz-set-meta">
+                        <div class="quiz-set-title">${escapeHTML(setItem.title)}</div>
+                        <div class="quiz-set-sub">
+                            作成日時: ${escapeHTML(createdStr)} ／ ${setItem.questions.length}問
+                        </div>
+                        <div class="tag-row">
+                            <span class="tag">${escapeHTML(getFormatLabel(setItem.format))}</span>
+                            ${setItem.focusArea ? `<span class="tag">重点: ${escapeHTML(setItem.focusArea.slice(0, 36))}${setItem.focusArea.length > 36 ? '…' : ''}</span>` : ''}
+                            ${latestHist ? `<span class="tag score-tag">直近: ${latestHist.score} / ${latestHist.maxScore}点 (${latestHist.percentage}%)</span>` : ''}
+                        </div>
+                    </div>
+                    <div class="quiz-set-actions">
+                        <button type="button" class="btn btn-primary btn-sm action-play-set" data-id="${escapeHTML(setItem.id)}">
+                            実施する
+                        </button>
+                        <button type="button" class="btn btn-danger btn-sm action-delete-set" data-id="${escapeHTML(setItem.id)}">
+                            削除
+                        </button>
+                    </div>
+                </div>
+            `;
+        }
+    ).join('');
+
+    listEl.querySelectorAll('.action-play-set').forEach(
+        (btn) => {
+            btn.addEventListener('click',
+                () => {
+                    startQuizById(btn.dataset.id, true);
+                }
+            );
+        }
+    );
+
+    listEl.querySelectorAll('.action-delete-set').forEach(
+        (btn) => {
+            btn.addEventListener('click',
+                () => {
+                    deleteQuizSet(btn.dataset.id);
+                }
+            );
+        }
+    );
+}
+
+/**
+ * クイズセットを削除する
+ * @param {string} setId
+ */
+function deleteQuizSet(setId)
+{
+    const target = appState.sets.find((s) => s.id === setId);
+    appState.sets = appState.sets.filter((s) => s.id !== setId);
+    saveAllToStorage();
+
+    if (appState.session && appState.session.setId === setId)
+    {
+        appState.session = null;
+    }
+
+    renderFilteredSets();
+    populatePlaySetSelect();
+    renderQuizSession();
+    showNotice(`クイズセット「${target ? target.title : ''}」を削除しました。`, 'info');
+}
+
+/**
+ * 実施タブのセレクトボックスを検索語に合わせて更新する
+ */
+function populatePlaySetSelect()
+{
+    const selectEl = s('playSetSelect');
+    if (!selectEl)
+    {
+        return;
+    }
+
+    const prevValue = selectEl.value;
+    const matched = getMatchingSets(appState.playSearchQuery);
+
+    selectEl.innerHTML = `<option value="">-- セットを選択してください (${matched.length}件) --</option>`;
+    matched.forEach(
+        (setItem) => {
+            const opt = document.createElement('option');
+            opt.value = setItem.id;
+            opt.textContent = `${setItem.title} [${setItem.questions.length}問 / ${getFormatLabel(setItem.format)}]`;
+            selectEl.appendChild(opt);
+        }
+    );
+
+    if (prevValue && matched.some((m) => m.id === prevValue))
+    {
+        selectEl.value = prevValue;
+    } else if (appState.session && matched.some((m) => m.id === appState.session.setId)) {
+        selectEl.value = appState.session.setId;
+    } else if (matched.length > 0 && !selectEl.value) {
+        selectEl.value = matched[0].id;
+    }
+}
+
+/**
+ * 指定IDのクイズセッションを開始する
+ * @param {string} setId
+ * @param {boolean} shouldSwitchTab
+ */
+function startQuizById(setId, shouldSwitchTab = false)
+{
+    const setItem = appState.sets.find((s) => s.id === setId);
+
+    if (!setItem)
+    {
+        showNotice('選択されたクイズセットが見つかりません。', 'error');
+        return;
+    }
+
+    appState.session = {
+        setId: setItem.id,
+        title: setItem.title,
+        focusArea: setItem.focusArea,
+        format: setItem.format,
+        questions: setItem.questions,
+        currentIndex: 0,
+        answers: {}, // questionId → 回答文字列
+        isGrading: false,
+        result: null
+    };
+
+    const selectEl = s('playSetSelect');
+
+    if (selectEl)
+    {
+        selectEl.value = setItem.id;
+    }
+
+    if (shouldSwitchTab)
+    {
+        switchTab('play');
+    } else {
+        renderQuizSession();
+    }
+}
+
+/**
+ * 実施中のクイズ画面または採点結果を描画する
+ */
+function renderQuizSession()
+{
+    const container = s('quizSessionContainer');
+
+    if (!container)
+    {
+        return;
+    }
+
+    const session = appState.session;
+
+    if (!session)
+    {
+        container.innerHTML = `
+            <div class="empty-state">
+                上の選択欄からクイズセットを選び、「開始」を押してください。
+            </div>
+        `;
+        return;
+    }
+
+    // 採点中表示
+    if (session.isGrading)
+    {
+        container.innerHTML = `
+            <div class="loading-box">
+                <div class="spinner"></div>
+                <div>AIが全${session.questions.length}問の解答を採点・解説作成中...</div>
+            </div>
+        `;
+        return;
+    }
+
+    // 採点結果表示
+    if (session.result)
+    {
+        renderGradingResult(container, session);
+        return;
+    }
+
+    // 出題画面表示
+    const total = session.questions.length;
+    const idx = Math.min(Math.max(0, session.currentIndex), total - 1);
+    session.currentIndex = idx;
+
+    const q = session.questions[idx];
+    const currentAnswer = session.answers[q.id] ?? '';
+    const progressPercent = Math.round(((idx + 1) / total) * 100);
+
+    const answeredCount = session.questions.filter(
+        (item) => String(session.answers[item.id] ?? '').trim().length > 0
+    ).length;
+
+    let inputHTML = '';
+    if (q.type === 'choice')
+    {
+        const keys = ['A', 'B', 'C', 'D', 'E', 'F'];
+        inputHTML = `
+            <div class="choices-list" id="choicesContainer">
+                ${q.options.map(
+                    (opt, optIdx) => {
+                        const isSelected = currentAnswer === opt;
+                        const keyLabel = keys[optIdx] || String(optIdx + 1);
+                        return `
+                            <button
+                                type="button"
+                                class="choice-btn ${isSelected ? 'selected' : ''}"
+                                data-choice-value="${escapeHTML(opt)}"
+                            >
+                                <span class="choice-key">${escapeHTML(keyLabel)}</span>
+                                <span>${escapeHTML(opt)}</span>
+                            </button>
+                        `;
+                    }
+                ).join('')}
+            </div>
+        `;
+    } else if (q.type === 'long_text') {
+        inputHTML = `
+            <div class="form-group">
+                <label for="writtenAnswerInput" class="form-label">長文記述解答（説明・理由・要点を記述）</label>
+                <textarea
+                    id="writtenAnswerInput"
+                    class="long-answer"
+                    placeholder="ポイントを押さえて詳しく記述してください..."
+                >${escapeHTML(currentAnswer)}</textarea>
+            </div>
+        `;
+    } else {
+        // short_text
+        inputHTML = `
+            <div class="form-group">
+                <label for="writtenAnswerInput" class="form-label">単一行記述解答</label>
+                <input
+                    type="text"
+                    id="writtenAnswerInput"
+                    value="${escapeHTML(currentAnswer)}"
+                    placeholder="解答を入力してください"
+                >
+            </div>
+        `;
+    }
+
+    container.innerHTML = `
+        <div class="quiz-progress-box">
+            <div class="quiz-progress-header">
+                <span>${escapeHTML(session.title)}</span>
+                <span>第 ${idx + 1} / ${total} 問（回答済み: ${answeredCount} / ${total}）</span>
+            </div>
+            <div class="progress-track">
+                <div class="progress-fill" style="width: ${progressPercent}%;"></div>
+            </div>
+        </div>
+
+        <div>
+            <span class="question-type-badge">${escapeHTML(getQuestionTypeLabel(q.type))}</span>
+            <div class="question-text">${escapeHTML(q.question)}</div>
+            ${inputHTML}
+        </div>
+
+        <div class="quiz-nav-footer">
+            <button
+                type="button"
+                id="prevQuestionBtn"
+                class="btn btn-secondary"
+                ${idx === 0 ? 'disabled' : ''}
+            >
+                ← 前の問題
+            </button>
+
+            <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+                ${idx < total - 1
+                    ? `<button type="button" id="nextQuestionBtn" class="btn btn-primary">次の問題 →</button>`
+                    : ''}
+                <button type="button" id="submitAnswersBtn" class="btn btn-primary">
+                    ✅ 解答を提出してAI採点
+                </button>
+            </div>
+        </div>
+    `;
+
+    // 四択イベントバインド
+    container.querySelectorAll('.choice-btn').forEach(
+        (btn) => {
+            btn.addEventListener('click',
+                () => {
+                    const val = btn.dataset.choiceValue ?? '';
+                    session.answers[q.id] = val;
+                    renderQuizSession();
+                }
+            );
+        }
+    );
+
+    // 記述入力イベントバインド
+    const writtenInput = s('writtenAnswerInput');
+    if (writtenInput)
+    {
+        writtenInput.addEventListener('input',
+            () => {
+                session.answers[q.id] = writtenInput.value;
+            }
+        );
+    }
+
+    const prevBtn = s('prevQuestionBtn');
+
+    if (prevBtn)
+    {
+        prevBtn.addEventListener('click',
+            () => {
+                session.currentIndex = Math.max(0, session.currentIndex - 1);
+                renderQuizSession();
+            }
+        );
+    }
+
+    const nextBtn = s('nextQuestionBtn');
+
+    if (nextBtn)
+    {
+        nextBtn.addEventListener('click',
+            () => {
+                session.currentIndex = Math.min(session.questions.length - 1, session.currentIndex + 1);
+                renderQuizSession();
+            }
+        );
+    }
+
+    const submitBtn = s('submitAnswersBtn');
+
+    if (submitBtn)
+    {
+        submitBtn.addEventListener('click',
+            () => {
+                submitSessionForGrading();
+            }
+        );
+    }
+}
+
+/**
+ * AIを使って解答を採点する
+ * @param {Object} session
+ * @returns {Promise<Object>}
+ */
+async function gradeSessionWithAI(session)
+{
+    if (typeof askAI !== 'function')
+    {
+        throw new Error('askAI 関数が利用できません。');
+    }
+
+    const itemsPayload = session.questions.map(
+        (q, idx) => (
+            {
+                index: idx,
+                questionId: q.id,
+                type: q.type,
+                question: q.question,
+                expectedAnswer: q.answer,
+                explanation: q.explanation,
+                userAnswer: String(session.answers[q.id] ?? '').trim() || '（無回答）'
+            }
+        )
+    );
+
+    const systemPrompt = [
+        'あなたは公平かつ丁寧な採点官AIです。',
+        '各問題の出題形式・模範解答・解説・ユーザーの解答を比較し、100点満点換算ではなく「1問あたり10点満点」で採点してください。',
+        '四択問題は完全一致なら10点、不一致なら0点としてください。',
+        '単一行記述・長文記述は意味の正確さや重要ポイントの網羅度に応じて0〜10点で採点し、建設的なフィードバックと解説を返してください。',
+        '必ず有効なJSONのみを出力し、前後に余計な文章をつけないでください。',
+        '出力JSONスキーマ:',
+        '{',
+        '  "items": [',
+        '    {',
+        '      "index": 0,',
+        '      "earnedPoints": 10,',
+        '      "maxPoints": 10,',
+        '      "verdict": "correct" | "partial" | "incorrect",',
+        '      "feedback": "採点理由と改善アドバイス"',
+        '    }',
+        '  ],',
+        '  "overallComment": "全体の総評"',
+        '}'
+    ].join('\n');
+
+    const userPrompt = [
+        `クイズ題名: ${session.title}`,
+        `重点分野: ${session.focusArea || '指定なし'}`,
+        `採点対象データ:\n${JSON.stringify(itemsPayload, null, 2)}`
+    ].join('\n\n');
+
+    const aiText = await askAI(systemPrompt, userPrompt);
+    const parsed = extractJSONFromAIResponse(aiText);
+
+    if (!parsed || !Array.isArray(parsed.items))
+    {
+        throw new Error('採点結果JSONの形式が不正でした。');
+    }
+
+    const gradedItems = session.questions.map(
+        (q, idx) => {
+            const matched = parsed.items.find((it) => Number(it.index) === idx) || parsed.items[idx] || {};
+            const maxPoints = 10;
+            let earnedPoints = Number(matched.earnedPoints);
+
+            if (Number.isNaN(earnedPoints))
+            {
+                earnedPoints = 0;
+            }
+            earnedPoints = Math.min(maxPoints, Math.max(0, Math.round(earnedPoints * 10) / 10));
+
+            let verdict = matched.verdict;
+
+            if (!['correct', 'partial', 'incorrect'].includes(verdict))
+            {
+                if (earnedPoints >= maxPoints)
+                {
+                    verdict = 'correct';
+                } else if (earnedPoints > 0) {
+                    verdict = 'partial';
+                } else {
+                    verdict = 'incorrect';
+                }
+            }
+
+            return {
+                questionId: q.id,
+                type: q.type,
+                question: q.question,
+                userAnswer: String(session.answers[q.id] ?? '').trim() || '（無回答）',
+                expectedAnswer: q.answer,
+                explanation: q.explanation,
+                earnedPoints,
+                maxPoints,
+                verdict,
+                feedback: String(matched.feedback || '').trim()
+            };
+        }
+    );
+
+    const totalEarned = gradedItems.reduce((sum, item) => sum + item.earnedPoints, 0);
+    const totalMax = gradedItems.length * 10;
+    const percentage = totalMax > 0 ? Math.round((totalEarned / totalMax) * 100) : 0;
+
+    return {
+        score: Math.round(totalEarned * 10) / 10,
+        maxScore: totalMax,
+        percentage,
+        overallComment: String(parsed.overallComment || 'お疲れさまでした！復習して理解を深めましょう。').trim(),
+        items: gradedItems
+    };
+}
+
+/**
+ * 解答提出と採点実行・履歴保存・連続日数更新を行う
+ */
+async function submitSessionForGrading()
+{
+    const session = appState.session;
+
+    if (!session || session.isGrading)
+    {
+        return;
+    }
+
+    session.isGrading = true;
+    renderQuizSession();
+
+    try
+    {
+        const gradingResult = await gradeSessionWithAI(session);
+        session.result = gradingResult;
+        session.isGrading = false;
+
+        // 履歴へ保存
+        const historyEntry = {
+            id: `hist_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+            setId: session.setId,
+            title: session.title,
+            focusArea: session.focusArea,
+            format: session.format,
+            completedAt: new Date().toISOString(),
+            score: gradingResult.score,
+            maxScore: gradingResult.maxScore,
+            percentage: gradingResult.percentage,
+            overallComment: gradingResult.overallComment,
+            items: gradingResult.items
+        };
+
+        appState.history.unshift(historyEntry);
+        recordDailyCompletion(); // saveAllToStorage() も内部で呼ばれる
+
+        renderQuizSession();
+        renderHistoryList();
+        renderFilteredSets();
+        showNotice(`採点が完了しました！スコア: ${gradingResult.score} / ${gradingResult.maxScore}点 (${gradingResult.percentage}%)`, 'success');
+    } catch (err) {
+        console.error('採点エラー:', err);
+        session.isGrading = false;
+        renderQuizSession();
+        showNotice(`採点中にエラーが発生しました: ${err.message || err}`, 'error');
+    }
+}
+
+/**
+ * 採点結果詳細画面を描画する
+ * @param {HTMLElement} container
+ * @param {Object} session
+ */
+function renderGradingResult(container, session)
+{
+    const res = session.result;
+    const verdictLabels = {
+        correct: '正解',
+        partial: '部分点',
+        incorrect: '要復習'
+    };
+
+    container.innerHTML = `
+        <div class="score-banner">
+            <div style="font-size: 0.9rem; color: var(--text-secondary); margin-bottom: 4px;">
+                ${escapeHTML(session.title)} — 採点結果
+            </div>
+            <div class="score-number">${res.score} <span style="font-size: 1.2rem;">/ ${res.maxScore}点</span></div>
+            <div style="font-weight: 700; margin-top: 4px;">正答率 ${res.percentage}%</div>
+            <p style="margin-top: 12px; font-size: 0.92rem; color: var(--text-primary);">
+                ${escapeHTML(res.overallComment)}
+            </p>
+        </div>
+
+        <h3 class="card-title">問題別フィードバック</h3>
+        ${res.items.map((item, idx) => `
+            <div class="grading-item ${escapeHTML(item.verdict)}">
+                <div class="grading-header">
+                    <span>第${idx + 1}問（${escapeHTML(getQuestionTypeLabel(item.type))}）</span>
+                    <span>
+                        <span class="verdict-pill ${escapeHTML(item.verdict)}">${escapeHTML(verdictLabels[item.verdict] || item.verdict)}</span>
+                        <strong style="margin-left: 8px;">${item.earnedPoints} / ${item.maxPoints}点</strong>
+                    </span>
+                </div>
+                <div style="font-weight: 600; margin-bottom: 8px;">${escapeHTML(item.question)}</div>
+                <div class="grading-detail"><strong>あなたの解答:</strong> ${escapeHTML(item.userAnswer)}</div>
+                <div class="grading-detail"><strong>正解・模範解答:</strong> ${escapeHTML(item.expectedAnswer)}</div>
+                ${item.feedback ? `<div class="grading-detail"><strong>AI採点コメント:</strong> ${escapeHTML(item.feedback)}</div>` : ''}
+                <div class="grading-detail"><strong>解説:</strong> ${escapeHTML(item.explanation)}</div>
+            </div>
+        `).join('')}
+
+        <div class="button-row" style="margin-top: 20px;">
+            <button type="button" id="retrySameSetBtn" class="btn btn-primary">もう一度挑戦する</button>
+            <button type="button" id="goHistoryTabBtn" class="btn btn-secondary">履歴を確認する</button>
+        </div>
+    `;
+
+    s('retrySameSetBtn')?.addEventListener('click',
+        () => {
+            startQuizById(session.setId, false);
+        }
+    );
+
+    s('goHistoryTabBtn')?.addEventListener('click',
+        () => {
+            switchTab('history');
+        }
+    );
+}
+
+/**
+ * 履歴タブの内容を描画する
+ */
+function renderHistoryList()
+{
+    const container = s('historyListContainer');
+
+    if (!container)
+    {
+        return;
+    }
+
+    if (appState.history.length === 0)
+    {
+        container.innerHTML = `
+            <div class="empty-state">
+                まだ採点履歴がありません。クイズを実施して解答を提出するとここに記録されます。
+            </div>
+        `;
+        return;
+    }
+
+    container.innerHTML = appState.history.map(
+        (h) => {
+            const dateStr = new Date(h.completedAt).toLocaleString('ja-JP');
+            return `
+                <div class="history-item">
+                    <div class="history-top">
+                        <div>
+                            <strong>${escapeHTML(h.title)}</strong>
+                            <span class="tag score-tag" style="margin-left: 8px;">${h.score} / ${h.maxScore}点 (${h.percentage}%)</span>
+                            <span class="tag" style="margin-left: 4px;">${escapeHTML(getFormatLabel(h.format))}</span>
+                        </div>
+                        <span style="font-size: 0.8rem; color: var(--text-secondary);">${escapeHTML(dateStr)}</span>
+                    </div>
+                    ${h.focusArea ? `<div class="grading-detail"><strong>重点分野:</strong> ${escapeHTML(h.focusArea)}</div>` : ''}
+                    <div class="grading-detail"><strong>総評:</strong> ${escapeHTML(h.overallComment)}</div>
+                    <div class="button-row">
+                        ${appState.sets.some((s) => s.id === h.setId)
+                            ? `<button type="button" class="btn btn-secondary btn-sm history-replay-btn" data-set-id="${escapeHTML(h.setId)}">このセットを再実施</button>`
+                            : ''}
+                        <button type="button" class="btn btn-danger btn-sm history-delete-btn" data-hist-id="${escapeHTML(h.id)}">削除</button>
+                    </div>
+                </div>
+            `;
+        }
+    ).join('');
+
+    container.querySelectorAll('.history-replay-btn').forEach(
+        (btn) => {
+            btn.addEventListener('click',
+                () => {
+                    startQuizById(btn.dataset.setId, true);
+                }
+            );
+        }
+    );
+
+    container.querySelectorAll('.history-delete-btn').forEach(
+        (btn) => {
+            btn.addEventListener('click',
+                () => {
+                    const targetId = btn.dataset.histId;
+                    appState.history = appState.history.filter((entry) => entry.id !== targetId);
+                    saveAllToStorage();
+                    renderHistoryList();
+                    showNotice('履歴エントリを削除しました。', 'info');
+                }
+            );
+        }
+    );
+}
+
+/**
+ * エクスポート出力テキストを生成・描画する
+ */
+function renderExportOutput()
+{
+    const scopeEl = s('exportScope');
+    const outputEl = s('exportOutput');
+
+    if (!scopeEl || !outputEl)
+    {
+        return;
+    }
+
+    const scope = scopeEl.value;
+    if (scope === 'markdown')
+    {
+        const lines = [
+            '# AIクイズスタジオ 学習レポート',
+            `- 連続学習日数: ${appState.streak.count || 0} 日（最終達成日：${appState.streak.lastCompletedDate || '未達成'}）`,
+            `- 保存クイズセット数: ${appState.sets.length} 件`,
+            `- 採点履歴件数: ${appState.history.length} 件`,
+            '',
+            '## 保存済みクイズセット',
+            ...(appState.sets.length > 0
+                ? appState.sets.map((s) => `- **${s.title}**（${s.questions.length}問 / ${getFormatLabel(s.format)}）${s.focusArea ? ` — 重点：${s.focusArea}` : ''}`)
+                : ['（なし）']),
+            '',
+            '## 最近の採点履歴',
+            ...(appState.history.length > 0
+                ? appState.history.map((h) => `- **${h.title}**: ${h.score}/${h.maxScore}点（${h.percentage}%） — ${new Date(h.completedAt).toLocaleString('ja-JP')}`)
+                : ['（なし）'])
+        ];
+        outputEl.value = lines.join('\n');
+        return;
+    }
+
+    let payload = {};
+
+    if (scope === 'sets')
+    {
+        payload = { sets: appState.sets };
+    } else if (scope === 'history') {
+        payload = { history: appState.history };
+    } else {
+        payload = {
+            exportedAt: new Date().toISOString(),
+            streak: appState.streak,
+            theme: appState.theme,
+            sets: appState.sets,
+            history: appState.history
+        };
+    }
+
+    outputEl.value = JSON.stringify(payload, null, 4);
+}
+
+/**
+ * JSONインポート処理（重複IDを避けつつマージ）
+ */
+function handleImportJSON()
+{
+    const inputEl = s('importInput');
+
+    if (!inputEl)
+    {
+        return;
+    }
+
+    const raw = inputEl.value.trim();
+
+    if (!raw)
+    {
+        showNotice('インポートするJSONデータがありません。', 'error');
+        return;
+    }
+
+    try
+    {
+        const data = JSON.parse(raw);
+        let importedSetsCount = 0;
+        let importedHistoryCount = 0;
+
+        if (Array.isArray(data.sets))
+        {
+            const existingIds = new Set(appState.sets.map((s) => s.id));
+            data.sets.forEach(
+                (s) => {
+                    if (s && s.title && Array.isArray(s.questions))
+                    {
+                        const newItem = {
+                            ...s,
+                            id: existingIds.has(s.id) ? `set_${Date.now()}_${Math.random().toString(36).slice(2, 7)}` : s.id
+                        };
+
+                        appState.sets.push(newItem);
+                        existingIds.add(newItem.id);
+                        importedSetsCount += 1;
+                    }
+                }
+            );
+        }
+
+        if (Array.isArray(data.history))
+        {
+            const existingHistIds = new Set(appState.history.map((h) => h.id));
+
+            data.history.forEach(
+                (h) => {
+                    if (h && h.title && typeof h.score === 'number')
+                    {
+                        const newHist = {
+                            ...h,
+                            id: existingHistIds.has(h.id) ? `hist_${Date.now()}_${Math.random().toString(36).slice(2, 7)}` : h.id
+                        };
+    
+                        appState.history.push(newHist);
+                        existingHistIds.add(newHist.id);
+                        importedHistoryCount += 1;
+                    }
+                }
+            );
+        }
+
+        if (data.streak && typeof data.streak === 'object')
+        {
+            const incomingCount = Number(data.streak.count) || 0;
+
+            if (incomingCount > (appState.streak.count || 0))
+            {
+                appState.streak.count = incomingCount;
+                appState.streak.lastCompletedDate = data.streak.lastCompletedDate || appState.streak.lastCompletedDate;
+                normalizeStreak();
+            }
+        }
+
+        if (data.theme)
+        {
+            applyTheme(data.theme);
+        }
+
+        saveAllToStorage();
+        renderStreakBadge();
+        renderFilteredSets();
+        populatePlaySetSelect();
+        renderHistoryList();
+        renderExportOutput();
+
+        inputEl.value = '';
+        showNotice(`インポート完了: クイズセット ${importedSetsCount}件、履歴 ${importedHistoryCount}件を追加しました。`, 'success');
+    } catch (err) {
+        console.error('インポートエラー:', err);
+        showNotice('JSONの形式が正しくありません。有効なJSONを入力してください。', 'error');
+    }
+}
+
+/**
+ * イベントリスナーの初期化
+ */
+function bindEvents()
+{
+    // タブ切り替え
+    qAll('.tab-btn').forEach(
+        (btn) => {
+                btn.addEventListener('click',
+                    () => {
+                    switchTab(btn.dataset.tab);
+                }
+            );
+        }
+    );
+
+    // テーマ切り替え
+    const themeSelect = s('themeSelect');
+
+    if (themeSelect)
+    {
+        themeSelect.addEventListener('change',
+            () => {
+                applyTheme(themeSelect.value);
+                showNotice(`カラーテーマを「${themeSelect.selectedOptions[0]?.textContent || themeSelect.value}」に変更しました。`, 'info');
+            }
+        );
+    }
+
+    // 問題数スライダー（1〜20）
+    const countSlider = s('questionCount');
+    const countDisplay = s('questionCountDisplay');
+
+    if (countSlider && countDisplay)
+    {
+        countSlider.addEventListener('input',
+            () => {
+                countDisplay.textContent = `${countSlider.value}問`;
+            }
+        );
+    }
+
+    // 出題形式カード選択スタイル同期
+    qAll('.format-option').forEach(
+        (labelEl) => {
+            labelEl.addEventListener('click',
+                () => {
+                    const radio = labelEl.querySelector('input[type="radio"]');
+
+                    if (radio)
+                    {
+                        radio.checked = true;
+                    }
+
+                    qAll('.format-option').forEach(
+                        (optEl) => {
+                            optEl.classList.toggle('selected', optEl === labelEl);
+                        }
+                    );
+                }
+            );
+        }
+    );
+
+    // クイズ生成フォーム送信
+    const genForm = s('generateForm');
+
+    if (genForm)
+    {
+        genForm.addEventListener('submit', handleGenerateSubmit);
+    }
+
+    // 生成タブ内の検索
+    const searchInput = s('quizSearchInput');
+    const clearSearchBtn = s('clearSearchBtn');
+
+    if (searchInput)
+    {
+        searchInput.addEventListener('input',
+            () => {
+                appState.searchQuery = searchInput.value;
+                renderFilteredSets();
+            }
+        );
+    }
+
+    if (clearSearchBtn && searchInput)
+    {
+        clearSearchBtn.addEventListener('click',
+            () => {
+                searchInput.value = '';
+                appState.searchQuery = '';
+                renderFilteredSets();
+            }
+        );
+    }
+
+    // 実施タブ内の検索＆開始ボタン
+    const playSearchInput = s('playSearchInput');
+
+    if (playSearchInput)
+    {
+        playSearchInput.addEventListener('input',
+            () => {
+                appState.playSearchQuery = playSearchInput.value;
+                populatePlaySetSelect();
+            }
+        );
+    }
+
+    const startQuizBtn = s('startQuizBtn');
+    const playSetSelect = s('playSetSelect');
+
+    if (startQuizBtn && playSetSelect)
+    {
+        startQuizBtn.addEventListener('click',
+            () => {
+                if (!playSetSelect.value)
+                {
+                    showNotice('実施するクイズセットを選択してください。', 'error');
+                    return;
+                }
+                startQuizById(playSetSelect.value, false);
+            }
+        );
+    }
+
+    // 履歴全消去ボタン
+    const clearHistoryBtn = s('clearHistoryBtn');
+    if (clearHistoryBtn)
+    {
+        clearHistoryBtn.addEventListener('click',
+            () => {
+                appState.history = [];
+                saveAllToStorage();
+                renderHistoryList();
+                renderFilteredSets();
+                showNotice('すべての採点履歴を削除しました。', 'info');
+            }
+        );
+    }
+
+    // エクスポート関連ボタン
+    s('exportScope')?.addEventListener('change', renderExportOutput);
+    s('refreshExportBtn')?.addEventListener('click', renderExportOutput);
+
+    s('copyExportBtn')?.addEventListener('click',
+        async () => {
+            const outputEl = s('exportOutput');
+
+            if (!outputEl || !outputEl.value)
+            {
+                return;
+            }
+
+            try
+            {
+                if (navigator.clipboard && navigator.clipboard.writeText)
+                {
+                    await navigator.clipboard.writeText(outputEl.value);
+                } else if (typeof outputEl.value.clipboard === 'function') {
+                    outputEl.value.clipboard();
+                } else {
+                    outputEl.select();
+                    document.execCommand('copy');
+                }
+                showNotice('エクスポートデータをクリップボードにコピーしました。', 'success');
+            } catch (err) {
+                showNotice('クリップボードへのコピーに失敗しました。テキスト欄を手動で選択してコピーしてください。', 'error');
+            }
+        }
+    );
+
+    s('downloadExportBtn')?.addEventListener('click',
+        () => {
+            const scopeEl = s('exportScope');
+            const outputEl = s('exportOutput');
+
+            if (!scopeEl || !outputEl)
+            {
+                return;
+            }
+
+            const isMd = scopeEl.value === 'markdown';
+            const ext = isMd ? 'md' : 'json';
+            const mime = isMd ? 'text/markdown;charset=utf-8' : 'application/json;charset=utf-8';
+            const blob = new Blob([outputEl.value], { type: mime });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `ai-quiz-studio-${scopeEl.value}-${getLocalDateString()}.${ext}`;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            URL.revokeObjectURL(url);
+            showNotice('ファイルをダウンロードしました。', 'success');
+        }
+    );
+
+    s('importDataBtn')?.addEventListener('click', handleImportJSON);
+}
+
+/**
+ * アプリケーション初期化
+ */
+function initApp()
+{
+    loadAllFromStorage();
+    applyTheme(appState.theme);
+    renderStreakBadge();
+    bindEvents();
+    renderFilteredSets();
+    populatePlaySetSelect();
+    renderQuizSession();
+    renderHistoryList();
+    renderExportOutput();
+}
+
+if ('serviceWorker' in navigator)
+{
+    window.addEventListener('load',
+        () => {
+            navigator.serviceWorker.register('/ai_quiz_studio/service-worker.js').then(
+                (reg) => console.log('Service Worker 登録成功:', reg.scope)
+            ).catch(
+                (err) => console.error('Service Worker 登録失敗:', err)
+            );
+        }
+    );
+}
+
+document.addEventListener('DOMContentLoaded', initApp);
+</script>
+</body>
+</html>
