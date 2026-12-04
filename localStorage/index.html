@@ -2311,7 +2311,10 @@ async function saveToLocalFile()
             let hasExt = /\.[a-zA-Z0-9]+$/.test(item.key);
             defaultName = hasExt ? item.key : (item.isContainer ? `${item.key}.json` : `${item.key}.txt`);
         } else if (items.length > 1) {
-            exportData = items.map((item) => item.value.JSONstring(null, 2));
+            // JSONオブジェクトとして保存！
+            exportData = Object.fromEntries(
+                items.map((item) => [item.key, item.value.JSONstring(null, 2)])
+            );
             defaultName = `${keys.join('$')}.json`;
         }
     }
