@@ -1,0 +1,18 @@
+{
+  "name": "AIクイズスタジオ",
+  "short_name": "クイズ",
+  "description": "AIを使って記述式を含むクイズを一括で生成",
+  "start_url": "/ai_quiz_studio/index.html",
+  "scope": "/ai_quiz_studio/",
+  "display": "standalone",
+  "background_color": "#5fbfff",
+  "theme_color": "#5fbfff",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "/ai_quiz_studio/favicon.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    }
+  ]
+}
