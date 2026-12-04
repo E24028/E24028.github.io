@@ -2313,7 +2313,7 @@ async function saveToLocalFile()
         } else if (items.length > 1) {
             // JSONオブジェクトとして保存！
             exportData = Object.fromEntries(
-                items.map((item) => [item.key, item.value.JSONstring(null, 2)])
+                items.map((item) => [item.key, item.value])
             );
             defaultName = `${keys.join('$')}.json`;
         }
