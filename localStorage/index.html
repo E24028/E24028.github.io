@@ -1208,7 +1208,7 @@ function getCurrentItems()
     entries.forEach(
         ([key, val]) => {
             // 検索フィルタ
-            if (state.searchQuery && !key.toLowerCase().includes(state.searchQuery) && !val.toLowerCase().includes(state.searchQuery))
+            if (state.searchQuery && !key.toLowerCase().includes(state.searchQuery) && !autoJSON(val, 0).toLowerCase().includes(state.searchQuery))
             {
                 return;
             }
