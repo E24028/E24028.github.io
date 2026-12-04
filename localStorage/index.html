@@ -1208,7 +1208,7 @@ function getCurrentItems()
     entries.forEach(
         ([key, val]) => {
             // 検索フィルタ
-            if (state.searchQuery && !key.toLowerCase().includes(state.searchQuery.toLowerCase()))
+            if (state.searchQuery && !key.toLowerCase().includes(state.searchQuery) && !val.toLowerCase().includes(state.searchQuery))
             {
                 return;
             }
@@ -1629,7 +1629,7 @@ function toggleSelection(key)
 
 function toggleCheckAll()
 {
-    if (e.target.checked)
+    if (s('checkAll').checked)
     {
         getCurrentItems().forEach(i => state.selectedKeys.add(i.key));
     } else {
@@ -2160,7 +2160,7 @@ function historyUp()
 
 function searchStorage()
 {
-    state.searchQuery = s('searchInput').value;
+    state.searchQuery = s('searchInput').value.toLowerCase();
     renderFileList();
     updateStatusBar();
 }
