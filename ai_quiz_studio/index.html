@@ -111,6 +111,7 @@
     box-sizing: border-box;
     margin: 0;
     padding: 0;
+    transition: all 0.25s ease;
 }
 
 html, body
@@ -520,10 +521,12 @@ header
 
 .form-label
 {
-    display: block;
+    /* display: block; */
+    display: inline-block;
     font-size: 0.9rem;
     font-weight: 600;
-    margin-bottom: 8px;
+    /* margin-bottom: 8px; */
+    margin-bottom: 4px;
     color: var(--text-primary);
 }
 
@@ -532,6 +535,7 @@ header
     font-size: 0.78rem;
     color: var(--text-secondary);
     margin-top: 5px;
+    display: inline-block;
 }
 
 input[type="text"], input[type="number"], input[type="search"], textarea, select.form-select
@@ -633,7 +637,7 @@ textarea.long-answer
 .btn-block
 {
     width: 100%;
-    padding: 14px 20px;
+    /* padding: 14px 20px; */
     font-size: 1rem;
 }
 
@@ -1108,7 +1112,7 @@ textarea.long-answer
     <!-- アプリケーションヘッダー（連続日数＆テーマ切替） -->
     <header>
         <div class="brand">
-            <div class="brand-logo">Q</div>
+            <div class="brand-logo">💁</div>
             <div>
                 <h1 class="brand-title">AIクイズスタジオ</h1>
                 <p class="brand-subtitle">AI生成・自動採点・進捗管理ワークスペース</p>
@@ -1122,7 +1126,7 @@ textarea.long-answer
             </div>
 
             <div class="theme-picker">
-                <label for="themeSelect">テーマ:</label>
+                <label for="themeSelect">テーマ：</label>
                 <select id="themeSelect" aria-label="カラーテーマ選択">
                     <option value="indigo">ミッドナイト・インディゴ</option>
                     <option value="paper">クリーン・ペーパー</option>
@@ -1136,16 +1140,20 @@ textarea.long-answer
     <!-- 4つのメインタブ -->
     <nav class="tabs" role="tablist" aria-label="メイン機能タブ">
         <button type="button" class="tab-btn active" data-tab="generate" role="tab" aria-selected="true">
-            ✨ 生成
+            <span>✨</span>
+            <span>生成</span>
         </button>
         <button type="button" class="tab-btn" data-tab="play" role="tab" aria-selected="false">
-            📝 実施
+            <span>📝</span>
+            <span>実施</span>
         </button>
         <button type="button" class="tab-btn" data-tab="history" role="tab" aria-selected="false">
-            📊 履歴
+            <span>📊</span>
+            <span>履歴</span>
         </button>
         <button type="button" class="tab-btn" data-tab="export" role="tab" aria-selected="false">
-            📦 エクスポート
+            <span>📦</span>
+            <span>エクスポート</span>
         </button>
     </nav>
 
@@ -1159,22 +1167,22 @@ textarea.long-answer
             <form id="generateForm">
                 <div class="form-group">
                     <label for="quizTitle" class="form-label">題名（必須）</label>
+                    <p class="form-help">クイズセットのタイトルと検索・履歴管理用の見出しになります。</p>
                     <input
                         type="text"
                         id="quizTitle"
                         placeholder="例：日本の近現代史 / JavaScript非同期処理 / 簿記3級 仕訳基礎"
                         required
                     >
-                    <p class="form-help">クイズセットのタイトルと検索・履歴管理用の見出しになります。</p>
                 </div>
 
                 <div class="form-group">
                     <label for="focusArea" class="form-label">カスタム重点分野</label>
+                    <p class="form-help">特に深く出題してほしい論点、難易度、ひっかけ要素、参考ノートなどを自由に記述できます。</p>
                     <textarea
                         id="focusArea"
                         placeholder="例：大正デモクラシーと政党政治の変遷を中心に問う。年号の暗記だけでなく因果関係を重視した問題を含める。"
                     ></textarea>
-                    <p class="form-help">特に深く出題してほしい論点、難易度、ひっかけ要素、参考ノートなどを自由に記述できます。</p>
                 </div>
 
                 <div class="form-row-3col form-group">
@@ -1202,10 +1210,13 @@ textarea.long-answer
                         <!--<p class="form-help">デフォルトは「混合」に設定されています。</p>-->
                     </div>
 
-                    <button type="submit" id="generateSubmitBtn" class="btn btn-primary btn-block">
-                        <span>🤖</span>
-                        <span>生成開始！</span>
-                    </button>
+                    <div>
+                        <label for="generateSubmitBtn" class="form-label">生成開始！</label>
+                        <button type="submit" id="generateSubmitBtn" class="btn btn-primary btn-block">
+                            <span>🤖</span>
+                            <span>生成開始！</span>
+                        </button>
+                    </div>
                 </div>
             </form>
 
@@ -1287,7 +1298,7 @@ textarea.long-answer
                         </div>
                     </div>
                     <p class="form-help" style="margin-bottom: 16px;">
-                        右端のサイドパネルからクイズセットを検索・選択すると、該当セットの履歴やクイック実施ができます。
+                        <span>右端のサイドパネルからクイズセットを検索・選択すると、該当セットの履歴やクイック実施ができます。</span>
                     </p>
                     <div id="historyListContainer"></div>
                 </div>
@@ -1311,6 +1322,27 @@ textarea.long-answer
                     <option value="history">採点履歴のみ</option>
                     <option value="markdown">Markdownレポート（履歴・セット概要）</option>
                 </select>
+            </div>
+
+            <div class="form-group">
+                <label for="exportOutput" class="form-label">出力データ</label>
+                <textarea id="exportOutput" class="export-box" readonly></textarea>
+                <div class="button-row">
+                    <button type="button" id="refreshExportBtn" class="btn btn-secondary btn-sm">最新の状態に更新</button>
+                    <button type="button" id="copyExportBtn" class="btn btn-primary btn-sm">クリップボードにコピー</button>
+                    <button type="button" id="downloadExportBtn" class="btn btn-secondary btn-sm">ファイルとしてダウンロード</button>
+                </div>
+            </div>
+
+            <hr style="border: none; border-top: 1px solid var(--border-color); margin: 24px 0;">
+
+            <div class="form-group" style="margin-bottom: 0;">
+                <label for="importInput" class="form-label">JSONデータのインポート（復元・マージ）</label>
+                <p class="form-help">エクスポートしたJSONを貼り付けると、既存のクイズセットや履歴に追加されます。</p>
+                <textarea id="importInput" class="export-box" placeholder='{"sets": [...], "history": [...]}'></textarea>
+                <div class="button-row">
+                    <button type="button" id="importDataBtn" class="btn btn-primary btn-sm">JSONをインポート</button>
+                </div>
             </div>
         </div>
     </section>
@@ -1364,6 +1396,8 @@ const appState = {
     session: null // 進行中のクイズセッション状態
 };
 
+let noticeHideTimerId = null;
+
 /**
  * ローカルタイムゾーン基準の 'YYYY-MM-DD' 文字列を取得する
  * @param {Date} dateObj
@@ -1378,15 +1412,19 @@ function getLocalDateString(dateObj = new Date())
 }
 
 /**
- * 'YYYY-MM-DD' 形式の日付文字列の翌日を 'YYYY-MM-DD' で返す
+ * 指定された 'YYYY-MM-DD' 日付の翌日文字列を取得する
  * @param {string} dateStr
  * @returns {string}
  */
 function getNextDateString(dateStr)
 {
-    const parts = String(dateStr || '').split('-').map(Number);
+    if (!dateStr || typeof dateStr !== 'string')
+    {
+        return '';
+    }
 
-    if (parts.length !== 3 || parts.some((n) => Number.isNaN(n)))
+    const parts = dateStr.split('-').map(Number);
+    if (parts.length !== 3 || parts.some(Number.isNaN))
     {
         return '';
     }
@@ -1396,51 +1434,42 @@ function getNextDateString(dateStr)
 }
 
 /**
- * 連続日数データの整合性を正規化する
+ * 連続学習日数データの整合性を正規化する
+ * 最終完了日が昨日以前（連続が途切れている）の場合はカウントを0にリセットする
  */
 function normalizeStreak()
 {
-    if (!appState.streak || typeof appState.streak !== 'object')
+    const today = getLocalDateString();
+    const last = appState.streak?.lastCompletedDate || null;
+    let count = Number(appState.streak?.count) || 0;
+
+    if (!last || count <= 0)
     {
-        appState.streak = { count: 0, lastCompletedDate: null };
+        appState.streak = {
+            count: 0,
+            lastCompletedDate: null
+        };
         return;
     }
 
-    let count = Number(appState.streak.count);
-
-    if (Number.isNaN(count) || count < 0)
+    if (last !== today && getNextDateString(last) !== today)
     {
         count = 0;
     }
 
-    const lastDate = appState.streak.lastCompletedDate || null;
-    const today = getLocalDateString();
-
-    if (!lastDate)
-    {
-        appState.streak = { count: 0, lastCompletedDate: null };
-        return;
-    }
-
-    // 最終達成日が今日でも昨日でもない場合、連続日数をリセット
-    if (lastDate !== today && getNextDateString(lastDate) !== today)
-    {
-        appState.streak = { count: 0, lastCompletedDate: lastDate };
-        return;
-    }
-
     appState.streak = {
-        count: count > 0 ? Math.floor(count) : 1,
-        lastCompletedDate: lastDate
+        count,
+        lastCompletedDate: last
     };
 }
 
 /**
- * グローバル通知メッセージを表示する
+ * グローバル通知メッセージを表示する（一定時間後に自動で非表示化）
  * @param {string} message
  * @param {'info'|'success'|'error'} type
+ * @param {number} durationMs
  */
-function showNotice(message, type = 'info')
+function showNotice(message, type = 'info', durationMs = 4000)
 {
     const noticeEl = s('globalNotice');
 
@@ -1449,8 +1478,74 @@ function showNotice(message, type = 'info')
         return;
     }
 
+    if (noticeHideTimerId !== null)
+    {
+        clearTimeout(noticeHideTimerId);
+        noticeHideTimerId = null;
+    }
+
     noticeEl.textContent = message;
     noticeEl.className = `notice show ${type}`;
+
+    if (durationMs > 0)
+    {
+        noticeHideTimerId = setTimeout(
+            () => {
+                noticeEl.classList.remove('show');
+                noticeHideTimerId = null;
+            },
+            durationMs
+        );
+    }
+}
+
+/**
+ * クイズ生成完了時にタブがアクティブでない場合、Notification APIで通知を送信する
+ * @param {string} title
+ * @param {number} questionCount
+ */
+async function sendGenerationNotification(title, questionCount)
+{
+    try
+    {
+        if (!('Notification' in window) || document.visibilityState === 'visible')
+        {
+            return;
+        }
+
+        let permission = Notification.permission;
+
+        if (permission === 'default')
+        {
+            permission = await Notification.requestPermission();
+        }
+
+        if (permission !== 'granted')
+        {
+            return;
+        }
+
+        const options = {
+            body: `「${title}」（全${questionCount}問）のクイズセットが生成されました。`,
+            icon: '/ai_quiz_studio/favicon.png',
+            tag: 'ai-quiz-studio-generated'
+        };
+
+        if ('serviceWorker' in navigator)
+        {
+            const reg = await navigator.serviceWorker.getRegistration();
+
+            if (reg && typeof reg.showNotification === 'function')
+            {
+                await reg.showNotification('AIクイズスタジオ：生成完了', options);
+                return;
+            }
+        }
+
+        new Notification('AIクイズスタジオ：生成完了', options);
+    } catch (err) {
+        console.warn('Notification 送信スキップ：', err);
+    }
 }
 
 /**
@@ -1968,6 +2063,7 @@ async function handleGenerateSubmit(event)
         syncPlaySidebarControls();
         syncHistorySidebarControls();
         showNotice(`クイズセット「${title}」（${questions.length}問）を生成して保存しました！`, 'success');
+        await sendGenerationNotification(title, questions.length);
 
         // 生成したクイズセットを実施画面に反映して移動
         startQuizById(newSet.id, true);
