@@ -137,6 +137,9 @@ html, body
 .container.wide-layout
 {
     max-width: 1280px;
+    height: 100%;
+    /* display: flex; */
+    /* flex-direction: column; */
 }
 
 /* 実施・履歴タブの2カラム（中央メイン＋右端サイドパネル）レイアウト */
@@ -146,6 +149,7 @@ html, body
     grid-template-columns: 320px minmax(0, 1fr);
     gap: 20px;
     align-items: start;
+    height: max-content;
 }
 
 .workspace-main
@@ -165,7 +169,8 @@ html, body
 {
     display: grid;
     gap: 10px;
-    max-height: 460px;
+    /* max-height: 460px; */
+    max-height: calc(100% - 170px);
     overflow-y: auto;
     padding-right: 2px;
 }
@@ -177,7 +182,7 @@ html, body
     background-color: var(--bg-input);
     border: 1px solid var(--border-color);
     cursor: pointer;
-    transition: all 0.18s ease;
+    /* transition: all 0.18s ease; */
 }
 
 .sidebar-set-card:hover
@@ -209,7 +214,7 @@ html, body
 /* クイズ実施カード＆拡大表示モード */
 .quiz-stage-card
 {
-    transition: all 0.25s ease;
+    /* transition: all 0.25s ease; */
 }
 
 .quiz-stage-card.expanded-view
@@ -446,7 +451,7 @@ header
     font-weight: 600;
     border-radius: var(--radius-md);
     cursor: pointer;
-    transition: all 0.2s ease;
+    /* transition: all 0.2s ease; */
     display: flex;
     align-items: center;
     justify-content: center;
@@ -582,7 +587,7 @@ textarea.long-answer
     font-size: 0.92rem;
     font-weight: 600;
     cursor: pointer;
-    transition: all 0.2s ease;
+    /* transition: all 0.2s ease; */
     font-family: inherit;
 }
 
@@ -803,7 +808,7 @@ textarea.long-answer
     border-radius: var(--radius-md);
     font-size: 0.95rem;
     cursor: pointer;
-    transition: all 0.18s ease;
+    /* transition: all 0.18s ease; */
     display: flex;
     align-items: center;
     gap: 12px;
