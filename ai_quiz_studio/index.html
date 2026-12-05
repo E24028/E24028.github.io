@@ -1458,8 +1458,8 @@ function saveInputs()
         let arr = [
             ['title', s('quizTitle').value],
             ['focus', s('focusArea').value],
-            ['count', s('questionCount').value],
-            ['format', s('questionFormatSelect').value]
+            ['count', (s('questionCount').value === 5) ? '' : s('questionCount').value],
+            ['format', (s('questionFormatSelect').value === 'mixed') ? '' : s('questionFormatSelect').value]
         ];
         let outputArr = [];
 
@@ -1487,7 +1487,7 @@ function saveInputs()
         history.replaceState(null, '', `?${outputArr.join('&')}#${appState.activeTab}`);
     } else if (appState.activeTab === 'history') {
         let arr = [
-            ['setId', appState.hitorySelectedSetId]
+            ['setId', appState.historySelectedSetId]
         ];
         let outputArr = [];
 
@@ -1500,7 +1500,7 @@ function saveInputs()
 
         history.replaceState(null, '', `?${outputArr.join('&')}#${appState.activeTab}`);
     } else if (appState.activeTab === 'export') {
-        history.replaceState(null, '', `#${appState.activeTab}`);
+        history.replaceState(null, '', `?#${appState.activeTab}`);
     }
 }
 
@@ -1511,12 +1511,12 @@ function loadInputs()
     {
         s('quizTitle').value = getParams2('title') || '';
         s('focusArea').value = getParams2('focus') || '';
-        s('questionCount').value = getParams2('count') || '';
-        s('questionFormatSelect').value = getParams2('format') || '';
+        s('questionCount').value = (getParams2('count') || '5';
+        s('questionFormatSelect').value = getParams2('format') || 'mixed';
     } else if (appState.activeTab === 'play') {
         appState.session.setId = getParams2('setId') || '';
     } else if (appState.activeTab === 'history') {
-        appState.hitorySelectedSetId = getParams2('setId') || '';
+        appState.historySelectedSetId = getParams2('setId') || '';
     }
 }
 
@@ -1935,6 +1935,8 @@ function switchTab(tabName)
     } else if (tabName === 'export') {
         renderExportOutput();
     }
+
+    saveInputs();
 }
 
 /**
@@ -3411,6 +3413,8 @@ function renderGradingResult(container, session)
  */
 function renderHistoryList()
 {
+    saveInputs();
+
     const container = s('historyListContainer');
     const headingEl = s('historyHeadingTitle');
     const resetFilterBtn = s('resetHistoryFilterBtn');
@@ -3495,10 +3499,11 @@ function renderHistoryList()
                     const targetId = btn.dataset.histId;
                     const targetHist = appState.history.find((entry) => entry.id === targetId);
                     openDeleteWarningModal(
-                        `「${targetHist ? targetHist.title : 'この履歴'}」の採点記録を削除しますか？`,
+                        `${targetHist ? `「${targetHist.title}」` : 'この履歴'}の採点記録を削除しますか？`,
                         () => {
                             appState.history = appState.history.filter((entry) => entry.id !== targetId);
                             saveAllToStorage();
+                            saveInputs();
                             syncHistorySidebarControls();
                             renderHistoryList();
                             showNotice('履歴エントリを削除しました。', 'info');
@@ -3508,8 +3513,6 @@ function renderHistoryList()
             );
         }
     );
-
-    saveInputs();
 }
 
 /**
