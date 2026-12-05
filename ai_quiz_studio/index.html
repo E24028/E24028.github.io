@@ -1120,11 +1120,6 @@ textarea.long-answer
 
 @media (max-width: 640px)
 {
-    .tabs
-    {
-        /* grid-template-columns: repeat(2, 1fr); */
-    }
-
     header
     {
         padding: 16px;
@@ -1133,6 +1128,30 @@ textarea.long-answer
     .card
     {
         padding: 18px;
+    }
+}
+
+
+@media (max-width: 400px)
+{
+    .tabs
+    {
+        grid-template-columns: repeat(2, 1fr);
+    }
+
+    .form-row-3col
+    {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    header
+    {
+        padding: 10px;
+    }
+
+    .card
+    {
+        padding: 12px;
     }
 }
 </style>
@@ -1194,7 +1213,7 @@ textarea.long-answer
     <section id="panel-generate" class="tab-panel active" role="tabpanel">
         <div class="card">
             <h2 class="card-title">新規クイズセットを生成</h2>
-            <form id="generateForm">
+            <form id="generateForm" oninput="saveInputs()">
                 <div class="form-group">
                     <label for="quizTitle" class="form-label">題名（必須）</label>
                     <p class="form-help">クイズセットのタイトルと検索・履歴管理用の見出しになります。</p>
@@ -1431,6 +1450,75 @@ const appState = {
 };
 
 let noticeHideTimerId = null;
+
+function saveInputs()
+{
+    if (appState.activeTab === 'generate')
+    {
+        let arr = [
+            ['title', s('quizTitle').value],
+            ['focus', s('focusArea').value],
+            ['count', s('questionCount').value],
+            ['format', s('questionFormatSelect').value]
+        ];
+        let outputArr = [];
+
+        arr.forEach(
+            ([key, value]) => {
+                if (!value) return;
+                outputArr.push(`${key}=${value}`);
+            }
+        );
+
+        history.replaceState(null, '', `?${outputArr.join('&')}#${appState.activeTab}`);
+    } else if (appState.activeTab === 'play') {
+        let arr = [
+            ['setId', appState.session.setId]
+        ];
+        let outputArr = [];
+
+        arr.forEach(
+            ([key, value]) => {
+                if (!value) return;
+                outputArr.push(`${key}=${value}`);
+            }
+        );
+
+        history.replaceState(null, '', `?${outputArr.join('&')}#${appState.activeTab}`);
+    } else if (appState.activeTab === 'history') {
+        let arr = [
+            ['setId', appState.hitorySelectedSetId]
+        ];
+        let outputArr = [];
+
+        arr.forEach(
+            ([key, value]) => {
+                if (!value) return;
+                outputArr.push(`${key}=${value}`);
+            }
+        );
+
+        history.replaceState(null, '', `?${outputArr.join('&')}#${appState.activeTab}`);
+    } else if (appState.activeTab === 'export') {
+        history.replaceState(null, '', `#${appState.activeTab}`);
+    }
+}
+
+function loadInputs()
+{
+    appState.activeTab === getHash() || 'generate';
+    if (appState.activeTab === 'generate')
+    {
+        s('quizTitle').value = getParams2('title') || '';
+        s('focusArea').value = getParams2('focus') || '';
+        s('questionCount').value = getParams2('count') || '';
+        s('questionFormatSelect').value = getParams2('format') || '';
+    } else if (appState.activeTab === 'play') {
+        appState.session.setId = getParams2('setId') || '';
+    } else if (appState.activeTab === 'history') {
+        appState.hitorySelectedSetId = getParams2('setId') || '';
+    }
+}
 
 /**
  * ローカルタイムゾーン基準の 'YYYY-MM-DD' 文字列を取得する
@@ -2529,7 +2617,7 @@ function syncPlaySidebarControls()
                     <div class="sidebar-set-meta">
                         ${setItem.questions.length}問 ／ ${escapeHTML(getFormatLabel(setItem.format))}
                         ${latestHist ? ` ／ 直近 ${latestHist.percentage}%` : ''}
-                        ${draft ? ` ／ 途中保存（${draftAnsweredCount}問済）` : ''}
+                        ${draft ? ` ／ 保存済み（${draftAnsweredCount}問）` : ''}
                     </div>
                     ${setItem.focusArea ? `<div class="sidebar-set-meta" style="margin-top: 2px;">重点：${escapeHTML(setItem.focusArea.trimCenter(18))}</div>` : ''}
                     <div class="button-row" style="margin-top: 8px;">
@@ -2831,6 +2919,8 @@ function startQuizById(setId, shouldSwitchTab = false)
         syncPlaySidebarControls();
         renderQuizSession();
     }
+
+    saveInputs();
 }
 
 /**
@@ -3288,10 +3378,10 @@ function renderGradingResult(container, session)
                     </span>
                 </div>
                 <div style="font-weight: 600; margin-bottom: 8px;">${escapeHTML(item.question)}</div>
-                <div class="grading-detail"><strong>あなたの解答:</strong> ${escapeHTML(item.userAnswer)}</div>
-                <div class="grading-detail"><strong>正解・模範解答:</strong> ${escapeHTML(item.expectedAnswer)}</div>
-                ${item.feedback ? `<div class="grading-detail"><strong>AI採点コメント:</strong> ${escapeHTML(item.feedback)}</div>` : ''}
-                <div class="grading-detail"><strong>解説:</strong> ${escapeHTML(item.explanation)}</div>
+                <div class="grading-detail"><strong>あなたの解答：</strong> ${escapeHTML(item.userAnswer)}</div>
+                <div class="grading-detail"><strong>正解・模範解答：</strong> ${escapeHTML(item.expectedAnswer)}</div>
+                ${item.feedback ? `<div class="grading-detail"><strong>AI採点コメント：</strong> ${escapeHTML(item.feedback)}</div>` : ''}
+                <div class="grading-detail"><strong>解説：</strong> ${escapeHTML(item.explanation)}</div>
             </div>
         `).join('')}
 
@@ -3370,13 +3460,13 @@ function renderHistoryList()
                     <div class="history-top">
                         <div>
                             <strong>${escapeHTML(h.title)}</strong>
-                            <span class="tag score-tag" style="margin-left: 8px;">${h.score} / ${h.maxScore}点 (${h.percentage}%)</span>
+                            <span class="tag score-tag" style="margin-left: 8px;">${h.score} / ${h.maxScore}点（${h.percentage}%）</span>
                             <span class="tag" style="margin-left: 4px;">${escapeHTML(getFormatLabel(h.format))}</span>
                         </div>
                         <span style="font-size: 0.8rem; color: var(--text-secondary);">${escapeHTML(dateStr)}</span>
                     </div>
-                    ${h.focusArea ? `<div class="grading-detail"><strong>重点分野:</strong> ${escapeHTML(h.focusArea)}</div>` : ''}
-                    <div class="grading-detail"><strong>総評:</strong> ${escapeHTML(h.overallComment)}</div>
+                    ${h.focusArea ? `<div class="grading-detail"><strong>重点分野：</strong> ${escapeHTML(h.focusArea)}</div>` : ''}
+                    <div class="grading-detail"><strong>総評：</strong> ${escapeHTML(h.overallComment)}</div>
                     <div class="button-row">
                         ${appState.sets.some((item) => item.id === h.setId)
                             ? `<button type="button" class="btn btn-secondary btn-sm history-replay-btn" data-set-id="${escapeHTML(h.setId)}">このセットを再実施</button>`
@@ -3418,6 +3508,8 @@ function renderHistoryList()
             );
         }
     );
+
+    saveInputs();
 }
 
 /**
@@ -3811,6 +3903,7 @@ function initApp()
     loadAllFromStorage();
     applyTheme(appState.theme);
     renderStreakBadge();
+    loadInputs();
     bindEvents();
     syncPlaySidebarControls();
     syncHistorySidebarControls();
