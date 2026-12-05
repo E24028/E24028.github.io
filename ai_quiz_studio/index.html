@@ -1164,7 +1164,7 @@ textarea.long-answer
             <div class="brand-logo">💁</div>
             <div>
                 <h1 class="brand-title">AIクイズスタジオ</h1>
-                <p class="brand-subtitle">AI生成・自動採点・進捗管理ワークスペース</p>
+                <p class="brand-subtitle">AI生成・AI採点・進捗管理</p>
             </div>
         </div>
 
@@ -1227,7 +1227,7 @@ textarea.long-answer
 
                 <div class="form-group">
                     <label for="focusArea" class="form-label">カスタム重点分野</label>
-                    <p class="form-help">特に深く出題してほしい論点、難易度、ひっかけ要素、参考ノートなどを自由に記述できます。</p>
+                    <p class="form-help">特に深く出題してほしい論点、難易度、ひっかけ要素、参考ノートなどを自由に記述できます。※SmartWorkspaceの未登録時は300文字までです。</p>
                     <textarea
                         id="focusArea"
                         placeholder="例：大正デモクラシーと政党政治の変遷。年号の暗記だけでなく因果関係を重視した問題を含める。"
@@ -1455,10 +1455,14 @@ function saveInputs()
 {
     if (appState.activeTab === 'generate')
     {
+        s('focusArea').value = (
+            Array.from(s('focusArea').value).length < 300 || getSmartWorkspaceLogin()
+        ) ? s('focusArea').value : `${Array.from(s('focusArea').value).slice(0, 300).join('')}...`;
+
         let arr = [
             ['title', s('quizTitle').value],
             ['focus', s('focusArea').value],
-            ['count', (s('questionCount').value === 5) ? '' : s('questionCount').value],
+            ['count', (s('questionCount').value === '5') ? '' : s('questionCount').value],
             ['format', (s('questionFormatSelect').value === 'mixed') ? '' : s('questionFormatSelect').value]
         ];
         let outputArr = [];
@@ -1518,6 +1522,35 @@ function loadInputs()
     } else if (appState.activeTab === 'history') {
         appState.historySelectedSetId = getParams2('setId') || '';
     }
+}
+
+function getSmartWorkspaceLogin()
+{
+    // 制限時間（例: 7日間 = 7 × 24 × 3,600,000 ミリ秒）
+    let EXPIRE_TIME = 7 * 24 * 3600000;
+
+    // localStorage から最終ログイン日時（文字列）を取得
+    let lastLoginStr = localStorage.getItem('workspace_lastLoginTime');
+
+    // データがない場合は未ログイン
+    if (!lastLoginStr)
+    {
+        return false;
+    }
+
+    // 数値（タイムスタンプ）に変換
+    let lastLoginTime = parseInt(lastLoginStr, 10);
+    let currentTime = Date.now(); // 現在のタイムスタンプ
+
+    // 経過時間を計算し、制限時間を超えているか判定
+    if (currentTime - lastLoginTime > EXPIRE_TIME)
+    {
+        // 必要に応じて古いデータをクリア
+        localStorage.removeItem('workspace_lastLoginTime');
+        return false;
+    }
+
+    return true;
 }
 
 /**
@@ -2737,6 +2770,7 @@ function syncHistorySidebarControls()
     const listEl = s('historySidebarList');
     const badgeEl = s('historySetsCountBadge');
     const matched = getMatchingSets(appState.historySearchQuery);
+    saveInputs();
 
     if (badgeEl)
     {
@@ -3503,7 +3537,6 @@ function renderHistoryList()
                         () => {
                             appState.history = appState.history.filter((entry) => entry.id !== targetId);
                             saveAllToStorage();
-                            saveInputs();
                             syncHistorySidebarControls();
                             renderHistoryList();
                             showNotice('履歴エントリを削除しました。', 'info');
