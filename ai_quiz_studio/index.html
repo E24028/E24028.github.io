@@ -1466,7 +1466,7 @@ function saveInputs()
         arr.forEach(
             ([key, value]) => {
                 if (!value) return;
-                outputArr.push(`${key}=${value}`);
+                outputArr.push(`${key}=${encodeURIComponent(value)}`);
             }
         );
 
@@ -1480,7 +1480,7 @@ function saveInputs()
         arr.forEach(
             ([key, value]) => {
                 if (!value) return;
-                outputArr.push(`${key}=${value}`);
+                outputArr.push(`${key}=${encodeURIComponent(value)}`);
             }
         );
 
@@ -1494,7 +1494,7 @@ function saveInputs()
         arr.forEach(
             ([key, value]) => {
                 if (!value) return;
-                outputArr.push(`${key}=${value}`);
+                outputArr.push(`${key}=${encodeURIComponent(value)}`);
             }
         );
 
@@ -1511,7 +1511,7 @@ function loadInputs()
     {
         s('quizTitle').value = getParams2('title') || '';
         s('focusArea').value = getParams2('focus') || '';
-        s('questionCount').value = (getParams2('count') || '5';
+        s('questionCount').value = getParams2('count') || '5';
         s('questionFormatSelect').value = getParams2('format') || 'mixed';
     } else if (appState.activeTab === 'play') {
         appState.session.setId = getParams2('setId') || '';
