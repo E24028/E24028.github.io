@@ -1122,7 +1122,7 @@ textarea.long-answer
 {
     .tabs
     {
-        grid-template-columns: repeat(2, 1fr);
+        /* grid-template-columns: repeat(2, 1fr); */
     }
 
     header
@@ -1211,7 +1211,7 @@ textarea.long-answer
                     <p class="form-help">特に深く出題してほしい論点、難易度、ひっかけ要素、参考ノートなどを自由に記述できます。</p>
                     <textarea
                         id="focusArea"
-                        placeholder="例：大正デモクラシーと政党政治の変遷を中心に問う。年号の暗記だけでなく因果関係を重視した問題を含める。"
+                        placeholder="例：大正デモクラシーと政党政治の変遷。年号の暗記だけでなく因果関係を重視した問題を含める。"
                     ></textarea>
                 </div>
 
@@ -1233,9 +1233,9 @@ textarea.long-answer
                     <div>
                         <label for="questionFormatSelect" class="form-label">カスタム出題形式</label>
                         <select id="questionFormatSelect" class="form-select" aria-label="カスタム出題形式">
-                            <option value="mixed" selected>混合（四択・単一行記述・長文記述）</option>
+                            <option value="mixed" selected>混合</option>
                             <option value="choice">四択のみ</option>
-                            <option value="written_mixed">記述のみ（単一行記述＋長文記述）</option>
+                            <option value="written_mixed">記述のみ</option>
                         </select>
                         <!--<p class="form-help">デフォルトは「混合」に設定されています。</p>-->
                     </div>
@@ -1918,14 +1918,14 @@ async function generateQuestionsWithAI({ title, focusArea, count, format, existi
         ].join('\n');
     } else if (format === 'written_mixed') {
         formatInstruction = [
-            '記述問題のみを出題し、"type" に "short_text"（単一行記述：用語・数値・短い語句で答える問題）と',
+            '記述問題のみを出題し、"type" に "short_text"（短文記述：用語・数値・短い語句で答える問題）と',
             '"long_text"（長文記述：理由・仕組み・比較などを100〜250字程度で説明する問題）を混合してください。',
             '記述問題では "options": [] とし、"answer" に模範解答（長文の場合は重要ポイントを含む模範解答文）を入れてください。'
         ].join('\n');
     } else {
         // mixed
         formatInstruction = [
-            '"type" に "choice"（四択：4つの "options" 配列必須）、"short_text"（単一行記述）、"long_text"（長文記述：100〜250字程度の説明）を',
+            '"type" に "choice"（四択：4つの "options" 配列必須）、"short_text"（短文記述）、"long_text"（長文記述：100〜250字程度の説明）を',
             'バランスよく混合して出題してください。',
             '四択以外は "options": [] としてください。'
         ].join('\n');
@@ -2087,7 +2087,7 @@ async function extendQuizSetById(setId, addCount = 5)
         renderQuizSession();
         renderExportOutput();
 
-        showNotice(`「${targetSet.title}」に${addedQuestions.length}問を追加しました（合計${targetSet.questions.length}問）！`, 'success');
+        showNotice(`「${targetSet.title}」に${addedQuestions.length}問を追加しました！（合計${targetSet.questions.length}問）`, 'success');
         await sendGenerationNotification(`${targetSet.title}（延長+${addedQuestions.length}問）`, targetSet.questions.length);
     } catch (err) {
         console.error('クイズ延長生成エラー：', err);
@@ -2130,7 +2130,7 @@ function getQuestionTypeLabel(qType)
         case 'choice':
             return '四択問題';
         case 'short_text':
-            return '単一行記述';
+            return '短文記述';
         case 'long_text':
             return '長文記述';
         default:
@@ -2198,14 +2198,14 @@ async function generateQuestionsWithAI({ title, focusArea, count, format }) {
         ].join('\n');
     } else if (format === 'written_mixed') {
         formatInstruction = [
-            '記述問題のみを出題し、"type" に "short_text"（単一行記述：用語・数値・短い語句で答える問題）と',
+            '記述問題のみを出題し、"type" に "short_text"（短文記述：用語・数値・短い語句で答える問題）と',
             '"long_text"（長文記述：理由・仕組み・比較などを100〜250字程度で説明する問題）を混合してください。',
             '記述問題では "options": [] とし、"answer" に模範解答（長文の場合は重要ポイントを含む模範解答文）を入れてください。'
         ].join('\n');
     } else {
         // mixed
         formatInstruction = [
-            '"type" に "choice"（四択：4つの "options" 配列必須）、"short_text"（単一行記述）、"long_text"（長文記述：100〜250字程度の説明）を',
+            '"type" に "choice"（四択：4つの "options" 配列必須）、"short_text"（短文記述）、"long_text"（長文記述：100〜250字程度の説明）を',
             'バランスよく混合して出題してください。',
             '四択以外は "options": [] としてください。'
         ].join('\n');
@@ -2477,13 +2477,13 @@ function syncPlaySidebarControls()
     if (selectEl)
     {
         const currentTargetId = appState.session?.setId || selectEl.value;
-        selectEl.innerHTML = `<option value="">-- セットを選択 (${matched.length}件) --</option>`;
+        selectEl.innerHTML = `<option value="">-- セットを選択（${matched.length}件）--</option>`;
 
         matched.forEach(
             (setItem) => {
                 const opt = document.createElement('option');
                 opt.value = setItem.id;
-                opt.textContent = `${setItem.title} [${setItem.questions.length}問]`;
+                opt.textContent = `${setItem.title}（${setItem.questions.length}問）`;
                 selectEl.appendChild(opt);
             }
         );
@@ -2529,15 +2529,15 @@ function syncPlaySidebarControls()
                     <div class="sidebar-set-meta">
                         ${setItem.questions.length}問 ／ ${escapeHTML(getFormatLabel(setItem.format))}
                         ${latestHist ? ` ／ 直近 ${latestHist.percentage}%` : ''}
-                        ${draft ? ` ／ 途中保存(${draftAnsweredCount}問済)` : ''}
+                        ${draft ? ` ／ 途中保存（${draftAnsweredCount}問済）` : ''}
                     </div>
-                    ${setItem.focusArea ? `<div class="sidebar-set-meta" style="margin-top: 2px;">重点: ${escapeHTML(setItem.focusArea.slice(0, 36))}${setItem.focusArea.length > 36 ? '…' : ''}</div>` : ''}
+                    ${setItem.focusArea ? `<div class="sidebar-set-meta" style="margin-top: 2px;">重点：${escapeHTML(setItem.focusArea.trimCenter(18))}</div>` : ''}
                     <div class="button-row" style="margin-top: 8px;">
                         <button type="button" class="btn btn-primary btn-sm sidebar-start-btn" data-id="${escapeHTML(setItem.id)}" ${appState.isExtendingBusy ? 'disabled' : ''}>
                             ${draft ? '続きから実施' : '実施'}
                         </button>
                         <button type="button" class="btn btn-secondary btn-sm sidebar-extend-toggle-btn" data-id="${escapeHTML(setItem.id)}" ${appState.isExtendingBusy ? 'disabled' : ''}>
-                            ${isExtendOpen ? '閉じる' : '+ 延長'}
+                            ${isExtendOpen ? '閉じる' : '延長'}
                         </button>
                         <button type="button" class="btn btn-danger btn-sm sidebar-delete-set-btn" data-id="${escapeHTML(setItem.id)}" ${appState.isExtendingBusy ? 'disabled' : ''}>
                             削除
@@ -2655,7 +2655,7 @@ function syncHistorySidebarControls()
 
     if (selectEl)
     {
-        selectEl.innerHTML = `<option value="">すべてのクイズセット (${appState.sets.length}件)</option>`;
+        selectEl.innerHTML = `<option value="">すべてのクイズセット（${appState.sets.length}件）</option>`;
         matched.forEach(
             (setItem) => {
                 const opt = document.createElement('option');
@@ -2695,16 +2695,10 @@ function syncHistorySidebarControls()
             return `
                 <div class="sidebar-set-card ${isSelected ? 'active' : ''}" data-set-id="${escapeHTML(setItem.id)}">
                     <div class="sidebar-set-title">${escapeHTML(setItem.title)}</div>
-                    <div class="sidebar-set-meta">
-                        ${setItem.questions.length}問 ／ 履歴 ${histCount}件
-                    </div>
+                    <div class="sidebar-set-meta">${setItem.questions.length}問 ／ 履歴 ${histCount}件</div>
                     <div class="button-row" style="margin-top: 8px;">
-                        <button type="button" class="btn btn-secondary btn-sm hist-sidebar-filter-btn" data-id="${escapeHTML(setItem.id)}">
-                            ${isSelected ? '絞り込み解除' : '履歴を表示'}
-                        </button>
-                        <button type="button" class="btn btn-primary btn-sm hist-sidebar-play-btn" data-id="${escapeHTML(setItem.id)}">
-                            実施へ
-                        </button>
+                        <button type="button" class="btn btn-secondary btn-sm hist-sidebar-filter-btn" data-id="${escapeHTML(setItem.id)}">${isSelected ? '絞り込み解除' : '履歴を表示'}</button>
+                        <button type="button" class="btn btn-primary btn-sm hist-sidebar-play-btn" data-id="${escapeHTML(setItem.id)}">実施へ</button>
                     </div>
                 </div>
             `;
@@ -2941,6 +2935,8 @@ function renderQuizSession()
                     id="writtenAnswerInput"
                     class="long-answer"
                     placeholder="ポイントを押さえて詳しく記述してください..."
+                    spellcheck="false"
+                    autocomplete="off"
                 >${escapeHTML(currentAnswer)}</textarea>
             </div>
         `;
@@ -2948,12 +2944,14 @@ function renderQuizSession()
         // short_text
         inputHTML = `
             <div class="form-group">
-                <label for="writtenAnswerInput" class="form-label">単一行記述解答</label>
+                <label for="writtenAnswerInput" class="form-label">短文記述解答</label>
                 <input
                     type="text"
                     id="writtenAnswerInput"
                     value="${escapeHTML(currentAnswer)}"
                     placeholder="解答を入力してください"
+                    spellcheck="false"
+                    autocomplete="off"
                 >
             </div>
         `;
@@ -2987,12 +2985,10 @@ function renderQuizSession()
                 id="prevQuestionBtn"
                 class="btn btn-secondary"
                 ${idx === 0 ? 'disabled' : ''}
-            >
-                ← 前の問題
-            </button>
+            >← 前の問題</button>
 
             <div style="display: flex; gap: 10px; flex-wrap: wrap;">
-                <button type="button" id="resetDraftBtn" class="btn btn-secondary btn-sm">途中回答をクリア</button>
+                <!--<button type="button" id="resetDraftBtn" class="btn btn-secondary btn-sm">途中回答をクリア</button>-->
                 ${!isLastQuestion
                     ? `<button type="button" id="nextQuestionBtn" class="btn btn-primary">次の問題 →</button>`
                     : `<button type="button" id="submitAnswersBtn" class="btn btn-primary">✅ AI採点</button>`}
@@ -3111,7 +3107,7 @@ async function gradeSessionWithAI(session)
         'あなたは公平かつ丁寧な採点官AIです。',
         '各問題の出題形式・模範解答・解説・ユーザーの解答を比較し、100点満点換算ではなく「1問あたり10点満点」で採点してください。',
         '四択問題は完全一致なら10点、不一致なら0点としてください。',
-        '単一行記述・長文記述は意味の正確さや重要ポイントの網羅度に応じて0〜10点で採点し、建設的なフィードバックと解説を返してください。',
+        '短文記述・長文記述は意味の正確さや重要ポイントの網羅度に応じて0〜10点で採点し、建設的なフィードバックと解説を返してください。',
         '必ず有効なJSONのみを出力し、前後に余計な文章をつけないでください。',
         '出力JSONスキーマ：',
         '{',
@@ -3129,9 +3125,9 @@ async function gradeSessionWithAI(session)
     ].join('\n');
 
     const userPrompt = [
-        `クイズ題名: ${session.title}`,
-        `重点分野: ${session.focusArea || '指定なし'}`,
-        `採点対象データ:\n${JSON.stringify(itemsPayload, null, 2)}`
+        `クイズ題名：${session.title}`,
+        `重点分野：${session.focusArea || '指定なし'}`,
+        `採点対象データ：\n${JSON.stringify(itemsPayload, null, 2)}`
     ].join('\n\n');
 
     const aiText = await askAI(systemPrompt, userPrompt);
@@ -3442,9 +3438,9 @@ function renderExportOutput()
     {
         const lines = [
             '# AIクイズスタジオ 学習レポート',
-            `- 連続学習日数: ${appState.streak.count || 0} 日（最終達成日：${appState.streak.lastCompletedDate || '未達成'}）`,
-            `- 保存クイズセット数: ${appState.sets.length} 件`,
-            `- 採点履歴件数: ${appState.history.length} 件`,
+            `- 連続学習日数＊${appState.streak.count || 0} 日（最終達成日：${appState.streak.lastCompletedDate || '未達成'}）`,
+            `- 保存クイズセット数：${appState.sets.length} 件`,
+            `- 採点履歴件数：${appState.history.length} 件`,
             '',
             '## 保存済みクイズセット',
             ...(appState.sets.length > 0
