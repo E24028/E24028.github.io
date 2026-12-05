@@ -1473,7 +1473,7 @@ function saveInputs()
         history.replaceState(null, '', `?${outputArr.join('&')}#${appState.activeTab}`);
     } else if (appState.activeTab === 'play') {
         let arr = [
-            ['setId', appState.session.setId]
+            ['setId', appState.session?.setId]
         ];
         let outputArr = [];
 
