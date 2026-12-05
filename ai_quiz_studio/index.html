@@ -120,7 +120,7 @@ html, body
     background-color: var(--bg-primary);
     color: var(--text-primary);
     line-height: 1.6;
-    transition: background-color 0.25s ease, color 0.25s ease;
+    /* transition: background-color 0.25s ease, color 0.25s ease; */
     /* min-height: 100vh; */
     height: 100%;
     overflow: auto;
@@ -131,7 +131,7 @@ html, body
     max-width: 960px;
     margin: 0 auto;
     padding: 24px 16px 0px 16px;
-    transition: max-width 0.25s ease;
+    /* transition: max-width 0.25s ease; */
 }
 
 .container.wide-layout
@@ -578,7 +578,7 @@ input[type="text"], input[type="number"], input[type="search"], textarea, select
     border-radius: var(--radius-md);
     font-size: 0.95rem;
     font-family: inherit;
-    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    /* transition: border-color 0.2s ease, box-shadow 0.2s ease; */
 }
 
 input[type="text"]:focus, input[type="number"]:focus, input[type="search"]:focus, textarea:focus, select.form-select:focus
@@ -703,7 +703,7 @@ textarea.long-answer
     background-color: var(--bg-input);
     border: 1px solid var(--border-color);
     border-radius: var(--radius-md);
-    transition: border-color 0.2s ease;
+    /* transition: border-color 0.2s ease; */
 }
 
 .quiz-set-item:hover
@@ -792,7 +792,7 @@ textarea.long-answer
 {
     height: 100%;
     background-color: var(--accent-primary);
-    transition: width 0.3s ease;
+    /* transition: width 0.3s ease; */
     width: 0%;
 }
 
@@ -2660,7 +2660,7 @@ function syncHistorySidebarControls()
             (setItem) => {
                 const opt = document.createElement('option');
                 opt.value = setItem.id;
-                opt.textContent = `${setItem.title} [${setItem.questions.length}問]`;
+                opt.textContent = `${setItem.title}（${setItem.questions.length}問）`;
                 selectEl.appendChild(opt);
             }
         );
