@@ -1227,7 +1227,8 @@ textarea.long-answer
 
                 <div class="form-group">
                     <label for="focusArea" class="form-label">カスタム重点分野</label>
-                    <p class="form-help">特に深く出題してほしい論点、難易度、ひっかけ要素、参考ノートなどを自由に記述できます。※SmartWorkspaceの未登録時は300文字までです。</p>
+                    <p class="form-help">特に深く出題してほしい論点、難易度、ひっかけ要素、参考ノートなどを自由に記述できます。</p>
+                    <p class="form-help" id="lengthCount">0 / 300文字</p>
                     <textarea
                         id="focusArea"
                         placeholder="例：大正デモクラシーと政党政治の変遷。年号の暗記だけでなく因果関係を重視した問題を含める。"
@@ -1455,9 +1456,18 @@ function saveInputs()
 {
     if (appState.activeTab === 'generate')
     {
-        s('focusArea').value = (
-            Array.from(s('focusArea').value).length < 300 || getSmartWorkspaceLogin()
-        ) ? s('focusArea').value : `${Array.from(s('focusArea').value).slice(0, 300).join('')}...`;
+        s('lengthCount').innerText = 'SmartWorkspaceにログイン中です。文字数制限はありません。';
+
+        // 未ログインの場合は300文字まで
+        if (!getSmartWorkspaceLogin())
+        {
+            let selections = s('focusArea').getSelection();
+            let length = Array.from(selections.join('')).length;
+            s('lengthCount').innerText = `${length < 300 ? length : 300} / 300・SmartWorkspaceにログインして文字数制限を解除`;
+            s('focusArea').value = (length < 301) ? s('focusArea').value : `${Array.from(selections.join('')).slice(0, 300).join('')}…`;
+            s('focusArea').selectionStart = selections[0].length;
+            s('focusArea').selectionEnd = selections[0].length;
+        }
 
         let arr = [
             ['title', s('quizTitle').value],
@@ -1522,6 +1532,7 @@ function loadInputs()
     } else if (appState.activeTab === 'history') {
         appState.historySelectedSetId = getParams2('setId') || '';
     }
+    switchTab(appState.activeTab);
 }
 
 function getSmartWorkspaceLogin()
@@ -2657,7 +2668,7 @@ function syncPlaySidebarControls()
                     ${setItem.focusArea ? `<div class="sidebar-set-meta" style="margin-top: 2px;">重点：${escapeHTML(setItem.focusArea.trimCenter(18))}</div>` : ''}
                     <div class="button-row" style="margin-top: 8px;">
                         <button type="button" class="btn btn-primary btn-sm sidebar-start-btn" data-id="${escapeHTML(setItem.id)}" ${appState.isExtendingBusy ? 'disabled' : ''}>
-                            ${draft ? '続きから実施' : '実施'}
+                            ${draft ? '開く' : '実施'}
                         </button>
                         <button type="button" class="btn btn-secondary btn-sm sidebar-extend-toggle-btn" data-id="${escapeHTML(setItem.id)}" ${appState.isExtendingBusy ? 'disabled' : ''}>
                             ${isExtendOpen ? '閉じる' : '延長'}
