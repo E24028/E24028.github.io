@@ -1237,7 +1237,7 @@ textarea.long-answer
 
                 <div class="form-row-3col form-group">
                     <div>
-                        <label for="questionCount" class="form-label">問題数（1〜20問）</label>
+                        <label for="questionCount" class="form-label">問題数（1〜20問・後から延長可能）</label>
                         <input
                             type="number"
                             id="questionCount"
@@ -1460,13 +1460,13 @@ function saveInputs()
         let selections = s('focusArea').getSelection();
         let length = Array.from(selections.join('')).length;
 
-        // 未ログインの場合は200文字まで
+        // 未ログインの場合は350文字まで
         if (login)
         {
             s('lengthCount').innerText = `${length} 文字・SmartWorkspaceにログイン中です。文字数制限はありません。`;
         } else {
-            s('lengthCount').innerText = `${length < 200 ? length : 200} / 200・SmartWorkspaceにログインして解除`;
-            s('focusArea').value = (length < 201) ? s('focusArea').value : `${Array.from(selections.join('')).slice(0, 200).join('')}…`;
+            s('lengthCount').innerText = `${length < 350 ? length : 350} / 350・SmartWorkspaceにログインして解除`;
+            s('focusArea').value = (length < 353) ? s('focusArea').value : `${Array.from(selections.join('')).slice(0, 350).join('')}...`;
             s('focusArea').selectionStart = selections[0].length;
             s('focusArea').selectionEnd = selections[0].length;
         }
@@ -1522,19 +1522,39 @@ function saveInputs()
 
 function loadInputs()
 {
-    appState.activeTab = getHash() || 'generate';
-    switchTab(appState.activeTab);
-    if (appState.activeTab === 'generate')
+    const targetTab = getHash() || 'generate';
+    appState.activeTab = targetTab;
+
+    // まずURLクエリやハッシュから各状態を復元し、その後にタブ表示とURL同期を行う
+    if (targetTab === 'generate')
     {
         s('quizTitle').value = getParams2('title') || '';
         s('focusArea').value = getParams2('focus') || '';
         s('questionCount').value = getParams2('count') || '5';
         s('questionFormatSelect').value = getParams2('format') || 'mixed';
-    } else if (appState.activeTab === 'play') {
-        appState.session.setId = getParams2('setId') || '';
-    } else if (appState.activeTab === 'history') {
+    } else if (targetTab === 'play') {
+        const setId = getParams2('setId') || '';
+        if (setId && appState.sets.some((item) => item.id === setId))
+        {
+            startQuizById(setId, false);
+        } else if (setId) {
+            appState.session = {
+                setId,
+                title: '',
+                focusArea: '',
+                format: 'mixed',
+                questions: [],
+                currentIndex: 0,
+                answers: {},
+                isGrading: false,
+                result: null
+            };
+        }
+    } else if (targetTab === 'history') {
         appState.historySelectedSetId = getParams2('setId') || '';
     }
+
+    switchTab(targetTab);
 }
 
 function getSmartWorkspaceLogin()
