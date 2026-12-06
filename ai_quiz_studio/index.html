@@ -1520,7 +1520,7 @@ function saveInputs()
 
 function loadInputs()
 {
-    appState.activeTab === getHash() || 'generate';
+    appState.activeTab = getHash() || 'generate';
     if (appState.activeTab === 'generate')
     {
         s('quizTitle').value = getParams2('title') || '';
@@ -2309,123 +2309,6 @@ function extractJSONFromAIResponse(rawText)
         }
         throw new Error('AI応答をJSON形式として解析できませんでした。', e);
     }
-}
-
-/**
- * javascript.js の askAI() を用いてクイズ問題を生成する
- * @param {Object} params
- * @returns {Promise<Array<Object>>}
- */
-async function generateQuestionsWithAI({ title, focusArea, count, format }) {
-    if (typeof askAI !== 'function')
-    {
-        throw new Error('askAI 関数が読み込まれていません。javascript.js の読み込みを確認してください。');
-    }
-
-    let formatInstruction = '';
-    if (format === 'choice')
-    {
-        formatInstruction = [
-            '全問題を四択問題（"type": "choice"）にしてください。',
-            '各問題に4つの選択肢（"options": ["選択肢1", "選択肢2", "選択肢3", "選択肢4"]）を用意し、',
-            '"answer" には正解の選択肢文字列を完全一致で入れてください。'
-        ].join('\n');
-    } else if (format === 'written_mixed') {
-        formatInstruction = [
-            '記述問題のみを出題し、"type" に "short_text"（短文記述：用語・数値・短い語句で答える問題）と',
-            '"long_text"（長文記述：理由・仕組み・比較などを100〜250字程度で説明する問題）を混合してください。',
-            '記述問題では "options": [] とし、"answer" に模範解答（長文の場合は重要ポイントを含む模範解答文）を入れてください。'
-        ].join('\n');
-    } else {
-        // mixed
-        formatInstruction = [
-            '"type" に "choice"（四択：4つの "options" 配列必須）、"short_text"（短文記述）、"long_text"（長文記述：100〜250字程度の説明）を',
-            'バランスよく混合して出題してください。',
-            '四択以外は "options": [] としてください。'
-        ].join('\n');
-    }
-
-    const systemPrompt = [
-        'あなたは優秀な教育コンテンツ作成者・試験問題出題AIです。',
-        'ユーザーの指示に従って高品質なクイズセットを作成し、必ず有効なJSONのみを出力してください。',
-        'マークダウンの装飾や前置き・後書きは一切含めないでください。',
-        '出力JSONスキーマ：',
-        '{',
-        '  "questions": [',
-        '    {',
-        '      "type": "choice" | "short_text" | "long_text",',
-        '      "question": "問題文",',
-        '      "options": ["...", "...", "...", "..."],',
-        '      "answer": "正解または模範解答",',
-        '      "explanation": "解説"',
-        '    }',
-        '  ]',
-        '}'
-    ].join('\n');
-
-    const userPrompt = [
-        `題名：${title}`,
-        `カスタム重点分野：${focusArea || '指定なし（題名の主要テーマから幅広く出題）'}`,
-        `問題数：${count}問`,
-        `出題形式の指定：\n${formatInstruction}`,
-        '注意点：',
-        '・問題数は必ず指定された数と一致させてください。',
-        '・解説（explanation）は学習者が理解しやすいように丁寧に記載してください。'
-    ].join('\n\n');
-
-    const aiResponse = await askAI(systemPrompt, userPrompt);
-    const parsed = extractJSONFromAIResponse(aiResponse);
-
-    if (!parsed || !Array.isArray(parsed.questions) || parsed.questions.length === 0)
-    {
-        throw new Error('生成された問題データが空または不正な形式です。');
-    }
-
-    // 正規化して指定問題数に整形
-    const normalized = parsed.questions.slice(0, count).map(
-        (q, idx) => {
-            let qType = q.type;
-
-            if (!['choice', 'short_text', 'long_text'].includes(qType))
-            {
-                if (format === 'choice')
-                {
-                    qType = 'choice';
-                } else if (format === 'written_mixed') {
-                    qType = (idx % 2 === 0) ? 'short_text' : 'long_text';
-                } else {
-                    const cycle = ['choice', 'short_text', 'long_text'];
-                    qType = cycle[idx % cycle.length];
-                }
-            }
-
-            let options = Array.isArray(q.options) ? q.options.map(String).filter(Boolean) : [];
-
-            if (qType === 'choice')
-            {
-                if (options.length < 2) {
-                    options = ['選択肢A', '選択肢B', '選択肢C', '選択肢D'];
-                }
-                const ansStr = String(q.answer ?? options[0]);
-                if (!options.includes(ansStr)) {
-                    options[0] = ansStr;
-                }
-            } else {
-                options = [];
-            }
-
-            return {
-                id: `q_${Date.now()}_${idx}`,
-                type: qType,
-                question: String(q.question || `第${idx + 1}問`).trim(),
-                options,
-                answer: String(q.answer || '').trim(),
-                explanation: String(q.explanation || '解説は省略されました。').trim()
-            };
-        }
-    );
-
-    return normalized;
 }
 
 /**
