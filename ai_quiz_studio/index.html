@@ -1465,8 +1465,8 @@ function saveInputs()
         {
             s('lengthCount').innerText = `${length} 文字・SmartWorkspaceにログイン中です。文字数制限はありません。`;
         } else {
-            s('lengthCount').innerText = `${length < 350 ? length : 350} / 350・SmartWorkspaceにログインして解除`;
-            s('focusArea').value = (length < 353) ? s('focusArea').value : `${Array.from(selections.join('')).slice(0, 350).join('')}...`;
+            s('lengthCount').innerText = (length < 350) ? `${length} / 350` : '350 / 350・SmartWorkspaceにログインして解除';
+            s('focusArea').value = (length < 350) ? s('focusArea').value : `${Array.from(selections.join('')).slice(0, 347).join('')}...`;
             s('focusArea').selectionStart = selections[0].length;
             s('focusArea').selectionEnd = selections[0].length;
         }
