@@ -3303,15 +3303,18 @@ function startQuizById(setId, shouldSwitchTab = false)
 function applyLength(boolean = true)
 {
     let input = s('writtenAnswerInput');
+    let lengthDisplay = s('lengthDisplay');
+
+    if (!lengthDisplay) return;
 
     if (input)
     {
-        s('lengthDisplay').innerText = `${Array.from(input.value).length} 文字`;
+        lengthDisplay.innerText = `${Array.from(input.value).length} 文字`;
     } else {
-        s('lengthDisplay').innerText = '0 文字';
+        lengthDisplay.innerText = '0 文字';
     }
 
-    s('lengthDisplay').style.display = boolean ? '' : 'none';
+    lengthDisplay.style.display = boolean ? '' : 'none';
 }
 
 /**
