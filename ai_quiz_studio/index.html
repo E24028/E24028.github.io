@@ -2646,7 +2646,7 @@ async function extendQuizSetById(setId, addCount = 5)
     syncPlaySidebarControls();
     showNotice(`「${targetSet.title}」に${clampedAdd}問を追加生成中...`, 'info', 8000);
 
-    let addedQuestions = {};
+    let addedQuestions = [];
 
     try
     {
@@ -2661,7 +2661,7 @@ async function extendQuizSetById(setId, addCount = 5)
             }
         );
     } catch (err) {
-        console.error('クイズ延長生成エラー：', err);
+        console.error('クイズ延長生成エラー：', err, addedQuestions);
         showNotice(`延長生成に失敗しました：${err.message || err}`, 'error');
     }
 
@@ -2812,7 +2812,7 @@ async function handleGenerateSubmit(event)
         </div>
     `;
 
-    let questions = {};
+    let questions = [];
 
     try
     {
@@ -2825,7 +2825,7 @@ async function handleGenerateSubmit(event)
             }
         );
     } catch (err) {
-        console.error('クイズ生成エラー：', err);
+        console.error('クイズ生成エラー：', err, questions);
     }
 
     try
