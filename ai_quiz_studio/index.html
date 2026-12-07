@@ -1955,15 +1955,15 @@ async function createAndOpenAnkiSheetFromHistory(historyEntry, triggerBtn = null
     ).join('\n\n');
 
     const systemPrompt = [
-        'あなたは学習用の暗記シート作成AIです。',
+        'あなたはプロの暗記シート作成AIです。',
         '与えられたクイズ履歴（特に間違えた部分・部分点・重要な重要語句や解説）をもとに、暗記シート用のタイトルと本文を作成してください。',
-        '本文（text）では、一文あたり2個くらいの頻度で、暗記すべき重要語句やキーワードを【語句】のように囲んでください（例：【明治憲法】、【非同期処理】）。',
+        '本文（text）では、可読性を高めるために一文あたり2個くらいの頻度で、重要な語句を【語句】のように囲んでください。途中でところどころに改行を含めてください。',
         'なお、フォーマットなどのUIは自動で調整されるので、重要語句を囲んだ本文のみを出力してください。',
         '※必ず有効なJSONのみを出力し、マークダウンのコードブロックや前置き・後書きは含めないでください。',
         '出力JSONスキーマ：',
         '{',
         '  "title": "暗記シートのタイトル",',
-        '  "text": "【語句】の形式で重要語句を囲った暗記用テキスト"',
+        '  "text": "重要語句を囲った暗記用テキスト"',
         '}'
     ].join('\n');
 
@@ -2019,7 +2019,7 @@ async function createAndOpenAnkiSheetFromHistory(historyEntry, triggerBtn = null
         localStorage.setItem(storageKey, JSON.stringify(payload));
         showNotice(`暗記シート「${sheetTitle}」を作成しました。`, 'success');
 
-        if (!confirm('暗記シートを新しいタブで開きますか？')) return;
+        if (!confirm('生成が完了しました。暗記シートを新しいタブで開きますか？')) return;
 
         const targetUrl = `https://e24028.github.io/anki_sheet_editor/#${safeKey}`;
         window.open(targetUrl, '_blank', 'noopener,noreferrer');
