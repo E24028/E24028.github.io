@@ -1981,11 +1981,19 @@ async function createAndOpenAnkiSheetFromHistory(historyEntry, triggerBtn = null
 
     showNotice(`「${historyEntry.title}」の重要・誤答ポイントから暗記シートを生成中...`, 'info', 8000);
 
+    let aiReply = '{}';
+    let parsed = {};
+
     try
     {
-        const aiReply = await askAI(systemPrompt, userPrompt);
-        const parsed = extractJSONFromAIResponse(aiReply);
+        aiReply = await askAI(systemPrompt, userPrompt);
+        parsed = extractJSONFromAIResponse(aiReply);
+    } catch (err) {
+        console.error('暗記シート生成エラー：', err, aiReply);
+    }
 
+    try
+    {
         const fallbackTitle = `${historyEntry.title || 'クイズ'}（重要・復習暗記シート）`;
         const sheetTitle = String(parsed?.title || '').trim() || fallbackTitle;
 
@@ -2024,7 +2032,7 @@ async function createAndOpenAnkiSheetFromHistory(historyEntry, triggerBtn = null
         const targetUrl = `https://e24028.github.io/anki_sheet_editor/#${safeKey}`;
         window.open(targetUrl, '_blank', 'noopener,noreferrer');
     } catch (err) {
-        console.error('暗記シート生成エラー：', err, parsed);
+        console.error('暗記シート生成エラー：', err, aiReply);
         showNotice(`暗記シートの生成に失敗しました：${err.message || err}`, 'error');
     } finally {
         if (triggerBtn)
@@ -2638,9 +2646,11 @@ async function extendQuizSetById(setId, addCount = 5)
     syncPlaySidebarControls();
     showNotice(`「${targetSet.title}」に${clampedAdd}問を追加生成中...`, 'info', 8000);
 
+    let addedQuestions = {};
+
     try
     {
-        const addedQuestions = await generateQuestionsWithAI(
+        addedQuestions = await generateQuestionsWithAI(
             {
                 title: targetSet.title,
                 focusArea: targetSet.focusArea,
@@ -2802,9 +2812,11 @@ async function handleGenerateSubmit(event)
         </div>
     `;
 
+    let questions = {};
+
     try
     {
-        const questions = await generateQuestionsWithAI(
+        questions = await generateQuestionsWithAI(
             {
                 title,
                 focusArea,
@@ -3636,9 +3648,11 @@ async function submitSessionForGrading()
     session.isGrading = true;
     renderQuizSession();
 
+    let gradingResult = {};
+
     try
     {
-        const gradingResult = await gradeSessionWithAI(session);
+        gradingResult = await gradeSessionWithAI(session);
     } catch (err) {
         console.error('採点エラー：', err, gradingResult);
     }
