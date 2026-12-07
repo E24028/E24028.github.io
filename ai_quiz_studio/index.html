@@ -1812,16 +1812,16 @@ function renderAnkiSheetPickerList()
                 <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; flex-wrap: wrap;">
                     <div>
                         <div class="anki-sheet-title">${escapeHTML(item.title)}</div>
-                        <div class="anki-sheet-key">${escapeHTML(item.key)}・${length}文字</div>
+                        <div class="anki-sheet-key">
+                            <span>${escapeHTML(item.key)}・${length}文字</span>
+                            ${(getSmartWorkspaceLogin() || length < 350) ? '<span style="color: #ff8800; background-color: #ff880044; border-radius: 50px; padding: 2px 5px; font-size: 0.7rem;">！制限超過</span>' : ''}
+                        </div>
                     </div>
-                    ${(getSmartWorkspaceLogin() || length < 350) ? '' : '<span style="color: #ff8800; background-color: #ff880044; border-radius: 50px; padding: 0px 5px;">！制限超過</span>'}
                     <button
                         type="button"
                         class="btn btn-primary btn-sm anki-apply-btn"
                         data-storage-key="${escapeHTML(item.key)}"
-                    >
-                        このシートを読み込む
-                    </button>
+                    >このシートを読み込む</button>
                 </div>
                 <div class="anki-sheet-preview">${escapeHTML(item.text.trimCenter(40) || '（本文なし）')}</div>
             </div>`;
@@ -3024,9 +3024,7 @@ function syncPlaySidebarControls()
                                     class="btn btn-primary btn-sm sidebar-extend-exec-btn"
                                     data-id="${escapeHTML(setItem.id)}"
                                     ${appState.isExtendingBusy ? 'disabled' : ''}
-                                >
-                                    ${appState.isExtendingBusy ? '生成中...' : '追加生成'}
-                                </button>
+                                >${appState.isExtendingBusy ? '生成中...' : '追加生成'}</button>
                             </div>
                         </div>
                     ` : ''}
