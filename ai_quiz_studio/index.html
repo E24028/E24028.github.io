@@ -2019,7 +2019,7 @@ async function createAndOpenAnkiSheetFromHistory(historyEntry, triggerBtn = null
         const safeKey = generateSafeKey();
         const storageKey = `anki_sheet_data_${safeKey}`;
         const payload = {
-            title: sheetTitle,
+            title: `AIクイズスタジオから生成：${sheetTitle}`,
             text: sheetText,
             count: 1,
             answer: ''
