@@ -3388,7 +3388,6 @@ function renderQuizSession()
     if (q.type === 'choice')
     {
         const keys = ['A', 'B', 'C', 'D', 'E', 'F'];
-        applyLength(false);
         inputHTML = `
             <div class="choices-list" id="choicesContainer">
                 ${q.options.map(
@@ -3411,7 +3410,6 @@ function renderQuizSession()
             </div>
         `;
     } else if (q.type === 'long_text') {
-        applyLength(true);
         inputHTML = `
             <div class="form-group">
                 <label for="writtenAnswerInput" class="form-label">長文記述（説明・理由・要点を記述）：</label>
@@ -3426,7 +3424,6 @@ function renderQuizSession()
             </div>
         `;
     } else {
-        applyLength(true);
         inputHTML = `
             <div class="form-group">
                 <label for="writtenAnswerInput" class="form-label">短文記述：</label>
@@ -3481,6 +3478,8 @@ function renderQuizSession()
             </div>
         </div>
     `;
+
+    applyLength(q.type !== 'choice');
 
     s('toggleExpandBtn')?.addEventListener('click', toggleExpandedQuizView);
 
