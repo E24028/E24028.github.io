@@ -1467,6 +1467,12 @@ let noticeHideTimerId = null;
 
 function saveInputs()
 {
+    // パラメーターをリセット
+    let searchParams = new URLSearchParams('?');
+    let arr = [
+        ['tab', appState.activeTab]
+    ];
+
     if (appState.activeTab === 'generate')
     {
         let login = getSmartWorkspaceLogin();
@@ -1476,66 +1482,54 @@ function saveInputs()
         // 未ログインの場合は350文字まで
         if (login)
         {
-            s('lengthCount').innerText = `${length} 文字・SmartWorkspaceにログイン中です。文字数制限はありません。`;
+            s('lengthCount').innerHTML = `${length}文字・SmartWorkspaceにログイン中です。文字数制限はありません。`.replace(/SmartWorkspace/g, '<a href="https://e24028.github.io/SmartWorkspace/">SmartWorkspace</a>');
+            s('focusArea').removeAttribute('maxlength');
         } else {
-            s('lengthCount').innerText = (length < 350) ? `${length} / 350` : '350 / 350・SmartWorkspaceにログインして解除';
-            s('focusArea').value = (length < 350) ? s('focusArea').value : Array.from(selections.join('')).slice(0, 350).join('');
-            s('focusArea').selectionStart = selections[0].length;
-            s('focusArea').selectionEnd = Math.min((selections[0].length + selections[1].length), 350);
+            s('lengthCount').innerHTML = ((length < 350) ? `${length} / 350文字` : '350 / 350文字・SmartWorkspaceにログインして文字数制限を解除').replace(/SmartWorkspace/g, '<a href="https://e24028.github.io/SmartWorkspace/">SmartWorkspace</a>');
+            // s('focusArea').value = (length < 350) ? s('focusArea').value : Array.from(selections.join('')).slice(0, 350).join('');
+            // s('focusArea').selectionStart = selections[0].length;
+            // s('focusArea').selectionEnd = Math.min((selections[0].length + selections[1].length), 350);
+            s('focusArea').setAttribute('maxlength', '350');
         }
 
         let arr = [
+            ['tab', appState.activeTab],
             ['title', s('quizTitle').value],
             ['focus', s('focusArea').value],
             ['count', (s('questionCount').value === '5') ? '' : s('questionCount').value],
             ['format', (s('questionFormatSelect').value === 'mixed') ? '' : s('questionFormatSelect').value]
         ];
-        let outputArr = [];
-
-        arr.forEach(
-            ([key, value]) => {
-                if (!value) return;
-                outputArr.push(`${key}=${encodeURIComponent(value)}`);
-            }
-        );
-
-        history.replaceState(null, '', `?${outputArr.join('&')}#${appState.activeTab}`);
     } else if (appState.activeTab === 'play') {
         let arr = [
+            ['tab', appState.activeTab],
             ['setId', appState.session?.setId]
         ];
-        let outputArr = [];
-
-        arr.forEach(
-            ([key, value]) => {
-                if (!value) return;
-                outputArr.push(`${key}=${encodeURIComponent(value)}`);
-            }
-        );
-
-        history.replaceState(null, '', `?${outputArr.join('&')}#${appState.activeTab}`);
     } else if (appState.activeTab === 'history') {
         let arr = [
+            ['tab', appState.activeTab],
             ['setId', appState.historySelectedSetId]
         ];
-        let outputArr = [];
-
-        arr.forEach(
-            ([key, value]) => {
-                if (!value) return;
-                outputArr.push(`${key}=${encodeURIComponent(value)}`);
-            }
-        );
-
-        history.replaceState(null, '', `?${outputArr.join('&')}#${appState.activeTab}`);
     } else if (appState.activeTab === 'export') {
-        history.replaceState(null, '', `?#${appState.activeTab}`);
+        let arr = [
+            ['tab', appState.activeTab]
+        ];
     }
+
+    arr.forEach(
+        ([key, value]) => {
+            if (!value) return;
+            searchParams.set(key, value);
+        }
+    );
+
+    // 新しいURLを作成し、履歴を更新
+    let newURL = location.pathname + '?' + searchParams.toString() + location.hash;
+    history.replaceState(null, '', newURL);
 }
 
 function loadInputs()
 {
-    const targetTab = getHash() || 'generate';
+    const targetTab = getParams2('tab') || 'generate';
     appState.activeTab = targetTab;
 
     // まずURLクエリやハッシュから各状態を復元し、その後にタブ表示とURL同期を行う
@@ -1695,7 +1689,8 @@ async function createAndOpenAnkiSheetFromHistory(historyEntry, triggerBtn = null
         'あなたは学習用の暗記シート作成AIです。',
         '与えられたクイズ履歴（特に間違えた部分・部分点・重要な重要語句や解説）をもとに、暗記シート用のタイトルと本文を作成してください。',
         '本文（text）では、暗記すべき重要語句やキーワードを必ず【語句】のように全角または半角の角括弧【】で囲んでください（例：【明治憲法】、【非同期処理】）。',
-        '必ず有効なJSONのみを出力し、マークダウンのコードブロックや前置き・後書きは含めないでください。',
+        '可読性を高めるために、一文あたり2個くらいで出力してください。なお、フォーマットなどのUIは自動で調整されるので、重要語句を囲んだ本文のみを出力してください。',
+        '※必ず有効なJSONのみを出力し、マークダウンのコードブロックや前置き・後書きは含めないでください。',
         '出力JSONスキーマ：',
         '{',
         '  "title": "暗記シートのタイトル",',
@@ -1753,7 +1748,9 @@ async function createAndOpenAnkiSheetFromHistory(historyEntry, triggerBtn = null
         };
 
         localStorage.setItem(storageKey, JSON.stringify(payload));
-        showNotice(`暗記シート「${sheetTitle}」を作成しました。エディタを開きます...`, 'success');
+        showNotice(`暗記シート「${sheetTitle}」を作成しました。`, 'success');
+
+        if (!confirm('暗記シートを新しいタブで開きますか？')) return;
 
         const targetUrl = `https://e24028.github.io/anki_sheet_editor/#${safeKey}`;
         window.open(targetUrl, '_blank', 'noopener,noreferrer');
@@ -2494,7 +2491,7 @@ function extractJSONFromAIResponse(rawText)
             const sliced = cleaned.slice(firstBrace, lastBrace + 1);
             return JSON.parse(sliced);
         }
-        throw new Error('AI応答をJSON形式として解析できませんでした。', e);
+        throw new Error('AI応答をJSON形式として解析できませんでした。', e, cleaned);
     }
 }
 
