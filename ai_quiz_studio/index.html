@@ -1018,6 +1018,19 @@ textarea.long-answer
     margin-top: 12px;
 }
 
+.btn-accent
+{
+    background-color: var(--warning-soft);
+    color: var(--warning);
+    border-color: rgba(245, 158, 11, 0.35);
+}
+
+.btn-accent:hover:not(:disabled)
+{
+    background-color: var(--warning);
+    color: #0f172a;
+}
+
 /* ステータス・トースト通知 */
 .notice
 {
@@ -1619,6 +1632,158 @@ function getNextDateString(dateStr)
 
     const nextDate = new Date(parts[0], parts[1] - 1, parts[2] + 1);
     return getLocalDateString(nextDate);
+}
+
+/**
+ * 安全な20文字のIDを生成する
+ * @returns {string}
+ */
+function generateSafeKey()
+{
+    let result = [];
+    let key = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-_';
+
+    for (let i = 0; i < 20; i++)
+    {
+        let index = getRandom2(0, key.length - 1);
+        result.push(key[index]);
+    }
+
+    return result.join('');
+}
+
+/**
+ * 採点履歴エントリから暗記シートを生成し、localStorage に保存してエディタを開く
+ * @param {Object} historyEntry
+ * @param {HTMLElement|null} triggerBtn
+ */
+async function createAndOpenAnkiSheetFromHistory(historyEntry, triggerBtn = null)
+{
+    if (!historyEntry)
+    {
+        showNotice('対象の履歴データが見つかりません。', 'error');
+        return;
+    }
+
+    if (typeof askAI !== 'function')
+    {
+        showNotice('askAI 関数が読み込まれていません。', 'error');
+        return;
+    }
+
+    const items = Array.isArray(historyEntry.items) ? historyEntry.items : [];
+    const weakOrImportantItems = items.filter((item) => item.verdict !== 'correct');
+    const sourceItems = weakOrImportantItems.length > 0 ? weakOrImportantItems : items;
+
+    const focusMaterial = sourceItems.map(
+        (item, idx) => {
+            const verdictLabel = item.verdict === 'correct'
+                ? '正解（重要ポイント）'
+                : (item.verdict === 'partial' ? '部分点（要確認）' : '要復習（誤答）');
+            return [
+                `[${idx + 1}] 判定：${verdictLabel}（${item.earnedPoints ?? 0}/${item.maxPoints ?? 10}点）`,
+                `問題：${item.question || ''}`,
+                `答案：${item.userAnswer || '（無回答）'}`,
+                `正解・模範解答：${item.expectedAnswer || ''}`,
+                item.feedback ? `AI採点コメント：${item.feedback}` : '',
+                item.explanation ? `解説：${item.explanation}` : ''
+            ].filter(Boolean).join('\n');
+        }
+    ).join('\n\n');
+
+    const systemPrompt = [
+        'あなたは学習用の暗記シート作成AIです。',
+        '与えられたクイズ履歴（特に間違えた部分・部分点・重要な重要語句や解説）をもとに、暗記シート用のタイトルと本文を作成してください。',
+        '本文（text）では、暗記すべき重要語句やキーワードを必ず【語句】のように全角または半角の角括弧【】で囲んでください（例：【明治憲法】、【非同期処理】）。',
+        '必ず有効なJSONのみを出力し、マークダウンのコードブロックや前置き・後書きは含めないでください。',
+        '出力JSONスキーマ：',
+        '{',
+        '  "title": "暗記シートのタイトル",',
+        '  "text": "【語句】の形式で重要語句を囲った暗記用テキスト"',
+        '}'
+    ].join('\n');
+
+    const userPrompt = [
+        `元のクイズ題名：${historyEntry.title || 'クイズ'}`,
+        `重点分野：${historyEntry.focusArea || '指定なし'}`,
+        `全体総評：${historyEntry.overallComment || ''}`,
+        `抽出対象（${weakOrImportantItems.length > 0 ? '間違えた部分・部分点中心' : '重要ポイント中心'}）：\n${focusMaterial || '情報なし'}`
+    ].join('\n\n');
+
+    if (triggerBtn)
+    {
+        triggerBtn.disabled = true;
+    }
+
+    showNotice(`「${historyEntry.title}」の重要・誤答ポイントから暗記シートを生成中...`, 'info', 8000);
+
+    try
+    {
+        const aiReply = await askAI(systemPrompt, userPrompt);
+        const parsed = extractJSONFromAIResponse(aiReply);
+
+        const fallbackTitle = `${historyEntry.title || 'クイズ'}（重要・復習暗記シート）`;
+        const sheetTitle = String(parsed?.title || '').trim() || fallbackTitle;
+
+        const fallbackText = sourceItems.map(
+            (item) => {
+                const ans = String(item.expectedAnswer || '').trim();
+                const exp = String(item.explanation || '').trim();
+                const markedAns = ans ? `【${ans}】` : '【重要語句】';
+                return `${item.question} → ${markedAns}${exp ? `（${exp}）` : ''}`;
+            }
+        ).join('\n');
+
+        let sheetText = String(parsed?.text || '').trim() || fallbackText;
+
+        // 【...】が含まれない場合のフォールバック
+        if (!/【[^】]+】/.test(sheetText) && sourceItems.length > 0)
+        {
+            const firstAns = String(sourceItems[0].expectedAnswer || '重要語句').trim();
+            sheetText = `${sheetText}\n重要ポイント：【${firstAns}】`;
+        }
+
+        const safeKey = generateSafeKey();
+        const storageKey = `anki_sheet_data_${safeKey}`;
+        const payload = {
+            title: sheetTitle,
+            text: sheetText,
+            count: 1,
+            answer: ''
+        };
+
+        localStorage.setItem(storageKey, JSON.stringify(payload));
+        showNotice(`暗記シート「${sheetTitle}」を作成しました。エディタを開きます...`, 'success');
+
+        const targetUrl = `https://e24028.github.io/anki_sheet_editor/#${safeKey}`;
+        window.open(targetUrl, '_blank', 'noopener,noreferrer');
+    } catch (err) {
+        console.error('暗記シート生成エラー：', err);
+        showNotice(`暗記シートの生成に失敗しました：${err.message || err}`, 'error');
+    } finally {
+        if (triggerBtn)
+        {
+            triggerBtn.disabled = false;
+        }
+    }
+}
+
+/**
+ * 履歴エントリIDを指定して暗記シートを生成・起動する
+ * @param {string} historyId
+ * @param {HTMLElement|null} triggerBtn
+ */
+async function openAnkiSheetByHistoryId(historyId, triggerBtn = null)
+{
+    const targetHistory = appState.history.find((h) => h.id === historyId);
+
+    if (!targetHistory)
+    {
+        showNotice('指定された採点履歴が見つかりません。', 'error');
+        return;
+    }
+
+    await createAndOpenAnkiSheetFromHistory(targetHistory, triggerBtn);
 }
 
 /**
@@ -3339,6 +3504,7 @@ function renderGradingResult(container, session)
 
         <div class="button-row" style="margin-top: 20px;">
             <button type="button" id="retrySameSetBtn" class="btn btn-primary">もう一度挑戦する</button>
+            <button type="button" id="resultAnkiSheetBtn" class="btn btn-accent">🧠 重要・誤答で暗記シート作成</button>
             <button type="button" id="goHistoryTabBtn" class="btn btn-secondary">履歴を確認する</button>
         </div>
     `;
@@ -3348,6 +3514,20 @@ function renderGradingResult(container, session)
     s('retrySameSetBtn')?.addEventListener('click',
         () => {
             startQuizById(session.setId, false);
+        }
+    );
+
+    s('resultAnkiSheetBtn')?.addEventListener('click',
+        async (ev) => {
+            const latestEntry = appState.history.find((h) => h.setId === session.setId) || {
+                setId: session.setId,
+                title: session.title,
+                focusArea: session.focusArea,
+                format: session.format,
+                overallComment: res.overallComment,
+                items: res.items
+            };
+            await createAndOpenAnkiSheetFromHistory(latestEntry, ev.currentTarget);
         }
     );
 
@@ -3425,6 +3605,7 @@ function renderHistoryList()
                         ${appState.sets.some((item) => item.id === h.setId)
                             ? `<button type="button" class="btn btn-secondary btn-sm history-replay-btn" data-set-id="${escapeHTML(h.setId)}">このセットを再実施</button>`
                             : ''}
+                        <button type="button" class="btn btn-accent btn-sm history-anki-btn" data-hist-id="${escapeHTML(h.id)}">🧠 暗記シート作成</button>
                         <button type="button" class="btn btn-danger btn-sm history-delete-btn" data-hist-id="${escapeHTML(h.id)}">削除</button>
                     </div>
                 </div>
@@ -3437,6 +3618,16 @@ function renderHistoryList()
             btn.addEventListener('click',
                 () => {
                     startQuizById(btn.dataset.setId, true);
+                }
+            );
+        }
+    );
+
+    container.querySelectorAll('.history-anki-btn').forEach(
+        (btn) => {
+            btn.addEventListener('click',
+                async (ev) => {
+                    await openAnkiSheetByHistoryId(btn.dataset.histId, ev.currentTarget);
                 }
             );
         }
