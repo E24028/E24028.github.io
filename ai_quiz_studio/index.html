@@ -2024,7 +2024,7 @@ async function createAndOpenAnkiSheetFromHistory(historyEntry, triggerBtn = null
         const targetUrl = `https://e24028.github.io/anki_sheet_editor/#${safeKey}`;
         window.open(targetUrl, '_blank', 'noopener,noreferrer');
     } catch (err) {
-        console.error('暗記シート生成エラー：', err);
+        console.error('暗記シート生成エラー：', err, parsed);
         showNotice(`暗記シートの生成に失敗しました：${err.message || err}`, 'error');
     } finally {
         if (triggerBtn)
@@ -2671,7 +2671,7 @@ async function extendQuizSetById(setId, addCount = 5)
         showNotice(`「${targetSet.title}」に${addedQuestions.length}問を追加しました！（合計${targetSet.questions.length}問）`, 'success');
         await sendGenerationNotification(`${targetSet.title}（延長+${addedQuestions.length}問）`, targetSet.questions.length);
     } catch (err) {
-        console.error('クイズ延長生成エラー：', err);
+        console.error('クイズ延長生成エラー：', err, addedQuestions);
         showNotice(`延長生成に失敗しました：${err.message || err}`, 'error');
     } finally {
         appState.isExtendingBusy = false;
@@ -2828,7 +2828,7 @@ async function handleGenerateSubmit(event)
 
         startQuizById(newSet.id, true);
     } catch (err) {
-        console.error('クイズ生成エラー：', err);
+        console.error('クイズ生成エラー：', err, questions);
         statusArea.innerHTML = `
             <div class="notice show error">
                 生成に失敗しました：${escapeHTML(err.message || err)}
@@ -3655,7 +3655,7 @@ async function submitSessionForGrading()
         renderHistoryList();
         showNotice(`採点が完了しました！スコア：${gradingResult.score} / ${gradingResult.maxScore}点 (${gradingResult.percentage}%)`, 'success');
     } catch (err) {
-        console.error('採点エラー：', err);
+        console.error('採点エラー：', err, gradingResult);
         session.isGrading = false;
         renderQuizSession();
         showNotice(`採点中にエラーが発生しました：${err.message || err}`, 'error');
