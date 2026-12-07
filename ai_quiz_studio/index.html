@@ -2650,7 +2650,13 @@ async function extendQuizSetById(setId, addCount = 5)
                 idOffset: targetSet.questions.length
             }
         );
+    } catch (err) {
+        console.error('クイズ延長生成エラー：', err);
+        showNotice(`延長生成に失敗しました：${err.message || err}`, 'error');
+    }
 
+    try
+    {
         targetSet.questions = [...targetSet.questions, ...addedQuestions];
         targetSet.questionCount = targetSet.questions.length;
         targetSet.updatedAt = new Date().toISOString();
@@ -2806,7 +2812,12 @@ async function handleGenerateSubmit(event)
                 format
             }
         );
+    } catch (err) {
+        console.error('クイズ生成エラー：', err);
+    }
 
+    try
+    {
         const newSet = {
             id: `set_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
             title,
@@ -3628,6 +3639,12 @@ async function submitSessionForGrading()
     try
     {
         const gradingResult = await gradeSessionWithAI(session);
+    } catch (err) {
+        console.error('採点エラー：', err, gradingResult);
+    }
+
+    try
+    {
         session.result = gradingResult;
         session.isGrading = false;
 
