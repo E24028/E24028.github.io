@@ -3030,7 +3030,7 @@ function syncPlaySidebarControls()
                     ${isExtendOpen ? `
                         <div class="extend-panel" data-extend-box="${escapeHTML(setItem.id)}">
                             <div class="sidebar-set-meta" style="margin-bottom: 6px;">
-                                重点分野「${escapeHTML(setItem.focusArea.trimCenter(18) || '指定なし')}」を引き継ぎ追加生成：
+                                クイズ「${escapeHTML(setItem.title || '指定なし')}」を引き継ぎ追加生成：
                             </div>
                             <div class="extend-panel-row">
                                 <input
@@ -3393,7 +3393,7 @@ function renderQuizSession()
     } else if (q.type === 'long_text') {
         inputHTML = `
             <div class="form-group">
-                <label for="writtenAnswerInput" class="form-label">長文記述解答（説明・理由・要点を記述）</label>
+                <label for="writtenAnswerInput" class="form-label">長文記述（説明・理由・要点を記述）：</label>
                 <textarea
                     id="writtenAnswerInput"
                     class="long-answer"
@@ -3406,7 +3406,7 @@ function renderQuizSession()
     } else {
         inputHTML = `
             <div class="form-group">
-                <label for="writtenAnswerInput" class="form-label">短文記述解答</label>
+                <label for="writtenAnswerInput" class="form-label">短文記述：</label>
                 <input
                     type="text"
                     id="writtenAnswerInput"
@@ -3850,7 +3850,7 @@ function renderHistoryList()
                         ${appState.sets.some((item) => item.id === h.setId)
                             ? `<button type="button" class="btn btn-secondary btn-sm history-replay-btn" data-set-id="${escapeHTML(h.setId)}">このセットを再実施</button>`
                             : ''}
-                        <button type="button" class="btn btn-accent btn-sm history-anki-btn" data-hist-id="${escapeHTML(h.id)}">🧠 暗記シート作成</button>
+                        <button type="button" class="btn btn-accent btn-sm history-anki-btn" data-hist-id="${escapeHTML(h.id)}">🧠 暗記シート生成</button>
                         <button type="button" class="btn btn-danger btn-sm history-delete-btn" data-hist-id="${escapeHTML(h.id)}">削除</button>
                     </div>
                 </div>
