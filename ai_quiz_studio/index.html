@@ -374,7 +374,7 @@ html, body
     border-radius: var(--radius-sm);
     padding: 8px 10px;
     white-space: pre-wrap;
-    max-height: 110px;
+    max-height: 170px;
     overflow-y: auto;
 }
 
@@ -1552,18 +1552,26 @@ function saveInputs()
 
     if (appState.activeTab === 'generate')
     {
-        let login = getSmartWorkspaceLogin();
         let selections = s('focusArea').getSelection();
-        let length = Array.from(selections.join('')).length;
+        let textArr = Array.from(selections.join(''));
 
         // 未ログインの場合は350文字まで
-        if (login)
+        if (getSmartWorkspaceLogin())
         {
-            s('lengthCount').innerHTML = `${length}文字・SmartWorkspaceにログイン中です。文字数制限はありません。`.replace(/SmartWorkspace/g, '<a href="https://e24028.github.io/SmartWorkspace/">SmartWorkspace</a>');
-            s('focusArea').removeAttribute('maxlength');
+            s('lengthCount').innerHTML = (
+                `${textArr.length}文字・SmartWorkspaceにログイン中です。文字数制限はありません。`
+            ).replace(/SmartWorkspace/g, '<a href="https://e24028.github.io/SmartWorkspace/" target="_blank" rel="noopener noreferrer">SmartWorkspace</a>');
         } else {
-            s('lengthCount').innerHTML = ((length < 350) ? `${length} / 350文字` : '350 / 350文字・SmartWorkspaceにログインして文字数制限を解除').replace(/SmartWorkspace/g, '<a href="https://e24028.github.io/SmartWorkspace/">SmartWorkspace</a>');
-            s('focusArea').setAttribute('maxlength', '350');
+            s('lengthCount').innerHTML = (
+                (textArr.length < 350) ? `${textArr.length} / 350文字` : '350 / 350文字・SmartWorkspaceにログインして文字数制限を解除'
+            ).replace(/SmartWorkspace/g, '<a href="https://e24028.github.io/SmartWorkspace/" target="_blank" rel="noopener noreferrer">SmartWorkspace</a>');
+
+            if (textArr.length > 349)
+            {
+                s('focusArea').value = textArr.slice(0, 347).join('') + '...';
+                s('focusArea').selectionStart = selections[0].length;
+                s('focusArea').selectionEnd = selections[0].length + selections[1].length;
+            }
         }
 
         arr = [
@@ -1798,13 +1806,15 @@ function renderAnkiSheetPickerList()
             return a.title.localeCompare(b.title, 'ja');
         }
     ).map(
-        (item) => `
-            <div class="anki-sheet-item">
+        (item) => {
+            let length = Array.from(item.text).length;
+            return `<div class="anki-sheet-item">
                 <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; flex-wrap: wrap;">
                     <div>
                         <div class="anki-sheet-title">${escapeHTML(item.title)}</div>
-                        <div class="anki-sheet-key">${escapeHTML(item.key)}</div>
+                        <div class="anki-sheet-key">${escapeHTML(item.key)}・${length}文字</div>
                     </div>
+                    ${(getSmartWorkspaceLogin() || length < 350) ? '' : '<span style="color: #ff8800; background-color: #ff880044; border-radius: 50px; padding: 0px 5px;">！制限超過</span>'}
                     <button
                         type="button"
                         class="btn btn-primary btn-sm anki-apply-btn"
@@ -1813,25 +1823,25 @@ function renderAnkiSheetPickerList()
                         このシートを読み込む
                     </button>
                 </div>
-                <div class="anki-sheet-preview">${escapeHTML(item.text.trimCenter(70) || '（本文なし）')}</div>
-            </div>
-        `
+                <div class="anki-sheet-preview">${escapeHTML(item.text.trimCenter(40) || '（本文なし）')}</div>
+            </div>`;
+        }
     ).join('');
 
     listContainer.querySelectorAll('.anki-apply-btn').forEach(
         (btn) => {
             btn.addEventListener('click',
                 () => {
-                    const key = btn.dataset.storageKey;
-                    const chosen = allSheets.find((sItem) => sItem.key === key);
+                    let key = btn.dataset.storageKey;
+                    let chosen = allSheets.find((sItem) => sItem.key === key);
                     if (!chosen)
                     {
                         showNotice('選択された暗記シートを読み込めませんでした。', 'error');
                         return;
                     }
 
-                    const titleEl = s('quizTitle');
-                    const focusEl = s('focusArea');
+                    let titleEl = s('quizTitle');
+                    let focusEl = s('focusArea');
 
                     if (titleEl)
                     {
