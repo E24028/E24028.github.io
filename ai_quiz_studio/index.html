@@ -1695,9 +1695,7 @@ function collectSavedAnkiSheets()
         {
             const parsed = JSON.parse(rawVal);
             if (
-                parsed &&
-                typeof parsed === 'object' &&
-                !Array.isArray(parsed) &&
+                parsed && typeof parsed === 'object' && !Array.isArray(parsed) &&
                 (typeof parsed.title === 'string' || typeof parsed.text === 'string') &&
                 (isAnkiKey || Object.prototype.hasOwnProperty.call(parsed, 'count'))
             ) {
@@ -1795,7 +1793,11 @@ function renderAnkiSheetPickerList()
         return;
     }
 
-    listContainer.innerHTML = filtered.map(
+    listContainer.innerHTML = filtered.sort(
+        (a, b) => {
+            return a.title.localeCompare(b.title, 'ja');
+        }
+    ).map(
         (item) => `
             <div class="anki-sheet-item">
                 <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; flex-wrap: wrap;">
@@ -1811,7 +1813,7 @@ function renderAnkiSheetPickerList()
                         このシートを読み込む
                     </button>
                 </div>
-                <div class="anki-sheet-preview">${escapeHTML(item.text || '（本文なし）')}</div>
+                <div class="anki-sheet-preview">${escapeHTML(item.text.trimCenter(70) || '（本文なし）')}</div>
             </div>
         `
     ).join('');
@@ -2961,7 +2963,11 @@ function syncPlaySidebarControls()
 
     const activeSetId = appState.session?.setId || '';
 
-    listEl.innerHTML = matched.map(
+    listEl.innerHTML = matched.sort(
+        (a, b) => {
+            return a.title.localeCompare(b.title, 'ja');
+        }
+    ).map(
         (setItem) => {
             const isSelected = setItem.id === activeSetId;
             const latestHist = getLatestHistoryForSet(setItem.id);
@@ -3782,7 +3788,11 @@ function renderHistoryList()
         return;
     }
 
-    container.innerHTML = displayHistory.map(
+    container.innerHTML = displayHistory.sort(
+        (a, b) => {
+            return a.title.localeCompare(b.title, 'ja');
+        }
+    ).map(
         (h) => {
             const dateStr = new Date(h.completedAt).toLocaleString('ja-JP');
             return `
