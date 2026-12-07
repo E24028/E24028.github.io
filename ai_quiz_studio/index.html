@@ -1688,8 +1688,8 @@ async function createAndOpenAnkiSheetFromHistory(historyEntry, triggerBtn = null
     const systemPrompt = [
         'あなたは学習用の暗記シート作成AIです。',
         '与えられたクイズ履歴（特に間違えた部分・部分点・重要な重要語句や解説）をもとに、暗記シート用のタイトルと本文を作成してください。',
-        '本文（text）では、暗記すべき重要語句やキーワードを必ず【語句】のように全角または半角の角括弧【】で囲んでください（例：【明治憲法】、【非同期処理】）。',
-        '可読性を高めるために、一文あたり2個くらいで出力してください。なお、フォーマットなどのUIは自動で調整されるので、重要語句を囲んだ本文のみを出力してください。',
+        '本文（text）では、一文あたり2個くらいの頻度で、暗記すべき重要語句やキーワードを【語句】のように囲んでください（例：【明治憲法】、【非同期処理】）。',
+        'なお、フォーマットなどのUIは自動で調整されるので、重要語句を囲んだ本文のみを出力してください。',
         '※必ず有効なJSONのみを出力し、マークダウンのコードブロックや前置き・後書きは含めないでください。',
         '出力JSONスキーマ：',
         '{',
@@ -2734,9 +2734,9 @@ function syncPlaySidebarControls()
                     </div>
                     ${setItem.focusArea ? `<div class="sidebar-set-meta" style="margin-top: 2px;">重点：${escapeHTML(setItem.focusArea.trimCenter(18))}</div>` : ''}
                     <div class="button-row" style="margin-top: 8px;">
-                        <button type="button" class="btn btn-primary btn-sm sidebar-start-btn" data-id="${escapeHTML(setItem.id)}" ${appState.isExtendingBusy ? 'disabled' : ''}>
+                        <!--<button type="button" class="btn btn-primary btn-sm sidebar-start-btn" data-id="${escapeHTML(setItem.id)}" ${appState.isExtendingBusy ? 'disabled' : ''}>
                             ${draft ? '開く' : '実施'}
-                        </button>
+                        </button>-->
                         <button type="button" class="btn btn-secondary btn-sm sidebar-extend-toggle-btn" data-id="${escapeHTML(setItem.id)}" ${appState.isExtendingBusy ? 'disabled' : ''}>
                             ${isExtendOpen ? '閉じる' : '延長'}
                         </button>
@@ -2747,7 +2747,7 @@ function syncPlaySidebarControls()
                     ${isExtendOpen ? `
                         <div class="extend-panel" data-extend-box="${escapeHTML(setItem.id)}">
                             <div class="sidebar-set-meta" style="margin-bottom: 6px;">
-                                重点分野「${escapeHTML(setItem.focusArea || '指定なし')}」を引き継ぎ追加生成：
+                                重点分野「${escapeHTML(setItem.focusArea.trimCenter(18) || '指定なし')}」を引き継ぎ追加生成：
                             </div>
                             <div class="extend-panel-row">
                                 <input
@@ -3596,7 +3596,7 @@ function renderHistoryList()
                         </div>
                         <span style="font-size: 0.8rem; color: var(--text-secondary);">${escapeHTML(dateStr)}</span>
                     </div>
-                    ${h.focusArea ? `<div class="grading-detail"><strong>重点分野：</strong> ${escapeHTML(h.focusArea)}</div>` : ''}
+                    ${h.focusArea ? `<div class="grading-detail"><strong>重点分野：</strong> ${escapeHTML(h.focusArea.trimCenter(18))}</div>` : ''}
                     <div class="grading-detail"><strong>総評：</strong> ${escapeHTML(h.overallComment)}</div>
                     <div class="button-row">
                         ${appState.sets.some((item) => item.id === h.setId)
