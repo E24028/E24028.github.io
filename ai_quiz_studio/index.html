@@ -3443,9 +3443,9 @@ function applyLength(boolean = true)
 
     if (input)
     {
-        lengthDisplay.innerText = `${Array.from(input.value).length} 文字`;
+        lengthDisplay.innerText = `${Array.from(input.value).length}文字`;
     } else {
-        lengthDisplay.innerText = '0 文字';
+        lengthDisplay.innerText = '0文字';
     }
 
     lengthDisplay.style.display = boolean ? '' : 'none';
@@ -3546,7 +3546,11 @@ function renderQuizSession()
     } else if (q.type === 'long_text') {
         inputHTML = `
             <div class="form-group">
-                <label for="writtenAnswerInput" class="form-label">長文記述（説明・理由・要点を記述）：</label>
+                <label for="writtenAnswerInput" class="form-label">
+                    <span>長文記述（説明・理由・要点を記述／</span>
+                    <span id="lengthDisplay" style="display: none;"></span>
+                    <span>）：</span>
+                </label>
                 <textarea
                     id="writtenAnswerInput"
                     class="long-answer"
@@ -3560,7 +3564,11 @@ function renderQuizSession()
     } else {
         inputHTML = `
             <div class="form-group">
-                <label for="writtenAnswerInput" class="form-label">短文記述：</label>
+                <label for="writtenAnswerInput" class="form-label">
+                    <span>短文記述（</span>
+                    <span id="lengthDisplay" style="display: none;"></span>
+                    <span>）：</span>
+                </label>
                 <input
                     type="text"
                     id="writtenAnswerInput"
@@ -3592,23 +3600,20 @@ function renderQuizSession()
 
         <div class="quiz-main">
             <span class="question-type-badge">${escapeHTML(getQuestionTypeLabel(q.type))}</span>
-            <span id="lengthDisplay" style="display: none;"></span>
             <div class="question-text">${escapeHTML(q.question)}</div>
             ${inputHTML}
         </div>
 
         <div class="quiz-nav-footer">
-            <button
-                type="button"
-                id="prevQuestionBtn"
-                class="btn btn-secondary"
-                ${idx === 0 ? 'disabled' : ''}
-            >← 前の問題</button>
+            <button type="button" id="prevQuestionBtn" class="btn btn-secondary"${idx === 0 ? ' disabled' : ''}>
+                <span>←</span>
+                <span>前の問題</span>
+            </button>
 
             <div style="display: flex; gap: 10px; flex-wrap: wrap;">
                 ${!isLastQuestion
-                    ? `<button type="button" id="nextQuestionBtn" class="btn btn-primary">次の問題 →</button>`
-                    : `<button type="button" id="submitAnswersBtn" class="btn btn-primary">✅ AI採点</button>`}
+                    ? `<button type="button" id="nextQuestionBtn" class="btn btn-primary"><span>次の問題</span><span>→</span></button>`
+                    : `<button type="button" id="submitAnswersBtn" class="btn btn-primary"><span>✅</span><span>AI採点</span></button>`}
             </div>
         </div>
     `;
@@ -4007,8 +4012,8 @@ function renderHistoryList()
                     <div class="button-row">
                         ${appState.sets.some((item) => item.id === h.setId)
                             ? `
-                                <button type="button" class="btn btn-secondary btn-sm history-rename-btn" data-set-id="${escapeHTML(h.setId)}">セットを改名</button>
-                                <button type="button" class="btn btn-secondary btn-sm history-replay-btn" data-set-id="${escapeHTML(h.setId)}">このセットを再実施</button>
+                                <button type="button" class="btn btn-secondary btn-sm history-rename-btn" data-set-id="${escapeHTML(h.setId)}">改名</button>
+                                <button type="button" class="btn btn-secondary btn-sm history-replay-btn" data-set-id="${escapeHTML(h.setId)}">再実施</button>
                             `
                             : ''}
                         <button type="button" class="btn btn-accent btn-sm history-anki-btn" data-hist-id="${escapeHTML(h.id)}">🧠 暗記シート生成</button>
