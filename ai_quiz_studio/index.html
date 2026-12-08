@@ -1499,6 +1499,31 @@ textarea.long-answer
     </div>
 </div>
 
+<!-- クイズセット改名モーダル -->
+<div id="renameSetModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="renameModalTitle">
+    <div class="modal-dialog">
+        <div class="modal-header">
+            <h3 id="renameModalTitle" class="modal-title">✏️ クイズセットの改名</h3>
+            <button type="button" id="closeRenameModalBtn" class="btn btn-secondary btn-sm">閉じる</button>
+        </div>
+        <form id="renameSetForm">
+            <div class="form-group" style="margin-bottom: 20px;">
+                <label for="renameSetInput" class="form-label">新しいクイズセット名（必須）</label>
+                <input
+                    type="text"
+                    id="renameSetInput"
+                    placeholder="新しい題名を入力してください"
+                    required
+                >
+            </div>
+            <div class="modal-footer">
+                <button type="button" id="cancelRenameBtn" class="btn btn-secondary btn-sm">キャンセル</button>
+                <button type="submit" id="confirmRenameBtn" class="btn btn-primary btn-sm">名前を変更</button>
+            </div>
+        </form>
+    </div>
+</div>
+
 <script src="https://e24028.github.io/javascript.js"></script>
 <script>
 /**
@@ -1537,6 +1562,7 @@ const appState = {
     extendingSetId: null,
     isExtendingBusy: false,
     pendingDeleteAction: null,
+    renamingSetId: null,
     session: null // 進行中のクイズセッション状態
 };
 
@@ -1961,7 +1987,7 @@ async function createAndOpenAnkiSheetFromHistory(historyEntry, triggerBtn = null
         'あなたはプロの暗記シート作成AIです。',
         '与えられたクイズ履歴（特に間違えた部分・部分点・重要語句や解説）をもとに、暗記シート用の本文を作成してください。',
         'インデックス用記号（『■』は見出し、『・』は箇条書き項目）を使って、読みやすいように数行ごとに区切ってください。',
-        '可読性を高めるために、一文あたり2項目くらいの頻度、合計40項目くらいで重要な語句を【語句】のように囲んでください。',
+        '可読性と質問の分かりやすさを高めるために、一文あたり2項目くらいの頻度、合計40項目くらいで重要な語句を【語句】のように囲んでください。',
         'フォーマットなどのUIは自動で調整されるので、重要語句を囲んだ本文のみを出力してください。',
         '※本文テキストのみを出力し、マークダウンのコードブロックや前置き・後書きは含めないでください。',
     ].join('\n');
@@ -1991,7 +2017,7 @@ async function createAndOpenAnkiSheetFromHistory(historyEntry, triggerBtn = null
 
     try
     {
-        const sheetTitle = `AIクイズスタジオから生成・${historyEntry.title || 'クイズ'}`;
+        const sheetTitle = `AIクイズスタジオから生成 - ${historyEntry.title || 'クイズ'}`;
 
         const fallbackText = sourceItems.map(
             (item) => {
@@ -2218,6 +2244,93 @@ function closeDeleteWarningModal()
     {
         modal.classList.remove('open');
     }
+}
+
+/**
+ * クイズセット改名モーダルを開く
+ * @param {string} setId
+ */
+function openRenameSetModal(setId)
+{
+    const targetSet = appState.sets.find((item) => item.id === setId);
+    const modal = s('renameSetModal');
+    const inputEl = s('renameSetInput');
+
+    if (!targetSet || !modal || !inputEl)
+    {
+        showNotice('対象のクイズセットが見つかりません。', 'error');
+        return;
+    }
+
+    appState.renamingSetId = setId;
+    inputEl.value = targetSet.title || '';
+    modal.classList.add('open');
+    inputEl.focus();
+    inputEl.select();
+}
+
+/**
+ * クイズセット改名モーダルを閉じる
+ */
+function closeRenameSetModal()
+{
+    const modal = s('renameSetModal');
+    appState.renamingSetId = null;
+
+    if (modal)
+    {
+        modal.classList.remove('open');
+    }
+}
+
+/**
+ * クイズセットの題名を更新し、関連表示と保存データを同期する
+ * @param {string} setId
+ * @param {string} nextTitle
+ */
+function renameQuizSetById(setId, nextTitle)
+{
+    const trimmedTitle = String(nextTitle ?? '').trim();
+
+    if (!trimmedTitle)
+    {
+        showNotice('クイズセット名を入力してください。', 'error');
+        s('renameSetInput')?.focus();
+        return;
+    }
+
+    const targetSet = appState.sets.find((item) => item.id === setId);
+
+    if (!targetSet)
+    {
+        showNotice('対象のクイズセットが見つかりません。', 'error');
+        return;
+    }
+
+    targetSet.title = trimmedTitle;
+    targetSet.updatedAt = new Date().toISOString();
+
+    appState.history.forEach(
+        (histItem) => {
+            if (histItem.setId === setId)
+            {
+                histItem.title = trimmedTitle;
+            }
+        }
+    );
+
+    if (appState.session && appState.session.setId === setId)
+    {
+        appState.session.title = trimmedTitle;
+    }
+
+    saveAllToStorage();
+    syncPlaySidebarControls();
+    syncHistorySidebarControls();
+    renderQuizSession();
+    renderHistoryList();
+    renderExportOutput();
+    showNotice(`クイズセット名を「${trimmedTitle}」に変更しました。`, 'success');
 }
 
 /**
@@ -3016,6 +3129,9 @@ function syncPlaySidebarControls()
                     </div>
                     ${setItem.focusArea ? `<div class="sidebar-set-meta" style="margin-top: 2px;">重点：${escapeHTML(setItem.focusArea.trimCenter(18))}</div>` : ''}
                     <div class="button-row" style="margin-top: 8px;">
+                        <button type="button" class="btn btn-secondary btn-sm sidebar-rename-set-btn" data-id="${escapeHTML(setItem.id)}" ${appState.isExtendingBusy ? 'disabled' : ''}>
+                            改名
+                        </button>
                         <button type="button" class="btn btn-secondary btn-sm sidebar-extend-toggle-btn" data-id="${escapeHTML(setItem.id)}" ${appState.isExtendingBusy ? 'disabled' : ''}>
                             ${isExtendOpen ? '閉じる' : '延長'}
                         </button>
@@ -3061,6 +3177,17 @@ function syncPlaySidebarControls()
                         return;
                     }
                     startQuizById(card.dataset.setId, false);
+                }
+            );
+        }
+    );
+
+    listEl.querySelectorAll('.sidebar-rename-set-btn').forEach(
+        (btn) => {
+            btn.addEventListener('click',
+                (ev) => {
+                    ev.stopPropagation();
+                    openRenameSetModal(btn.dataset.id);
                 }
             );
         }
@@ -3165,6 +3292,7 @@ function syncHistorySidebarControls()
                     <div class="sidebar-set-title">${escapeHTML(setItem.title)}</div>
                     <div class="sidebar-set-meta">${setItem.questions.length}問 ／ 履歴 ${histCount}件</div>
                     <div class="button-row" style="margin-top: 8px;">
+                        <button type="button" class="btn btn-secondary btn-sm hist-sidebar-rename-btn" data-id="${escapeHTML(setItem.id)}">改名</button>
                         <button type="button" class="btn btn-secondary btn-sm hist-sidebar-filter-btn" data-id="${escapeHTML(setItem.id)}">${isSelected ? '絞り込み解除' : '履歴を表示'}</button>
                         <button type="button" class="btn btn-primary btn-sm hist-sidebar-play-btn" data-id="${escapeHTML(setItem.id)}">実施へ</button>
                     </div>
@@ -3185,6 +3313,17 @@ function syncHistorySidebarControls()
                     appState.historySelectedSetId = (appState.historySelectedSetId === id) ? '' : id;
                     syncHistorySidebarControls();
                     renderHistoryList();
+                }
+            );
+        }
+    );
+
+    listEl.querySelectorAll('.hist-sidebar-rename-btn').forEach(
+        (btn) => {
+            btn.addEventListener('click',
+                (ev) => {
+                    ev.stopPropagation();
+                    openRenameSetModal(btn.dataset.id);
                 }
             );
         }
@@ -3867,7 +4006,10 @@ function renderHistoryList()
                     <div class="grading-detail"><strong>総評：</strong> ${escapeHTML(h.overallComment)}</div>
                     <div class="button-row">
                         ${appState.sets.some((item) => item.id === h.setId)
-                            ? `<button type="button" class="btn btn-secondary btn-sm history-replay-btn" data-set-id="${escapeHTML(h.setId)}">このセットを再実施</button>`
+                            ? `
+                                <button type="button" class="btn btn-secondary btn-sm history-rename-btn" data-set-id="${escapeHTML(h.setId)}">セットを改名</button>
+                                <button type="button" class="btn btn-secondary btn-sm history-replay-btn" data-set-id="${escapeHTML(h.setId)}">このセットを再実施</button>
+                            `
                             : ''}
                         <button type="button" class="btn btn-accent btn-sm history-anki-btn" data-hist-id="${escapeHTML(h.id)}">🧠 暗記シート生成</button>
                         <button type="button" class="btn btn-danger btn-sm history-delete-btn" data-hist-id="${escapeHTML(h.id)}">削除</button>
@@ -3876,6 +4018,16 @@ function renderHistoryList()
             `;
         }
     ).join('');
+
+    container.querySelectorAll('.history-rename-btn').forEach(
+        (btn) => {
+            btn.addEventListener('click',
+                () => {
+                    openRenameSetModal(btn.dataset.setId);
+                }
+            );
+        }
+    );
 
     container.querySelectorAll('.history-replay-btn').forEach(
         (btn) => {
@@ -4115,6 +4267,31 @@ function bindEvents()
             if (ev.target === s('deleteConfirmModal'))
             {
                 closeDeleteWarningModal();
+            }
+        }
+    );
+
+    // クイズセット改名モーダル操作
+    s('closeRenameModalBtn')?.addEventListener('click', closeRenameSetModal);
+    s('cancelRenameBtn')?.addEventListener('click', closeRenameSetModal);
+    s('renameSetModal')?.addEventListener('click',
+        (ev) => {
+            if (ev.target === s('renameSetModal'))
+            {
+                closeRenameSetModal();
+            }
+        }
+    );
+    s('renameSetForm')?.addEventListener('submit',
+        (ev) => {
+            ev.preventDefault();
+            const targetId = appState.renamingSetId;
+            const newTitleVal = s('renameSetInput')?.value || '';
+            closeRenameSetModal();
+
+            if (targetId)
+            {
+                renameQuizSetById(targetId, newTitleVal);
             }
         }
     );
