@@ -1466,7 +1466,10 @@ textarea.long-answer
 <div id="ankiLoadModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="ankiLoadModalTitle">
     <div class="modal-dialog modal-wide">
         <div class="modal-header">
-            <h3 id="ankiLoadModalTitle" class="modal-title">🧠 暗記シートから読み込む</h3>
+            <h3 id="ankiLoadModalTitle" class="modal-title">
+                <span>🧠</span>
+                <span>暗記シートから読み込む</span>
+            </h3>
             <button type="button" id="closeAnkiLoadModalBtn" class="btn btn-secondary btn-sm">閉じる</button>
         </div>
         <p class="form-help" style="margin-top: 0;">
@@ -1874,7 +1877,7 @@ function renderAnkiSheetPickerList()
 
                     if (titleEl)
                     {
-                        titleEl.value = `暗記シートから読み込み・${chosen.title}`;
+                        titleEl.value = `暗記シートから読み込み - ${chosen.title}`;
                     }
 
                     if (focusEl)
@@ -3443,9 +3446,9 @@ function applyLength(boolean = true)
 
     if (input)
     {
-        lengthDisplay.innerText = `${Array.from(input.value).length}文字`;
+        lengthDisplay.innerText = `${Array.from(input.value).length} `;
     } else {
-        lengthDisplay.innerText = '0文字';
+        lengthDisplay.innerText = '0 ';
     }
 
     lengthDisplay.style.display = boolean ? '' : 'none';
@@ -3547,9 +3550,9 @@ function renderQuizSession()
         inputHTML = `
             <div class="form-group">
                 <label for="writtenAnswerInput" class="form-label">
-                    <span>長文記述（説明・理由・要点を記述／</span>
+                    <span>長文記述（説明・理由・要点を記述／現在</span>
                     <span id="lengthDisplay" style="display: none;"></span>
-                    <span>）：</span>
+                    <span>文字）：</span>
                 </label>
                 <textarea
                     id="writtenAnswerInput"
@@ -3565,9 +3568,9 @@ function renderQuizSession()
         inputHTML = `
             <div class="form-group">
                 <label for="writtenAnswerInput" class="form-label">
-                    <span>短文記述（</span>
+                    <span>短文記述（現在</span>
                     <span id="lengthDisplay" style="display: none;"></span>
-                    <span>）：</span>
+                    <span>文字）：</span>
                 </label>
                 <input
                     type="text"
@@ -3908,7 +3911,10 @@ function renderGradingResult(container, session)
 
         <div class="button-row" style="margin-top: 20px;">
             <button type="button" id="retrySameSetBtn" class="btn btn-primary">もう一度挑戦する</button>
-            <button type="button" id="resultAnkiSheetBtn" class="btn btn-accent">🧠 暗記シートを生成</button>
+            <button type="button" id="resultAnkiSheetBtn" class="btn btn-accent">
+                <span>🧠</span>
+                <span>暗記シートを生成</span>
+            </button>
             <button type="button" id="goHistoryTabBtn" class="btn btn-secondary">履歴を確認する</button>
         </div>
     `;
@@ -4016,7 +4022,10 @@ function renderHistoryList()
                                 <button type="button" class="btn btn-secondary btn-sm history-replay-btn" data-set-id="${escapeHTML(h.setId)}">再実施</button>
                             `
                             : ''}
-                        <button type="button" class="btn btn-accent btn-sm history-anki-btn" data-hist-id="${escapeHTML(h.id)}">🧠 暗記シート生成</button>
+                        <button type="button" class="btn btn-accent btn-sm history-anki-btn" data-hist-id="${escapeHTML(h.id)}">
+                            <span>🧠</span>
+                            <span>暗記シート生成</span>
+                        </button>
                         <button type="button" class="btn btn-danger btn-sm history-delete-btn" data-hist-id="${escapeHTML(h.id)}">削除</button>
                     </div>
                 </div>
