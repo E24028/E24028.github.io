@@ -1419,9 +1419,7 @@ aside
                     <div class="card-title">
                         <span id="historyHeadingTitle">学習・採点履歴</span>
                         <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-                            <button type="button" id="resetHistoryFilterBtn" class="btn btn-secondary btn-sm" style="display: none;">
-                                全履歴を表示
-                            </button>
+                            <button type="button" id="resetHistoryFilterBtn" class="btn btn-secondary btn-sm" style="display: none;">全履歴を表示</button>
                             <button type="button" id="clearHistoryBtn" class="btn btn-danger btn-sm">履歴を全消去</button>
                         </div>
                     </div>
@@ -1507,7 +1505,10 @@ aside
 <!-- 削除警告確認モーダル -->
 <div id="deleteConfirmModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="deleteModalTitle">
     <div class="modal-dialog">
-        <h3 id="deleteModalTitle" class="modal-title danger-title">⚠️ 削除の確認</h3>
+        <h3 id="deleteModalTitle" class="modal-title danger-title">
+            <span>⚠️</span>
+            <span>削除の確認</span>
+        </h3>
         <p id="deleteModalMessage" class="modal-body"></p>
         <div class="modal-footer">
             <button type="button" id="cancelDeleteBtn" class="btn btn-secondary btn-sm">キャンセル</button>
@@ -1520,7 +1521,10 @@ aside
 <div id="renameSetModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="renameModalTitle">
     <div class="modal-dialog">
         <div class="modal-header">
-            <h3 id="renameModalTitle" class="modal-title">✏️ クイズセットの改名</h3>
+            <h3 id="renameModalTitle" class="modal-title">
+                <span>✏️</span>
+                <span>クイズセットの改名</span>
+            </h3>
             <button type="button" id="closeRenameModalBtn" class="btn btn-secondary btn-sm">閉じる</button>
         </div>
         <form id="renameSetForm">
@@ -1545,7 +1549,10 @@ aside
 <div id="historyDetailModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="historyDetailModalTitle">
     <div class="modal-dialog modal-wide">
         <div class="modal-header">
-            <h3 id="historyDetailModalTitle" class="modal-title">📊 採点履歴の詳細</h3>
+            <h3 id="historyDetailModalTitle" class="modal-title">
+                <span>📊</span>
+                <span>採点履歴の詳細</span>
+            </h3>
             <button type="button" id="closeHistoryDetailModalBtn" class="btn btn-secondary btn-sm">閉じる</button>
         </div>
         <div id="historyDetailModalBody" class="history-modal-scroll"></div>
@@ -2347,7 +2354,7 @@ function openHistoryDetailModal(historyId)
 
     if (titleEl)
     {
-        titleEl.textContent = `📊 ${targetHist.title}`;
+        titleEl.textContent = `📊『${targetHist.title}』の採点結果`;
     }
 
     bodyEl.innerHTML = `
@@ -2355,9 +2362,9 @@ function openHistoryDetailModal(historyId)
             <div style="font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 4px;">
                 実施日時：${escapeHTML(dateStr)} ／ 形式：${escapeHTML(getFormatLabel(targetHist.format))}
             </div>
-            <div class="score-number">${escapeHTML(targetHist.score)} <span style="font-size: 1.15rem;">/ ${escapeHTML(targetHist.maxScore)}点</span></div>
+            <div class="score-number">${escapeHTML(targetHist.score)}<span style="font-size: 1.15rem;"> / ${escapeHTML(targetHist.maxScore)}点</span></div>
             <div style="font-weight: 700; margin-top: 4px;">正答率 ${escapeHTML(targetHist.percentage)}%</div>
-            ${targetHist.focusArea ? `<p style="margin-top: 8px; font-size: 0.84rem; color: var(--text-secondary);">重点分野：${escapeHTML(targetHist.focusArea)}</p>` : ''}
+            ${targetHist.focusArea ? `<p style="margin-top: 8px; font-size: 0.84rem; color: var(--text-secondary);">重点分野：${escapeHTML(targetHist.focusArea.trimCenter(70))}</p>` : ''}
             <p style="margin-top: 10px; font-size: 0.9rem; color: var(--text-primary);">
                 ${escapeHTML(targetHist.overallComment || '')}
             </p>
@@ -2378,7 +2385,7 @@ function openHistoryDetailModal(historyId)
                         <div style="font-weight: 600; margin-bottom: 8px;">${escapeHTML(item.question)}</div>
                         <div class="grading-detail"><strong>あなたの解答：</strong> ${escapeHTML(item.userAnswer)}</div>
                         <div class="grading-detail"><strong>正解・模範解答：</strong> ${escapeHTML(item.expectedAnswer)}</div>
-                        ${item.feedback ? `<div class="grading-detail"><strong>AI採点コメント：</strong> ${escapeHTML(item.feedback)}</div>` : ''}
+                        ${item.feedback ? `<div class="grading-detail"><strong>AI採点コメント：</strong>${escapeHTML(item.feedback)}</div>` : ''}
                         <div class="grading-detail"><strong>解説：</strong> ${escapeHTML(item.explanation)}</div>
                     </div>
                 `
@@ -4037,7 +4044,7 @@ async function submitSessionForGrading()
 function renderGradingResult(container, session)
 {
     const res = session.result;
-    const expandBtnLabel = appState.isExpandedView ? '↙ 通常表示に戻す' : '↗ 拡大表示';
+    const expandBtnLabel = appState.isExpandedView ? '<span>↙</span><span>通常表示に戻す</span>' : '<span>↗</span><span>拡大表示</span>';
     const verdictLabels = {
         correct: '正解',
         partial: '部分点',
@@ -4051,14 +4058,10 @@ function renderGradingResult(container, session)
         </div>
 
         <div class="score-banner">
-            <div style="font-size: 0.9rem; color: var(--text-secondary); margin-bottom: 4px;">
-                ${escapeHTML(session.title)} — 採点結果
-            </div>
+            <div style="font-size: 0.9rem; color: var(--text-secondary); margin-bottom: 4px;">『${escapeHTML(session.title)}』 — 採点結果</div>
             <div class="score-number">${res.score} <span style="font-size: 1.2rem;">/ ${res.maxScore}点</span></div>
             <div style="font-weight: 700; margin-top: 4px;">正答率 ${res.percentage}%</div>
-            <p style="margin-top: 12px; font-size: 0.92rem; color: var(--text-primary);">
-                ${escapeHTML(res.overallComment)}
-            </p>
+            <p style="margin-top: 12px; font-size: 0.92rem; color: var(--text-primary);">${escapeHTML(res.overallComment)}</p>
         </div>
 
         <h3 class="card-title">問題別フィードバック</h3>
@@ -4186,12 +4189,10 @@ function renderHistoryList()
                     ${h.focusArea ? `<div class="grading-detail"><strong>重点分野：</strong> ${escapeHTML(h.focusArea.trimCenter(18))}</div>` : ''}
                     <div class="grading-detail"><strong>総評：</strong> ${escapeHTML(h.overallComment)}</div>
                     <div class="button-row">
-                        <button type="button" class="btn btn-primary btn-sm history-detail-modal-btn" data-hist-id="${escapeHTML(h.id)}">詳細モーダル</button>
+                        <button type="button" class="btn btn-primary btn-sm history-detail-modal-btn" data-hist-id="${escapeHTML(h.id)}">詳細</button>
                         ${appState.sets.some((item) => item.id === h.setId)
-                            ? `
-                                <button type="button" class="btn btn-secondary btn-sm history-rename-btn" data-set-id="${escapeHTML(h.setId)}">改名</button>
-                                <button type="button" class="btn btn-secondary btn-sm history-replay-btn" data-set-id="${escapeHTML(h.setId)}">再実施</button>
-                            `
+                            ? `<button type="button" class="btn btn-secondary btn-sm history-rename-btn" data-set-id="${escapeHTML(h.setId)}">改名</button>
+                                <button type="button" class="btn btn-secondary btn-sm history-replay-btn" data-set-id="${escapeHTML(h.setId)}">再実施</button>`
                             : ''}
                         ${(h.setId && appState.draftAnswers[h.setId])
                             ? `<button type="button" class="btn btn-secondary btn-sm history-reset-draft-btn" data-set-id="${escapeHTML(h.setId)}" data-title="${escapeHTML(h.title)}">途中履歴リセット</button>`
@@ -4244,7 +4245,7 @@ function renderHistoryList()
                     const targetId = btn.dataset.histId;
                     const targetHist = appState.history.find((entry) => entry.id === targetId);
                     openDeleteWarningModal(
-                        `${targetHist ? `「${targetHist.title}」` : 'この履歴'}の採点記録を削除しますか？`,
+                        `${targetHist ? `『${targetHist.title}』` : 'この履歴'}の採点記録を削除しますか？`,
                         () => {
                             appState.history = appState.history.filter((entry) => entry.id !== targetId);
                             saveAllToStorage();
