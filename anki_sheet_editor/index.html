@@ -536,7 +536,7 @@ function loadSheetData(targetId)
     let storage = JSON.parse(localStorage.getItem(`${STORAGE_PREFIX}${storageId}`) || '{}');
 
     titleInput.value = storage.searchKey('title'); // || presetTitle;
-    editor.value = storage.searchKey('text') || presetText;
+    editor.value = storage.searchKey('text'); // || presetText;
     countInput.value = storage.searchKey('count') || '1';
 
     let shouldHide = (storage.searchKey('answer') === 'hidden');
@@ -601,7 +601,7 @@ function duplicateWorksheet(oldId)
     {
         oldData = JSON.parse(localStorage.getItem(`${STORAGE_PREFIX}${oldId}`) || '{}');
     } catch (e) {
-        console.error('シートの複製に失敗:', oldId, '⇒', newId, e);
+        console.error('シートの複製に失敗：', oldId, '⇒', newId, e);
     }
 
     oldData.title = `${oldData.title} - コピー`;
@@ -628,9 +628,8 @@ function renderWorksheet()
     localStorage.setItem(`${STORAGE_PREFIX}${storageId}`,
         JSON.stringify(
             {
-                // 'title': (titleText === presetTitle) ? '' : titleText,
                 'title': titleText,
-                'text': (rawText === presetText) ? '' : rawText,
+                'text': rawText,
                 'count': (defaultCount === 1) ? '' : defaultCount,
                 'answer': (document.body.classList.contains('hide-answers')) ? 'hidden' : ''
             }, null, 4
@@ -733,7 +732,7 @@ async function aiFormat(e)
 
     try
     {
-        editor.value = await askAI(`あなたは、プロの学習サポーターです。以下の文章（タイトル：${titleInput.value}）で、テスト問題の穴埋め形式で出題されそうな重要語句を**【語句】**のように囲って、暗記シートを生成してください。可読性を高めるために、一文あたり2個くらいで出力してください。なお、フォーマットなどのUIは自動で調整されるので、重要語句を囲んだ本文のみを出力してください。`, editor.value);
+        editor.value = await askAI(`あなたは、プロの学習サポーターです。以下の文章（タイトル：${titleInput.value}）で、テスト問題の穴埋め形式で出題されそうな重要語句を**【語句】**のように囲って、暗記シートを生成してください。可読性と質問の分かりやすさを高めるために、一文あたり2項目くらいの頻度、合計40項目くらいで出力してください。なお、フォーマットなどのUIは自動で調整されるので、重要語句を囲んだ本文のみを出力してください。`, editor.value);
     } catch (e) {
         alert('AIの自動フォーマットに失敗しました。');
     }
@@ -794,8 +793,8 @@ function getSavedSheets()
                 list.push(
                     {
                         id: id,
-                        title: data.title, // || presetTitle
-                        text: data.text || presetText,
+                        title: data.title, // || presetTitle,
+                        text: data.text, // || presetText,
                         isEmpty: (!data.title && !data.text)
                     }
                 );
@@ -960,6 +959,19 @@ function createNewSheet()
 {
     let newId = generateSafeKey();
     // loadSheetData(newId);
+
+    // 新規作成して保存
+    localStorage.setItem(`${STORAGE_PREFIX}${newId}`,
+        JSON.stringify(
+            {
+                'title': presetTitle,
+                'text': presetText,
+                'count': '',
+                'answer': ''
+            }, null, 4
+        )
+    );
+
     location.href = `#${newId}`;
 }
 
