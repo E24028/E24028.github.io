@@ -385,6 +385,13 @@ html, body
     gap: 10px;
 }
 
+.history-modal-scroll
+{
+    overflow-y: auto;
+    padding-right: 4px;
+    margin-bottom: 16px;
+}
+
 /* ヘッダー領域 */
 header
 {
@@ -1534,6 +1541,20 @@ aside
     </div>
 </div>
 
+<!-- 採点履歴詳細モーダル -->
+<div id="historyDetailModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="historyDetailModalTitle">
+    <div class="modal-dialog modal-wide">
+        <div class="modal-header">
+            <h3 id="historyDetailModalTitle" class="modal-title">📊 採点履歴の詳細</h3>
+            <button type="button" id="closeHistoryDetailModalBtn" class="btn btn-secondary btn-sm">閉じる</button>
+        </div>
+        <div id="historyDetailModalBody" class="history-modal-scroll"></div>
+        <div class="modal-footer" id="historyDetailModalFooter">
+            <button type="button" id="cancelHistoryDetailModalBtn" class="btn btn-secondary btn-sm">閉じる</button>
+        </div>
+    </div>
+</div>
+
 <script src="https://e24028.github.io/javascript.js"></script>
 <script>
 /**
@@ -1573,6 +1594,7 @@ const appState = {
     isExtendingBusy: false,
     pendingDeleteAction: null,
     renamingSetId: null,
+    viewingHistoryId: null,
     session: null // 進行中のクイズセッション状態
 };
 
@@ -2294,6 +2316,143 @@ function closeRenameSetModal()
 }
 
 /**
+ * 採点履歴詳細モーダルを開く
+ * @param {string} historyId
+ */
+function openHistoryDetailModal(historyId)
+{
+    const targetHist = appState.history.find((h) => h.id === historyId);
+    const modal = s('historyDetailModal');
+    const titleEl = s('historyDetailModalTitle');
+    const bodyEl = s('historyDetailModalBody');
+    const footerEl = s('historyDetailModalFooter');
+
+    if (!targetHist || !modal || !bodyEl || !footerEl)
+    {
+        showNotice('対象の採点履歴が見つかりません。', 'error');
+        return;
+    }
+
+    appState.viewingHistoryId = historyId;
+
+    const verdictLabels = {
+        correct: '正解',
+        partial: '部分点',
+        incorrect: '要復習'
+    };
+    const dateStr = new Date(targetHist.completedAt).toLocaleString('ja-JP');
+    const items = Array.isArray(targetHist.items) ? targetHist.items : [];
+    const hasSet = appState.sets.some((item) => item.id === targetHist.setId);
+    const hasDraft = Boolean(targetHist.setId && appState.draftAnswers[targetHist.setId]);
+
+    if (titleEl)
+    {
+        titleEl.textContent = `📊 ${targetHist.title}`;
+    }
+
+    bodyEl.innerHTML = `
+        <div class="score-banner" style="margin-bottom: 18px;">
+            <div style="font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 4px;">
+                実施日時：${escapeHTML(dateStr)} ／ 形式：${escapeHTML(getFormatLabel(targetHist.format))}
+            </div>
+            <div class="score-number">${escapeHTML(targetHist.score)} <span style="font-size: 1.15rem;">/ ${escapeHTML(targetHist.maxScore)}点</span></div>
+            <div style="font-weight: 700; margin-top: 4px;">正答率 ${escapeHTML(targetHist.percentage)}%</div>
+            ${targetHist.focusArea ? `<p style="margin-top: 8px; font-size: 0.84rem; color: var(--text-secondary);">重点分野：${escapeHTML(targetHist.focusArea)}</p>` : ''}
+            <p style="margin-top: 10px; font-size: 0.9rem; color: var(--text-primary);">
+                ${escapeHTML(targetHist.overallComment || '')}
+            </p>
+        </div>
+
+        <h4 class="card-title" style="font-size: 1rem; margin-bottom: 12px;">問題別フィードバック（${items.length}問）</h4>
+        ${items.length > 0
+            ? items.map(
+                (item, idx) => `
+                    <div class="grading-item ${escapeHTML(item.verdict || 'incorrect')}">
+                        <div class="grading-header">
+                            <span>第${idx + 1}問（${escapeHTML(getQuestionTypeLabel(item.type))}）</span>
+                            <span>
+                                <span class="verdict-pill ${escapeHTML(item.verdict || 'incorrect')}">${escapeHTML(verdictLabels[item.verdict] || item.verdict)}</span>
+                                <strong style="margin-left: 8px;">${escapeHTML(item.earnedPoints)} / ${escapeHTML(item.maxPoints)}点</strong>
+                            </span>
+                        </div>
+                        <div style="font-weight: 600; margin-bottom: 8px;">${escapeHTML(item.question)}</div>
+                        <div class="grading-detail"><strong>あなたの解答：</strong> ${escapeHTML(item.userAnswer)}</div>
+                        <div class="grading-detail"><strong>正解・模範解答：</strong> ${escapeHTML(item.expectedAnswer)}</div>
+                        ${item.feedback ? `<div class="grading-detail"><strong>AI採点コメント：</strong> ${escapeHTML(item.feedback)}</div>` : ''}
+                        <div class="grading-detail"><strong>解説：</strong> ${escapeHTML(item.explanation)}</div>
+                    </div>
+                `
+            ).join('')
+            : '<div class="empty-state" style="padding: 20px 12px;">詳細問題データがありません。</div>'}
+    `;
+
+    footerEl.innerHTML = `
+        ${hasSet
+            ? `<button type="button" id="modalReplaySetBtn" class="btn btn-primary btn-sm">再実施</button>`
+            : ''}
+        ${hasDraft
+            ? `<button type="button" id="modalResetDraftBtn" class="btn btn-secondary btn-sm">途中履歴をリセット</button>`
+            : ''}
+        <button type="button" id="modalGenerateAnkiBtn" class="btn btn-accent btn-sm">
+            <span>🧠</span>
+            <span>暗記シート生成</span>
+        </button>
+        <button type="button" id="cancelHistoryDetailModalBtn" class="btn btn-secondary btn-sm">閉じる</button>
+    `;
+
+    s('modalReplaySetBtn')?.addEventListener('click',
+        () => {
+            const setId = targetHist.setId;
+            closeHistoryDetailModal();
+            startQuizById(setId, true);
+        }
+    );
+
+    s('modalResetDraftBtn')?.addEventListener('click',
+        () => {
+            const setId = targetHist.setId;
+            openDeleteWarningModal(
+                `「${targetHist.title}」の保存済み途中回答履歴をリセットしますか？`,
+                () => {
+                    clearDraftForSet(setId);
+                    syncPlaySidebarControls();
+                    renderHistoryList();
+                    if (appState.viewingHistoryId === historyId)
+                    {
+                        openHistoryDetailModal(historyId);
+                    }
+                    showNotice('途中回答履歴をリセットしました。', 'info');
+                }
+            );
+        }
+    );
+
+    s('modalGenerateAnkiBtn')?.addEventListener('click',
+        async (ev) => {
+            await createAndOpenAnkiSheetFromHistory(targetHist, ev.currentTarget);
+        }
+    );
+
+    s('cancelHistoryDetailModalBtn')?.addEventListener('click', closeHistoryDetailModal);
+
+    modal.classList.add('open');
+}
+
+/**
+ * 採点履歴詳細モーダルを閉じる
+ */
+function closeHistoryDetailModal()
+{
+    const modal = s('historyDetailModal');
+    appState.viewingHistoryId = null;
+
+    if (modal)
+    {
+        modal.classList.remove('open');
+    }
+}
+
+/**
  * クイズセットの題名を更新し、関連表示と保存データを同期する
  * @param {string} setId
  * @param {string} nextTitle
@@ -2562,11 +2721,12 @@ function switchTab(tabName)
 
 /**
  * 現在のセッションの途中回答をローカルストレージに保存する
+ * 採点完了後もリセットされるまで保持する
  * @param {Object|null} sessionObj
  */
 function saveDraftForSession(sessionObj = appState.session)
 {
-    if (!sessionObj || !sessionObj.setId || sessionObj.result)
+    if (!sessionObj || !sessionObj.setId)
     {
         return;
     }
@@ -2574,8 +2734,9 @@ function saveDraftForSession(sessionObj = appState.session)
     const answersCopy = { ...(sessionObj.answers || {}) };
     const hasAnyAnswer = Object.values(answersCopy).some((val) => String(val ?? '').trim().length > 0);
     const hasMoved = (Number(sessionObj.currentIndex) || 0) > 0;
+    const isGraded = Boolean(sessionObj.result);
 
-    if (!hasAnyAnswer && !hasMoved)
+    if (!hasAnyAnswer && !hasMoved && !isGraded)
     {
         if (appState.draftAnswers[sessionObj.setId])
         {
@@ -2585,9 +2746,11 @@ function saveDraftForSession(sessionObj = appState.session)
         return;
     }
 
+    const prevDraft = appState.draftAnswers[sessionObj.setId] || {};
     appState.draftAnswers[sessionObj.setId] = {
         answers: answersCopy,
         currentIndex: Math.max(0, Number(sessionObj.currentIndex) || 0),
+        completedAfterGrading: isGraded || Boolean(prevDraft.completedAfterGrading),
         updatedAt: new Date().toISOString()
     };
     saveAllToStorage();
@@ -3850,7 +4013,7 @@ async function submitSessionForGrading()
         };
 
         appState.history.unshift(historyEntry);
-        clearDraftForSet(session.setId);
+        saveDraftForSession(session);
         recordDailyCompletion();
 
         renderQuizSession();
@@ -4023,11 +4186,15 @@ function renderHistoryList()
                     ${h.focusArea ? `<div class="grading-detail"><strong>重点分野：</strong> ${escapeHTML(h.focusArea.trimCenter(18))}</div>` : ''}
                     <div class="grading-detail"><strong>総評：</strong> ${escapeHTML(h.overallComment)}</div>
                     <div class="button-row">
+                        <button type="button" class="btn btn-primary btn-sm history-detail-modal-btn" data-hist-id="${escapeHTML(h.id)}">詳細モーダル</button>
                         ${appState.sets.some((item) => item.id === h.setId)
                             ? `
                                 <button type="button" class="btn btn-secondary btn-sm history-rename-btn" data-set-id="${escapeHTML(h.setId)}">改名</button>
                                 <button type="button" class="btn btn-secondary btn-sm history-replay-btn" data-set-id="${escapeHTML(h.setId)}">再実施</button>
                             `
+                            : ''}
+                        ${(h.setId && appState.draftAnswers[h.setId])
+                            ? `<button type="button" class="btn btn-secondary btn-sm history-reset-draft-btn" data-set-id="${escapeHTML(h.setId)}" data-title="${escapeHTML(h.title)}">途中履歴リセット</button>`
                             : ''}
                         <button type="button" class="btn btn-accent btn-sm history-anki-btn" data-hist-id="${escapeHTML(h.id)}">
                             <span>🧠</span>
@@ -4084,6 +4251,56 @@ function renderHistoryList()
                             syncHistorySidebarControls();
                             renderHistoryList();
                             showNotice('履歴エントリを削除しました。', 'info');
+                        }
+                    );
+                }
+            );
+        }
+    );
+
+    container.querySelectorAll('.history-detail-modal-btn').forEach(
+        (btn) => {
+            btn.addEventListener('click',
+                () => {
+                    openHistoryDetailModal(btn.dataset.histId);
+                }
+            );
+        }
+    );
+
+    container.querySelectorAll('.history-rename-btn').forEach(
+        (btn) => {
+            btn.addEventListener('click',
+                () => {
+                    openRenameSetModal(btn.dataset.setId);
+                }
+            );
+        }
+    );
+
+    container.querySelectorAll('.history-replay-btn').forEach(
+        (btn) => {
+            btn.addEventListener('click',
+                () => {
+                    startQuizById(btn.dataset.setId, true);
+                }
+            );
+        }
+    );
+
+    container.querySelectorAll('.history-reset-draft-btn').forEach(
+        (btn) => {
+            btn.addEventListener('click',
+                () => {
+                    const targetSetId = btn.dataset.setId;
+                    const targetTitle = btn.dataset.title || 'このクイズセット';
+                    openDeleteWarningModal(
+                        `「${targetTitle}」の保存済み途中回答履歴をリセットしますか？`,
+                        () => {
+                            clearDraftForSet(targetSetId);
+                            syncPlaySidebarControls();
+                            renderHistoryList();
+                            showNotice('途中回答履歴をリセットしました。', 'info');
                         }
                     );
                 }
@@ -4300,6 +4517,18 @@ function bindEvents()
             if (ev.target === s('renameSetModal'))
             {
                 closeRenameSetModal();
+            }
+        }
+    );
+
+    // 採点履歴詳細モーダル操作
+    s('closeHistoryDetailModalBtn')?.addEventListener('click', closeHistoryDetailModal);
+    s('cancelHistoryDetailModalBtn')?.addEventListener('click', closeHistoryDetailModal);
+    s('historyDetailModal')?.addEventListener('click',
+        (ev) => {
+            if (ev.target === s('historyDetailModal'))
+            {
+                closeHistoryDetailModal();
             }
         }
     );
