@@ -1569,6 +1569,8 @@ function saveInputs()
             if (textArr.length > 349)
             {
                 s('focusArea').value = textArr.slice(0, 347).join('') + '...';
+
+                // 選択範囲を保持
                 s('focusArea').selectionStart = selections[0].length;
                 s('focusArea').selectionEnd = selections[0].length + selections[1].length;
             }
@@ -1578,18 +1580,18 @@ function saveInputs()
             ['tab', appState.activeTab],
             ['title', s('quizTitle').value],
             ['focus', s('focusArea').value],
-            ['count', (s('questionCount').value === '5') ? '' : s('questionCount').value],
+            ['count', (s('questionCount').value === '10') ? '' : s('questionCount').value],
             ['format', (s('questionFormatSelect').value === 'mixed') ? '' : s('questionFormatSelect').value]
         ];
     } else if (appState.activeTab === 'play') {
         arr = [
             ['tab', appState.activeTab],
-            ['setId', appState.session?.setId]
+            ['setId', appState.session?.setId?.replace(/set_/g, '')]
         ];
     } else if (appState.activeTab === 'history') {
         arr = [
             ['tab', appState.activeTab],
-            ['setId', appState.historySelectedSetId]
+            ['setId', appState.historySelectedSetId.replace(/set_/g, '')]
         ];
     } else if (appState.activeTab === 'export') {
         arr = [
@@ -1619,10 +1621,11 @@ function loadInputs()
     {
         s('quizTitle').value = getParams2('title') || '';
         s('focusArea').value = getParams2('focus') || '';
-        s('questionCount').value = getParams2('count') || '5';
+        s('questionCount').value = getParams2('count') || '10';
         s('questionFormatSelect').value = getParams2('format') || 'mixed';
     } else if (targetTab === 'play') {
-        const setId = getParams2('setId') || '';
+        const setId = getParams2('setId') ? `set_${getParams2('setId')}` : '';
+
         if (setId && appState.sets.some((item) => item.id === setId))
         {
             startQuizById(setId, false);
@@ -1640,7 +1643,7 @@ function loadInputs()
             };
         }
     } else if (targetTab === 'history') {
-        appState.historySelectedSetId = getParams2('setId') || '';
+        appState.historySelectedSetId = getParams2('setId') ? `set_${getParams2('setId')}` : '';
     }
 
     switchTab(targetTab);
@@ -1956,16 +1959,11 @@ async function createAndOpenAnkiSheetFromHistory(historyEntry, triggerBtn = null
 
     const systemPrompt = [
         'あなたはプロの暗記シート作成AIです。',
-        '与えられたクイズ履歴（特に間違えた部分・部分点・重要な重要語句や解説）をもとに、暗記シート用のタイトルと本文を作成してください。',
-        'インデックス用記号（『■』は見出し、『・』は箇条書き項目）を使って、数行ごとに区切ってください。',
-        '可読性を高めるために、一文あたり2項目くらいの頻度、合計40項目くらいで重要な語句を【語句】のように囲み、途中で改行を含めてください。',
+        '与えられたクイズ履歴（特に間違えた部分・部分点・重要語句や解説）をもとに、暗記シート用の本文を作成してください。',
+        'インデックス用記号（『■』は見出し、『・』は箇条書き項目）を使って、読みやすいように数行ごとに区切ってください。',
+        '可読性を高めるために、一文あたり2項目くらいの頻度、合計40項目くらいで重要な語句を【語句】のように囲んでください。',
         'フォーマットなどのUIは自動で調整されるので、重要語句を囲んだ本文のみを出力してください。',
-        '※必ず有効なJSONのみを出力し、マークダウンのコードブロックや前置き・後書きは含めないでください。',
-        '出力JSONスキーマ：',
-        '{',
-        '  "title": "暗記シートのタイトル",',
-        '  "text": "重要語句を囲った本文"',
-        '}'
+        '※本文テキストのみを出力し、マークダウンのコードブロックや前置き・後書きは含めないでください。',
     ].join('\n');
 
     const userPrompt = [
@@ -1982,21 +1980,18 @@ async function createAndOpenAnkiSheetFromHistory(historyEntry, triggerBtn = null
 
     showNotice(`「${historyEntry.title}」の重要・誤答ポイントから暗記シートを生成中...`, 'info', 8000);
 
-    let aiReply = '{}';
-    let parsed = {};
+    let aiReply = '';
 
     try
     {
         aiReply = await askAI(systemPrompt, userPrompt);
-        parsed = extractJSONFromAIResponse(aiReply);
     } catch (err) {
         console.error('暗記シート生成エラー：', err, aiReply);
     }
 
     try
     {
-        const fallbackTitle = `${historyEntry.title || 'クイズ'}（重要・復習暗記シート）`;
-        const sheetTitle = String(parsed?.title || '').trim() || fallbackTitle;
+        const sheetTitle = `AIクイズスタジオから生成・${historyEntry.title || 'クイズ'}`;
 
         const fallbackText = sourceItems.map(
             (item) => {
@@ -2007,7 +2002,7 @@ async function createAndOpenAnkiSheetFromHistory(historyEntry, triggerBtn = null
             }
         ).join('\n');
 
-        let sheetText = String(parsed?.text || '').trim() || fallbackText;
+        let sheetText = String(aiReply || '').trim() || fallbackText;
 
         // 【...】が含まれない場合のフォールバック
         if (!/【[^】]+】/.test(sheetText) && sourceItems.length > 0)
@@ -2019,7 +2014,7 @@ async function createAndOpenAnkiSheetFromHistory(historyEntry, triggerBtn = null
         const safeKey = generateSafeKey();
         const storageKey = `anki_sheet_data_${safeKey}`;
         const payload = {
-            title: `AIクイズスタジオから生成・${sheetTitle}`,
+            title: sheetTitle,
             text: sheetText,
             count: 1,
             answer: ''
