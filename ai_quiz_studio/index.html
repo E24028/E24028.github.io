@@ -588,7 +588,8 @@ header
 /* フォーム要素 */
 .form-group
 {
-    margin-bottom: 18px;
+    /* margin-bottom: 18px; */
+    margin: 0px;
 }
 
 .form-row-3col
@@ -1148,6 +1149,12 @@ textarea.long-answer
     border-radius: 50%;
     animation: spin 0.8s linear infinite;
     flex-shrink: 0;
+}
+
+aside
+{
+    height: calc(100vh - 24px);
+    overflow-y: auto;
 }
 
 @keyframes spin
