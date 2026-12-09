@@ -2026,7 +2026,7 @@ async function createAndOpenAnkiSheetFromHistory(historyEntry, triggerBtn = null
         'あなたはプロの暗記シート作成AIです。',
         '与えられたクイズ履歴（特に間違えた部分・部分点・重要語句や解説）をもとに、暗記シート用の本文を作成してください。',
         'インデックス用記号（『■』は見出し、『・』は箇条書き項目）を使って、読みやすいように数行ごとに区切ってください。',
-        '可読性と質問の分かりやすさを高めるために、一文あたり2項目くらいの頻度、合計40項目くらいで重要な語句を【語句】のように囲んでください。',
+        '可読性を高めるために、一文あたり2項目程度、合計40項目程度で重要かつテストに出そうな語句を【語句】のように囲んでください。',
         'フォーマットなどのUIは自動で調整されるので、重要語句を囲んだ本文のみを出力してください。',
         '※本文テキストのみを出力し、マークダウンのコードブロックや前置き・後書きは含めないでください。',
     ].join('\n');
@@ -2088,10 +2088,17 @@ async function createAndOpenAnkiSheetFromHistory(historyEntry, triggerBtn = null
         localStorage.setItem(storageKey, JSON.stringify(payload));
         showNotice(`暗記シート「${sheetTitle}」を作成しました。`, 'success');
 
-        if (!confirm('生成が完了しました。暗記シートを新しいタブで開きますか？')) return;
+        setTimeout(
+            () => {
+                let confirmResult = confirm('生成が完了しました。暗記シートを新しいタブで開きますか？')
 
-        const targetUrl = `https://e24028.github.io/anki_sheet_editor/#${safeKey}`;
-        window.open(targetUrl, '_blank', 'noopener,noreferrer');
+                if (confirmResult)
+                {
+                    const targetUrl = `https://e24028.github.io/anki_sheet_editor/#${safeKey}`;
+                    window.open(targetUrl, '_blank', 'noopener,noreferrer');
+                }
+            }, 800
+        );
     } catch (err) {
         console.error('暗記シート生成エラー：', err, aiReply);
         showNotice(`暗記シートの生成に失敗しました：${err.message || err}`, 'error');
@@ -2800,12 +2807,12 @@ async function generateQuestionsWithAI({ title, focusArea, count, format, existi
     } else if (format === 'written_mixed') {
         formatInstruction = [
             '記述問題のみを出題し、"type" に "short_text"（短文記述：用語・数値・短い語句で答える問題）と',
-            '"long_text"（長文記述：理由・仕組み・比較などを100〜250字程度で説明する問題）を混合してください。',
+            '"long_text"（長文記述：理由・仕組み・比較などを50字以上で説明する問題）を混合してください。',
             '記述問題では "options": [] とし、"answer" に模範解答（長文の場合は重要ポイントを含む模範解答文）を入れてください。'
         ].join('\n');
     } else {
         formatInstruction = [
-            '"type" に "choice"（四択：4つの "options" 配列必須）、"short_text"（短文記述）、"long_text"（長文記述：100〜250字程度の説明）を',
+            '"type" に "choice"（四択：4つの "options" 配列必須）、"short_text"（短文記述）、"long_text"（長文記述：50字以上の説明）を',
             'バランスよく混合して出題してください。',
             '四択以外は "options": [] としてください。'
         ].join('\n');
