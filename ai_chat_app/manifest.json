@@ -1,16 +1,16 @@
 {
-  "name": "AIチャットアプリ",
-  "short_name": "AIチャット",
+  "name": "Geminiチャットアプリ",
+  "short_name": "Gemini",
   "description": "Gemini-4-hydrogenモデルを使った最新鋭のチャットアプリ",
-  "start_url": "/ai_chat_app/index.html",
-  "scope": "/ai_chat_app/",
+  "start_url": "/gemini_chat_app/index.html",
+  "scope": "/gemini_chat_app/",
   "display": "standalone",
   "background_color": "#3e54de",
   "theme_color": "#3e54de",
   "orientation": "portrait",
   "icons": [
     {
-      "src": "/ai_chat_app/favicon.png",
+      "src": "/gemini_chat_app/favicon.png",
       "sizes": "192x192",
       "type": "image/png"
     }
