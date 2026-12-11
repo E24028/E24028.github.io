@@ -1,10 +1,10 @@
-let CACHE_NAME = 'ai-chat-app-v1';
+let CACHE_NAME = 'gemini-chat-app-v1';
 let URLS_TO_CACHE = [
-  '/ai_chat_app/',
-  '/ai_chat_app/index.html',
-  '/ai_chat_app/manifest.json',
-  '/ai_chat_app/service-worker.js',
-  '/ai_chat_app/favicon.png',
+  '/gemini_chat_app/',
+  '/gemini_chat_app/index.html',
+  '/gemini_chat_app/manifest.json',
+  '/gemini_chat_app/service-worker.js',
+  '/gemini_chat_app/favicon.png',
   '/javascript.js'
 ];
 
@@ -43,7 +43,7 @@ self.addEventListener('activate',
           return Promise.all(
             cacheNames.map(
               (cache) => {
-                if (cache !== CACHE_NAME && cache.startsWith('ai-chat-app-'))
+                if (cache !== CACHE_NAME && cache.startsWith('gemini-chat-app-'))
                 {
                   return caches.delete(cache);
                 }
