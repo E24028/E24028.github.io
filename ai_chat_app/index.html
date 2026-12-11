@@ -1,0 +1,2273 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Gemini-4-Hydrogen：最新モデルのAIスタジオ</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+<link rel="icon" type="image/png" href="/ai_chat_app/favicon.png">
+<link rel="manifest" href="/ai_chat_app/manifest.json">
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;700&display=swap');
+
+body
+{
+    font-family: 'Inter', 'Noto Sans JP', sans-serif;
+}
+
+/* カスタムスクロールバー */
+::-webkit-scrollbar
+{
+    width: 6px;
+    height: 6px;
+}
+
+::-webkit-scrollbar-track
+{
+    background: transparent;
+}
+
+::-webkit-scrollbar-thumb
+{
+    background: rgba(148, 163, 184, 45%);
+    border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover
+{
+    background: rgba(100, 116, 139, 70%);
+}
+
+/* コードブロックの整形 */
+.markdown-body pre
+{
+    margin: 0.65rem 0;
+    border-radius: 0.75rem;
+    overflow-x: auto;
+    border: 1px solid rgb(51, 65, 85);
+    background-color: rgb(15, 23, 42);
+    color: rgb(241, 245, 249);
+    padding: 0.75rem;
+    font-size: 0.75rem;
+    line-height: 1.625;
+}
+
+.markdown-body code
+{
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+}
+
+.markdown-body :not(pre) > code
+{
+    padding: 0.125rem 0.375rem;
+    margin: 0 0.125rem;
+    border-radius: 0.375rem;
+    background-color: rgba(226, 232, 240, 85%);
+    color: rgb(3, 105, 161);
+    font-size: 0.85em;
+}
+
+.markdown-body h1, .markdown-body h2, .markdown-body h3, .markdown-body h4
+{
+    font-weight: 700;
+    margin-top: 0.85rem;
+    margin-bottom: 0.4rem;
+    line-height: 1.35;
+}
+
+.markdown-body h1
+{
+    font-size: 1.25rem;
+}
+
+.markdown-body h2
+{
+    font-size: 1.1rem;
+}
+.markdown-body h3
+{
+    font-size: 1rem;
+}
+
+.markdown-body p
+{
+    margin-bottom: 0.55rem;
+}
+
+.markdown-body p:last-child
+{
+    margin-bottom: 0;
+}
+
+.markdown-body ul
+{
+    list-style-type: disc;
+    padding-left: 1.35rem;
+    margin-bottom: 0.55rem;
+}
+
+.markdown-body ol
+{
+    list-style-type: decimal;
+    padding-left: 1.35rem;
+    margin-bottom: 0.55rem;
+}
+
+.markdown-body li
+{
+    margin-bottom: 0.2rem;
+}
+
+.markdown-body blockquote
+{
+    border-left: 3px solid rgb(14, 165, 233);
+    padding-left: 0.75rem;
+    margin: 0.6rem 0;
+    color: rgb(71, 85, 105);
+    background-color: rgba(240, 249, 255, 65%);
+    padding-top: 0.25rem;
+    padding-bottom: 0.25rem;
+    border-radius: 0 0.5rem 0.5rem 0;
+}
+
+.markdown-body table
+{
+    width: 100%;
+    border-collapse: collapse;
+    margin: 0.65rem 0;
+    font-size: 0.8rem;
+}
+
+.markdown-body th, .markdown-body td
+{
+    border: 1px solid rgb(203, 213, 225);
+    padding: 0.4rem 0.6rem;
+    text-align: left;
+}
+
+.markdown-body th
+{
+    background-color: rgb(241, 245, 249);
+    font-weight: 700;
+}
+
+.markdown-body a
+{
+    color: rgb(2, 132, 199);
+    text-decoration: underline;
+    word-break: break-all;
+}
+
+.markdown-body a:hover
+{
+    color: rgb(3, 105, 161);
+}
+</style>
+</head>
+<body class="bg-slate-50 text-slate-900 antialiased selection:bg-sky-500 selection:text-white overflow-hidden">
+<!-- アプリ全体ラッパー -->
+<div id="app" class="flex h-screen w-screen overflow-hidden">
+    <!-- モバイル用サイドバー背景オーバーレイ -->
+    <div id="sidebarBackdrop" class="fixed inset-0 z-20 bg-slate-900/50 backdrop-blur-xs hidden md:hidden"></div>
+
+    <!-- サイドバー（ルーム管理・ドキュメント保存状態） -->
+    <aside id="sidebar" class="fixed inset-y-0 left-0 z-30 w-72 max-w-[85vw] bg-white border-r border-slate-200 flex flex-col transform -translate-x-full transition-transform duration-200 ease-out md:relative md:translate-x-0 md:w-80 shrink-0">
+        <!-- サイドバーヘッダー -->
+        <div class="p-4 border-b border-slate-200 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5 min-w-0">
+                <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-sky-500 via-cyan-500 to-indigo-600 flex items-center justify-center text-white font-bold shadow-sm shrink-0">
+                    <span>H₂</span>
+                </div>
+                <div class="min-w-0">
+                    <h1 class="text-sm font-bold text-slate-900 truncate">Gemini-4-Hydrogen</h1>
+                    <p id="activeModelBadge" class="text-[11px] text-sky-600 font-medium truncate">model：gemini-4-hydrogen</p>
+                </div>
+            </div>
+            <button id="closeSidebarBtn" type="button" class="p-2 rounded-lg text-slate-500 hover:bg-slate-100 md:hidden" aria-label="サイドバーを閉じる">
+                <span>✕</span>
+            </button>
+        </div>
+
+        <!-- ルーム作成ボタン -->
+        <div class="p-3 border-b border-slate-100">
+            <button id="createRoomBtn" type="button" class="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-sky-600 to-indigo-600 hover:from-sky-500 hover:to-indigo-500 text-white text-sm font-semibold shadow-sm transition flex items-center justify-center gap-2 active:scale-[0.99]">
+                <span>＋</span>
+                <span>新しいルームを作成</span>
+            </button>
+        </div>
+
+        <!-- ルーム一覧 -->
+        <div class="flex-1 overflow-y-auto p-3 space-y-1.5" id="roomList">
+            <!-- JavaScriptで動的にルーム一覧を描画 -->
+        </div>
+
+        <!-- ドキュメント同期コントロール -->
+        <div class="p-3 border-t border-slate-200 bg-slate-50/80 space-y-2">
+            <div class="flex items-center justify-between text-[11px] text-slate-500">
+                <span class="font-medium truncate" id="docSyncStatus">Doc：未同期</span>
+                <span id="docIdPreview" class="font-mono text-[10px] text-slate-400 truncate max-w-[110px]">1dQMhSlP2...</span>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+                <button id="loadFromDocBtn" type="button" class="py-2 px-2.5 rounded-lg bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 text-xs font-medium transition flex items-center justify-center gap-1">
+                    <span>⬇</span>
+                    <span>Doc読込</span>
+                </button>
+                <button id="saveToDocBtn" type="button" class="py-2 px-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-medium transition flex items-center justify-center gap-1 shadow-xs">
+                    <span>⬆</span>
+                    <span>JSON保存</span>
+                </button>
+            </div>
+            <button id="openSettingsBtn" type="button" class="w-full py-2 px-3 rounded-lg bg-slate-200/70 hover:bg-slate-200 text-slate-800 text-xs font-semibold transition flex items-center justify-center gap-1.5">
+                <span>⚙</span>
+                <span>API・モデル・検索設定</span>
+            </button>
+        </div>
+    </aside>
+
+    <!-- メインチャットエリア -->
+    <main class="flex-1 flex flex-col min-w-0 h-full bg-slate-50">
+        <!-- トップバー -->
+        <header class="h-14 px-4 bg-white border-b border-slate-200 flex items-center justify-between gap-2 shrink-0">
+            <div class="flex items-center gap-2.5 min-w-0">
+                <button id="openSidebarBtn" type="button" class="p-2 rounded-lg text-slate-600 hover:bg-slate-100 md:hidden" aria-label="メニューを開く">
+                    <span>☰</span>
+                </button>
+                <div class="min-w-0">
+                    <div class="flex items-center gap-2">
+                        <h2 id="currentRoomTitle" class="text-sm sm:text-base font-bold text-slate-900 truncate">新規チャットルーム</h2>
+                        <button id="renameRoomBtn" type="button" class="text-xs px-2 py-0.5 rounded-md text-slate-500 hover:text-slate-800 hover:bg-slate-100 transition shrink-0" title="ルーム名を変更">
+                            <span>名前変更</span>
+                        </button>
+                    </div>
+                    <p id="currentRoomMeta" class="text-[11px] text-slate-500 truncate">メッセージ 0件</p>
+                </div>
+            </div>
+
+            <!-- 右側アクション群 -->
+            <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+                <!-- Google検索連携トグル -->
+                <button id="searchToggleBtn" type="button" class="px-2.5 py-1.5 rounded-xl border text-xs font-semibold transition flex items-center gap-1.5 bg-sky-50 border-sky-200 text-sky-700" title="Google検索連携のON/OFF">
+                    <span>🔍</span>
+                    <span class="hidden sm:inline" id="searchToggleLabel">Google検索：ON</span>
+                </button>
+
+                <!-- 音声読み上げ停止ボタン -->
+                <button id="stopSpeechBtn" type="button" class="px-2.5 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-rose-50 hover:border-rose-200 hover:text-rose-600 text-slate-600 text-xs font-medium transition hidden items-center gap-1" title="読み上げを停止">
+                    <span>⏹</span>
+                    <span class="hidden sm:inline">停止</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- トースト / 通知バナー -->
+        <div id="toastBanner" class="hidden px-4 py-2 text-xs font-medium text-white bg-slate-800 flex items-center justify-between gap-2 shrink-0">
+            <span id="toastMessage">通知メッセージ</span>
+            <button id="closeToastBtn" type="button" class="text-slate-300 hover:text-white px-1">✕</button>
+        </div>
+
+        <!-- チャット履歴表示領域 -->
+        <div id="chatContainer" class="flex-1 overflow-y-auto p-3 sm:p-6 space-y-4">
+            <!-- メッセージがここに描画される -->
+        </div>
+
+        <!-- 入力エリア -->
+        <div class="p-3 sm:p-4 bg-white border-t border-slate-200 shrink-0">
+            <form id="chatForm" class="max-w-4xl mx-auto">
+                <div class="flex flex-col gap-2 rounded-2xl border border-slate-300 focus-within:border-sky-500 focus-within:ring-2 focus-within:ring-sky-500/20 bg-slate-50/70 p-2.5 transition">
+                    <textarea id="promptInput" rows="2" placeholder="gemini-4-hydrogen に質問や指示を入力...（Enterで送信 / Shift+Enterで改行）" class="w-full bg-transparent resize-none border-0 focus:ring-0 focus:outline-none text-sm text-slate-900 placeholder-slate-400 leading-relaxed max-h-40"></textarea>
+
+                    <div class="flex items-center justify-between gap-2 pt-1 border-t border-slate-200/70">
+                        <div class="flex items-center gap-2 text-[11px] text-slate-500 min-w-0">
+                            <span id="inputStatusHint" class="truncate">Google検索連携 有効</span>
+                        </div>
+
+                        <div class="flex items-center gap-2 shrink-0">
+                            <button id="sendBtn" type="submit" class="px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 disabled:bg-slate-300 disabled:cursor-not-allowed text-white text-xs sm:text-sm font-semibold shadow-xs transition flex items-center gap-1.5">
+                                <span>送信</span>
+                                <span>➤</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </main>
+</div>
+
+<!-- 設定モーダル -->
+<div id="settingsModal" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-lg max-h-[90vh] overflow-y-auto">
+        <div class="p-4 border-b border-slate-200 flex items-center justify-between">
+            <h3 class="text-base font-bold text-slate-900">API・モデル・Googleドキュメント設定</h3>
+            <button id="closeSettingsBtn" type="button" class="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100">✕</button>
+        </div>
+
+        <div class="p-4 space-y-4 text-sm">
+            <!-- モデル名 -->
+            <div>
+                <label for="modelInput" class="block text-xs font-semibold text-slate-700 mb-1">Gemini モデル名</label>
+                <input id="modelInput" type="text" class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:border-sky-500 focus:outline-none text-sm font-mono" placeholder="gemini-4-hydrogen">
+                <p class="text-[11px] text-slate-500 mt-1">指定モデル名: <span class="font-mono">gemini-4-hydrogen</span>（エンドポイント未対応時は設定からモデル名やプロキシを調整可能）</p>
+            </div>
+
+            <!-- Gemini API キー -->
+            <div>
+                <label for="apiKeyInput" class="block text-xs font-semibold text-slate-700 mb-1">Gemini API Key（任意・直接呼び出し用）</label>
+                <input id="apiKeyInput" type="password" class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:border-sky-500 focus:outline-none text-sm font-mono" placeholder="AIzaSy...">
+                <p class="text-[11px] text-slate-500 mt-1">入力するとブラウザからGemini REST APIへ直接リクエストを送信します（未入力時は添付のGroqAPIフォールバックも試行可能）。</p>
+            </div>
+
+            <!-- Google検索連携設定 -->
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5">
+                <div class="flex items-center justify-between">
+                    <label for="enableSearchCheckbox" class="text-xs font-bold text-slate-800">Google検索連携を有効にする</label>
+                    <input id="enableSearchCheckbox" type="checkbox" class="w-4 h-4 accent-sky-600 rounded">
+                </div>
+                <div>
+                    <label for="customSearchUrlInput" class="block text-xs font-semibold text-slate-700 mb-1">カスタム検索エンドポイント（任意）</label>
+                    <input id="customSearchUrlInput" type="text" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white focus:border-sky-500 focus:outline-none text-xs font-mono" placeholder="例：https://.../search?q=">
+                    <p class="text-[11px] text-slate-500 mt-1">未設定時はGeminiのGoogle Search Grounding（`google_search`）および公開検索スニペット取得を自動併用します。</p>
+                </div>
+            </div>
+
+            <!-- Googleドキュメント保存設定 -->
+            <div class="p-3 rounded-xl bg-emerald-50/50 border border-emerald-200/80 space-y-2.5">
+                <label for="docIdInput" class="block text-xs font-semibold text-slate-800">Googleドキュメント ID</label>
+                <input id="docIdInput" type="text" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white focus:border-emerald-500 focus:outline-none text-xs font-mono" placeholder="1dQMhSlP2_JUmxA-2YZ2dc2QyWzH0BO2humfPnEhOcJo">
+
+                <div class="flex items-center justify-between pt-1">
+                    <label for="useSecondDocApiCheckbox" class="text-xs font-medium text-slate-700">DocAPI_2 を使用する（既定：DocAPI_1）</label>
+                    <input id="useSecondDocApiCheckbox" type="checkbox" class="w-4 h-4 accent-emerald-600 rounded">
+                </div>
+
+                <div class="flex items-center justify-between">
+                    <label for="autoSaveDocCheckbox" class="text-xs font-medium text-slate-700">メッセージ送信・編集時に自動JSON保存</label>
+                    <input id="autoSaveDocCheckbox" type="checkbox" class="w-4 h-4 accent-emerald-600 rounded">
+                </div>
+
+                <div class="flex items-center justify-between">
+                    <label for="autoSyncDocCheckbox" class="text-xs font-medium text-slate-700">起動時・送信前取得＆AI応答後自動保存</label>
+                    <input id="autoSyncDocCheckbox" type="checkbox" class="w-4 h-4 accent-emerald-600 rounded">
+                </div>
+
+                <div class="flex items-center justify-between">
+                    <label for="autoRegenerateOnEditCheckbox" class="text-xs font-medium text-slate-700">投稿編集時にAI応答を自動再生成</label>
+                    <input id="autoRegenerateOnEditCheckbox" type="checkbox" class="w-4 h-4 accent-emerald-600 rounded">
+                </div>
+            </div>
+
+            <!-- システムプロンプト -->
+            <div>
+                <label for="systemPromptInput" class="block text-xs font-semibold text-slate-700 mb-1">システムプロンプト</label>
+                <textarea id="systemPromptInput" rows="3" class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:border-sky-500 focus:outline-none text-xs leading-relaxed"></textarea>
+            </div>
+
+            <!-- 音声読み上げ設定 -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                    <label for="voiceRateInput" class="block text-xs font-semibold text-slate-700 mb-1">読み上げ速度（<span id="voiceRateValue">1.0</span>x）</label>
+                    <input id="voiceRateInput" type="range" min="0.6" max="1.8" step="0.1" value="1.0" class="w-full accent-sky-600">
+                </div>
+                <div>
+                    <label for="voicePitchInput" class="block text-xs font-semibold text-slate-700 mb-1">読み上げ高さ（<span id="voicePitchValue">1.0</span>）</label>
+                    <input id="voicePitchInput" type="range" min="0.5" max="1.5" step="0.1" value="1.0" class="w-full accent-sky-600">
+                </div>
+            </div>
+        </div>
+
+        <div class="p-4 border-t border-slate-200 flex items-center justify-between gap-2 bg-slate-50 rounded-b-2xl">
+            <button id="exportJsonBtn" type="button" class="px-3 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-xs font-semibold text-slate-700 transition">
+                JSONをダウンロード
+            </button>
+            <div class="flex items-center gap-2">
+                <button id="cancelSettingsBtn" type="button" class="px-4 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-xs font-semibold text-slate-700 transition">
+                    キャンセル
+                </button>
+                <button id="saveSettingsBtn" type="button" class="px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-xs font-semibold text-white shadow-xs transition">
+                    保存して適用
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- カスタム入力モーダル（ルーム名変更・JSON確認用） -->
+<div id="promptModal" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-md overflow-hidden">
+        <div class="p-4 border-b border-slate-200">
+            <h3 id="promptModalTitle" class="text-base font-bold text-slate-900">ルーム名の変更</h3>
+        </div>
+        <div class="p-4 space-y-3">
+            <p id="promptModalDesc" class="text-xs text-slate-600"></p>
+            <input id="promptModalInput" type="text" class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:border-sky-500 focus:outline-none text-sm">
+            <pre id="promptModalPre" class="hidden max-h-60 overflow-auto p-3 rounded-xl bg-slate-900 text-emerald-300 text-xs font-mono whitespace-pre-wrap"></pre>
+        </div>
+        <div class="p-4 border-t border-slate-200 flex justify-end gap-2 bg-slate-50">
+            <button id="promptModalCancelBtn" type="button" class="px-4 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-xs font-semibold text-slate-700">
+                <span>閉じる</span>
+            </button>
+            <button id="promptModalConfirmBtn" type="button" class="px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-xs font-semibold text-white">
+                <span>確定</span>
+            </button>
+        </div>
+    </div>
+</div>
+
+<script src="https://e24028.github.io/javascript.js"></script>
+<script>
+// =========================================================================
+// 定数・初期状態管理
+// =========================================================================
+const STORAGE_KEY = 'gemini4_hydrogen_studio_state_v1';
+const DEFAULT_DOC_ID = '1dQMhSlP2_JUmxA-2YZ2dc2QyWzH0BO2humfPnEhOcJo';
+const DEFAULT_MODEL = 'gemini-4-hydrogen';
+
+function createInitialState()
+{
+    const initialRoomId = 'room_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7);
+    return {
+        app: 'Gemini-4-Hydrogen AI Chat Studio',
+        version: '1.0.0',
+        updatedAt: new Date().toISOString(),
+        activeRoomId: initialRoomId,
+        settings: {
+            model: DEFAULT_MODEL,
+            apiKey: '',
+            enableSearch: true,
+            customSearchUrl: '',
+            docId: DEFAULT_DOC_ID,
+            useSecondDocApi: false,
+            autoSaveDoc: false,
+            autoSyncDoc: true,
+            autoRegenerateOnEdit: true,
+            systemPrompt: 'あなたは優秀で親切なAIアシスタント「Gemini-4-Hydrogen」です。正確でわかりやすく、構造化された日本語で回答してください。',
+            voiceRate: 1.0,
+            voicePitch: 1.0
+        },
+        rooms: [
+            {
+                id: initialRoomId,
+                title: '新規チャット',
+                createdAt: new Date().toISOString(),
+                updatedAt: new Date().toISOString(),
+                messages: [
+                    {
+                        id: 'msg_' + Date.now(),
+                        role: 'assistant',
+                        content: 'こんにちは！**gemini-4-hydrogen** チャットスタジオへようこそ。\n\n左メニューから新しいルームの作成、Googleドキュメント（ID：`1dQMhSlP2_JUmxA-2YZ2dc2QyWzH0BO2humfPnEhOcJo`）へのJSON保存・読み込みができます。各メッセージの「コピー」「編集」「音声出力」ボタンもご利用いただけます。',
+                        timestamp: new Date().toISOString(),
+                        searchResults: []
+                    }
+                ]
+            }
+        ]
+    };
+}
+
+let state = loadLocalState();
+let editingMessageId = null;
+let currentUtterance = null;
+let promptModalCallback = null;
+
+// =========================================================================
+// ユーティリティ・通知・モーダル制御
+// =========================================================================
+function showToast(message, type = 'info')
+{
+    try
+    {
+        const banner = s('toastBanner');
+        const msgEl = s('toastMessage');
+        if (!banner || !msgEl)
+        {
+            return;
+        }
+
+        banner.classList.remove('hidden', 'bg-slate-800', 'bg-emerald-700', 'bg-rose-700', 'bg-amber-700');
+        if (type === 'success')
+        {
+            banner.classList.add('bg-emerald-700');
+        } else if (type === 'error') {
+            banner.classList.add('bg-rose-700');
+        } else if (type === 'warn') {
+            banner.classList.add('bg-amber-700');
+        } else {
+            banner.classList.add('bg-slate-800');
+        }
+
+        msgEl.textContent = message;
+        banner.classList.remove('hidden');
+
+        clearTimeout(showToast._timer);
+        showToast._timer = setTimeout(
+            () => {
+                banner.classList.add('hidden');
+            }, 4000
+        );
+    } catch (err) {
+        console.error('トースト表示エラー：', err);
+    }
+}
+
+function updateDocSyncStatus(label)
+{
+    const statusEl = s('docSyncStatus');
+    const idPreviewEl = s('docIdPreview');
+
+    if (statusEl)
+    {
+        statusEl.textContent = label;
+    }
+
+    if (idPreviewEl)
+    {
+        const currentDocId = state.settings.docId || DEFAULT_DOC_ID;
+        idPreviewEl.textContent = currentDocId.length > 12 ? currentDocId.slice(0, 12) + '...' : currentDocId;
+    }
+}
+
+function escapeHtml(str)
+{
+    return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+}
+
+// 軽量Markdown＆コードブロックフォーマッタ
+function formatMessageHtml(rawText)
+{
+    const text = String(rawText || '');
+
+    try
+    {
+        if (typeof marked !== 'undefined' && typeof marked.parse === 'function')
+        {
+            const renderer = new marked.Renderer();
+
+            // リンクを新規タブで安全に開く
+            renderer.link = function(href, title, linkText) {
+                const safeHref = escapeHtml(href || '');
+                const safeTitle = title ? ` title="${escapeHtml(title)}"` : '';
+                return `<a href="${safeHref}" target="_blank" rel="noopener noreferrer"${safeTitle}>${linkText}</a>`;
+            };
+
+            // コードブロックに言語ラベルを付与
+            renderer.code = function(code, infostring, escaped) {
+                const rawCode = typeof code === 'object' && code !== null ? (code.text || '') : String(code || '');
+                const langRaw = typeof code === 'object' && code !== null
+                    ? (code.lang || infostring || 'code')
+                    : (infostring || 'code');
+                const lang = String(langRaw).trim().split(/\s+/)[0] || 'code';
+                const cleanCode = rawCode.replace(/\n$/, '');
+
+                return `
+                    <div class="my-2.5 rounded-xl overflow-hidden border border-slate-700 bg-slate-900 text-slate-100">
+                        <div class="px-3 py-1.5 bg-slate-800 text-[11px] font-mono text-slate-300 flex items-center justify-between">
+                            <span>${escapeHtml(lang)}</span>
+                        </div>
+                        <pre class="!m-0 !border-0 !rounded-none p-3 overflow-x-auto text-xs leading-relaxed"><code>${escapeHtml(cleanCode)}</code></pre>
+                    </div>
+                `;
+            };
+
+            return marked.parse(text,
+                {
+                    gfm: true,
+                    breaks: true,
+                    renderer: renderer
+                }
+            );
+        }
+    } catch (err) {
+        console.warn('marked.js パースに失敗したためフォールバック描画を使用：', err);
+    }
+
+    // marked.js 未読み込み時のフォールバック
+    const codeBlocks = [];
+    const withPlaceholders = text.replace(/```([a-zA-Z0-9_-]*)\n([\s\S]*?)```/g,
+        (match, lang, code) => {
+            const idx = codeBlocks.length;
+            codeBlocks.push(
+                {
+                    lang: (lang || 'code').trim(),
+                    code: code.replace(/\n$/, '')
+                }
+            );
+            return `@@CODEBLOCK_${idx}@@`;
+        }
+    );
+
+    let html = escapeHtml(withPlaceholders);
+    html = html.replace(/`([^`\n]+)`/g, '<code>$1</code>');
+    html = html.replace(/\*\*([^*\n]+)\*\*/g, '<strong>$1</strong>');
+    html = html.replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1" target="_blank" rel="noopener noreferrer">$1</a>');
+    html = html.replace(/\n/g, '<br>');
+
+    html = html.replace(/@@CODEBLOCK_(\d+)@@/g,
+        (match, indexStr) => {
+            const block = codeBlocks[Number(indexStr)];
+
+            if (!block)
+            {
+                return match;
+            }
+
+            return `
+                <div class="my-2.5 rounded-xl overflow-hidden border border-slate-700 bg-slate-900 text-slate-100">
+                    <div class="px-3 py-1.5 bg-slate-800 text-[11px] font-mono text-slate-300 flex items-center justify-between">
+                        <span>${escapeHtml(block.lang)}</span>
+                    </div>
+                    <pre class="!m-0 !border-0 !rounded-none p-3 overflow-x-auto text-xs leading-relaxed"><code>${escapeHtml(block.code)}</code></pre>
+                </div>
+            `;
+        }
+    );
+
+    return html;
+}
+
+function openPromptModal(
+    {
+        title,
+        desc = '',
+        defaultValue = '',
+        preText = '',
+        showInput = true,
+        confirmText = '確定',
+        onConfirm = null
+    }
+) {
+    const modal = s('promptModal');
+    const titleEl = s('promptModalTitle');
+    const descEl = s('promptModalDesc');
+    const inputEl = s('promptModalInput');
+    const preEl = s('promptModalPre');
+    const confirmBtn = s('promptModalConfirmBtn');
+
+    titleEl.textContent = title;
+    descEl.textContent = desc;
+    descEl.classList.toggle('hidden', !desc);
+
+    if (showInput)
+    {
+        inputEl.classList.remove('hidden');
+        inputEl.value = defaultValue;
+    } else {
+        inputEl.classList.add('hidden');
+    }
+
+    if (preText)
+    {
+        preEl.classList.remove('hidden');
+        preEl.textContent = preText;
+    } else {
+        preEl.classList.add('hidden');
+        preEl.textContent = '';
+    }
+
+    confirmBtn.textContent = confirmText;
+    promptModalCallback = onConfirm;
+
+    modal.classList.remove('hidden');
+    modal.classList.add('flex');
+
+    if (showInput)
+    {
+        setTimeout(
+            () => {
+                inputEl.focus();
+                inputEl.select();
+            }, 50
+        );
+    }
+}
+
+function closePromptModal()
+{
+    const modal = s('promptModal');
+    modal.classList.add('hidden');
+    modal.classList.remove('flex');
+    promptModalCallback = null;
+}
+
+// =========================================================================
+// 状態保存・読み込み（LocalStorage & Googleドキュメント）
+// =========================================================================
+function loadLocalState()
+{
+    try
+    {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw)
+        {
+            return createInitialState();
+        }
+        const parsed = JSON.parse(raw);
+        const base = createInitialState();
+
+        return {
+            ...base,
+            ...parsed,
+            settings: {
+                ...base.settings,
+                ...(parsed.settings || {})
+            },
+            rooms: Array.isArray(parsed.rooms) && parsed.rooms.length > 0 ? parsed.rooms : base.rooms
+        };
+    } catch (err) {
+        console.error('ローカル状態の読み込みに失敗：', err);
+        return createInitialState();
+    }
+}
+
+function saveLocalState()
+{
+    try
+    {
+        state.updatedAt = new Date().toISOString();
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    } catch (err) {
+        console.error('ローカル保存エラー：', err);
+        showToast('ブラウザへの保存に失敗しました', 'error');
+    }
+}
+
+function buildExportPayload()
+{
+    return {
+        exportedAt: new Date().toISOString(),
+        app: state.app,
+        version: state.version,
+        activeRoomId: state.activeRoomId,
+        settings: {
+            model: state.settings.model,
+            enableSearch: state.settings.enableSearch,
+            customSearchUrl: state.settings.customSearchUrl,
+            docId: state.settings.docId,
+            systemPrompt: state.settings.systemPrompt
+        },
+        rooms: state.rooms
+    };
+}
+
+// GoogleドキュメントへJSON保存（javascript.js の saveDoc / Object.prototype.saveToDoc 活用）
+async function saveChatJsonToGoogleDoc(silent = false)
+{
+    const docId = (state.settings.docId || DEFAULT_DOC_ID).trim();
+    const useSecondApi = Boolean(state.settings.useSecondDocApi);
+    const payload = buildExportPayload();
+    const jsonText = JSON.stringify(payload, null, 4);
+
+    saveLocalState();
+    updateDocSyncStatus('Doc：保存中...');
+
+    try {
+        if (typeof saveDoc === 'function')
+        {
+            await saveDoc(jsonText, useSecondApi, docId);
+        } else {
+            const baseApi = useSecondApi ? DocAPI_2 : DocAPI_1;
+            const res = await fetch(baseApi + encodeURIComponent(docId),
+                {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'text/plain'
+                    },
+                    body: JSON.stringify({ text: jsonText }, null, 4)
+                }
+            );
+
+            if (!res.ok)
+            {
+                throw new Error(`HTTP ${res.status}`);
+            }
+        }
+
+        const nowLabel = new Date().toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit' });
+        updateDocSyncStatus(`Doc：保存済（${nowLabel}）`);
+        if (!silent)
+        {
+            showToast(`Googleドキュメント（${docId.slice(0, 8)}...）にJSONを保存しました`, 'success');
+        }
+        return true;
+    } catch (err) {
+        console.error('Googleドキュメント保存エラー：', err);
+        updateDocSyncStatus('Doc：保存エラー');
+        if (!silent)
+        {
+            showToast(`Googleドキュメント保存に失敗しました：${err.message || err}`, 'error');
+        }
+        return false;
+    }
+}
+
+// GoogleドキュメントからJSON読み込み（javascript.js の fetchDoc 活用）
+async function loadChatJsonFromGoogleDoc(options = {})
+{
+    const silent = Boolean(options.silent);
+    const preserveActiveRoom = Boolean(options.preserveActiveRoom);
+    const docId = (state.settings.docId || DEFAULT_DOC_ID).trim();
+    const useSecondApi = Boolean(state.settings.useSecondDocApi);
+
+    updateDocSyncStatus('Doc：読込中...');
+    try
+    {
+        let rawText = '';
+        if (typeof fetchDoc === 'function')
+        {
+            rawText = await fetchDoc(useSecondApi, docId);
+        } else {
+            const baseApi = useSecondApi ? DocAPI_2 : DocAPI_1;
+            const res = await fetch(baseApi + encodeURIComponent(docId));
+            if (!res.ok)
+            {
+                throw new Error(`HTTP ${res.status}`);
+            }
+            const json = await res.json();
+            rawText = json.text || '';
+        }
+
+        if (!rawText || !rawText.trim())
+        {
+            updateDocSyncStatus('Doc：空データ');
+            if (!silent)
+            {
+                showToast('Googleドキュメントに保存されたJSONデータが見つかりませんでした', 'warn');
+            }
+            return false;
+        }
+
+        const parsed = JSON.parse(rawText);
+        if (!parsed || !Array.isArray(parsed.rooms) || parsed.rooms.length === 0)
+        {
+            throw new Error('有効なチャットルーム配列が含まれていません');
+        }
+
+        const previousActiveRoomId = state.activeRoomId;
+        state.rooms = parsed.rooms;
+        if (preserveActiveRoom && state.rooms.some(r => r.id === previousActiveRoomId))
+        {
+            state.activeRoomId = previousActiveRoomId;
+        } else {
+            state.activeRoomId = state.rooms.some(r => r.id === parsed.activeRoomId)
+                ? parsed.activeRoomId
+                : state.rooms[0].id;
+        }
+
+        if (parsed.settings)
+        {
+            state.settings.model = parsed.settings.model || state.settings.model;
+
+            if (typeof parsed.settings.enableSearch === 'boolean')
+            {
+                state.settings.enableSearch = parsed.settings.enableSearch;
+            }
+
+            if (parsed.settings.systemPrompt)
+            {
+                state.settings.systemPrompt = parsed.settings.systemPrompt;
+            }
+        }
+
+        editingMessageId = null;
+        saveLocalState();
+        renderAll();
+        const nowLabel = new Date().toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit' });
+        updateDocSyncStatus(`Doc：読込済（${nowLabel}）`);
+
+        if (!silent)
+        {
+            showToast(`Googleドキュメントから「${state.rooms.length}」ルームを復元しました`, 'success');
+        }
+
+        return true;
+    } catch (err) {
+        console.error('Googleドキュメント読込エラー：', err);
+        updateDocSyncStatus('Doc：読込エラー');
+
+        if (!silent)
+        {
+            showToast(`Googleドキュメント読み込みに失敗しました：${err.message || err}`, 'error');
+        }
+        return false;
+    }
+}
+
+// =========================================================================
+// ルーム管理ロジック
+// =========================================================================
+function getActiveRoom()
+{
+    let room = state.rooms.find(r => r.id === state.activeRoomId);
+
+    if (!room)
+    {
+        room = state.rooms[0];
+
+        if (room)
+        {
+            state.activeRoomId = room.id;
+        }
+    }
+    return room;
+}
+
+function createNewRoom(customTitle = null)
+{
+    const roomIndex = state.rooms.length + 1;
+    const newId = 'room_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+    const title = (customTitle && customTitle.trim()) || `チャットルーム #${roomIndex}`;
+
+    const newRoom = {
+        id: newId,
+        title: title,
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+        messages: [
+            {
+                id: 'msg_' + Date.now(),
+                role: 'assistant',
+                content: `新しいルーム「**${title}**」を作成しました。どのようなお手伝いができますか？`,
+                timestamp: new Date().toISOString(),
+                searchResults: []
+            }
+        ]
+    };
+
+    state.rooms.unshift(newRoom);
+    state.activeRoomId = newId;
+    editingMessageId = null;
+    saveLocalState();
+    renderAll();
+    showToast(`ルーム「${title}」を作成しました`, 'success');
+
+    if (state.settings.autoSaveDoc)
+    {
+        saveChatJsonToGoogleDoc(true);
+    }
+}
+
+function switchRoom(roomId)
+{
+    if (!state.rooms.some(r => r.id === roomId))
+    {
+        return;
+    }
+    state.activeRoomId = roomId;
+    editingMessageId = null;
+    saveLocalState();
+    renderAll();
+    closeMobileSidebar();
+}
+
+function deleteRoom(roomId)
+{
+    if (state.rooms.length <= 1)
+    {
+        showToast('最後の1つのルームは削除できません', 'warn');
+        return;
+    }
+
+    const target = state.rooms.find(r => r.id === roomId);
+    state.rooms = state.rooms.filter(r => r.id !== roomId);
+
+    if (state.activeRoomId === roomId)
+    {
+        state.activeRoomId = state.rooms[0].id;
+    }
+
+    editingMessageId = null;
+    saveLocalState();
+    renderAll();
+    showToast(`ルーム「${target ? target.title : ''}」を削除しました`, 'info');
+}
+
+// =========================================================================
+// Google検索連携（Web検索スニペット取得＆Gemini Grounding）
+// =========================================================================
+async function performGoogleSearch(query)
+{
+    if (!state.settings.enableSearch || !query.trim())
+    {
+        return [];
+    }
+
+    const results = [];
+    const trimmedQuery = query.trim();
+
+    try
+    {
+        // 1. カスタム検索エンドポイントが設定されている場合
+        if (state.settings.customSearchUrl && state.settings.customSearchUrl.trim())
+        {
+            const baseUrl = state.settings.customSearchUrl.trim();
+            const targetUrl = baseUrl.includes('{query}')
+                ? baseUrl.replace('{query}', encodeURIComponent(trimmedQuery))
+                : baseUrl + encodeURIComponent(trimmedQuery);
+
+            const res = await fetch(targetUrl);
+            if (res.ok)
+            {
+                const contentType = res.headers.get('content-type') || '';
+                if (contentType.includes('application/json'))
+                {
+                    const data = await res.json();
+                    const items = Array.isArray(data.items) ? data.items : (Array.isArray(data.results) ? data.results : []);
+                    items.slice(0, 4).forEach(
+                        (item) => {
+                            results.push(
+                                {
+                                    title: item.title || '検索結果',
+                                    url: item.link || item.url || '',
+                                    snippet: item.snippet || item.description || ''
+                                }
+                            );
+                        }
+                    );
+                } else {
+                    const txt = await res.text();
+                    if (txt)
+                    {
+                        results.push(
+                            {
+                                title: `検索結果：${trimmedQuery}`,
+                                url: targetUrl,
+                                snippet: txt.slice(0, 400)
+                            }
+                        );
+                    }
+                }
+            }
+        }
+
+        // 2. フォールバックとして Wikipedia / DuckDuckGo Instant Answer API を利用し公開情報を補完
+        if (results.length === 0)
+        {
+            const wikiUrl = `https://ja.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(trimmedQuery)}&format=json&origin=*&srlimit=3`;
+            const wikiRes = await fetch(wikiUrl);
+            if (wikiRes.ok)
+            {
+                const wikiData = await wikiRes.json();
+                const searchItems = (wikiData.query && wikiData.query.search) || [];
+                searchItems.forEach(
+                    (item) => {
+                        const cleanSnippet = String(item.snippet || '').replace(/<[^>]+>/g, '');
+                        results.push(
+                            {
+                                title: item.title,
+                                url: `https://ja.wikipedia.org/wiki/${encodeURIComponent(item.title)}`,
+                                snippet: cleanSnippet
+                            }
+                        );
+                    }
+                );
+            }
+        }
+    } catch (err) {
+        console.warn('外部検索補助の取得中の警告：', err);
+    }
+
+    return results;
+}
+
+// =========================================================================
+// gemini-4-hydrogen / AI応答生成ロジック
+// =========================================================================
+async function generateHydrogenResponse(room, userPrompt, searchResults = [])
+{
+    const modelName = (state.settings.model || DEFAULT_MODEL).trim();
+    const apiKey = (state.settings.apiKey || '').trim();
+
+    // 直近の会話履歴を構築（最新10件）
+    const recentMessages = room.messages.slice(-10);
+
+    // 検索結果がある場合はコンテキストとしてシステム指示またはプロンプトに付与
+    let searchContext = '';
+    if (searchResults.length > 0)
+    {
+        const formattedRefs = searchResults.map(
+            (r, i) => {
+                return `[${i + 1}] ${r.title}（${r.url}）\n概要：${r.snippet}`;
+            }
+        ).join('\n\n');
+        searchContext = `\n\n【Google検索連携コンテキスト】\n以下の検索結果を参考に回答し、必要に応じて出典を明記してください：\n${formattedRefs}`;
+    }
+
+    const effectiveSystemPrompt = (state.settings.systemPrompt || '') + searchContext;
+
+    // Gemini REST API へ直接リクエスト（APIキー設定時）
+    if (apiKey)
+    {
+        const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelName)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+
+        const contents = recentMessages.map(
+            (m) => (
+                {
+                    role: m.role === 'assistant' ? 'model' : 'user',
+                    parts: [{ text: m.content }]
+                }
+            )
+        );
+
+        const bodyPayload = {
+            systemInstruction: {
+                parts: [
+                    {
+                        text: effectiveSystemPrompt
+                    }
+                ]
+            },
+            contents: contents
+        };
+
+        // Google検索連携が有効な場合は google_search ツールを付与
+        if (state.settings.enableSearch)
+        {
+            bodyPayload.tools = [{ google_search: {} }];
+        }
+
+        const response = await fetch(endpoint,
+            {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(bodyPayload)
+            }
+        );
+
+        const data = await response.json();
+        if (!response.ok)
+        {
+            const apiErrMsg = (data && data.error && data.error.message) || `HTTP ${response.status}`;
+            throw new Error(`Gemini API（${modelName}）エラー：${apiErrMsg}`);
+        }
+
+        const candidate = data.candidates && data.candidates[0];
+        const parts = (candidate && candidate.content && candidate.content.parts) || [];
+        const textOut = parts.map(p => p.text || '').join('\n').trim();
+
+        // Grounding メタデータから参照URLを抽出
+        const groundingChunks = (candidate && candidate.groundingMetadata && candidate.groundingMetadata.groundingChunks) || [];
+        const extractedSources = groundingChunks.filter(
+            (c) => {
+                return (c.web && c.web.uri);
+            }
+        ).map(
+            (c) => (
+                {
+                    title: c.web.title || c.web.uri,
+                    url: c.web.uri,
+                    snippet: 'Gemini Google Search Grounding ソース'
+                }
+            )
+        );
+
+        const mergedSources = extractedSources.length > 0 ? extractedSources : searchResults;
+
+        return {
+            text: textOut || '（空の応答が返されました）',
+            searchResults: mergedSources
+        };
+    }
+
+    // APIキー未設定時は添付 javascript.js の askAI を利用
+    if (typeof askAI === 'function')
+    {
+        const combinedPrompt = `[Model Requested：${modelName}]\n${userPrompt}`;
+        const replyText = await askAI(effectiveSystemPrompt, combinedPrompt);
+        return {
+            text: replyText,
+            searchResults: searchResults
+        };
+    }
+
+    throw new Error('Gemini APIキーが設定されておらず、フォールバックAI関数も利用できません。設定画面からAPIキーを入力してください。');
+}
+
+// =========================================================================
+// メッセージ送信・編集・コピー・音声出力
+// =========================================================================
+async function handleSendMessage(event)
+{
+    event.preventDefault();
+
+    const inputEl = s('promptInput');
+    const sendBtn = s('sendBtn');
+    const promptText = (inputEl.value || '').trim();
+
+    if (!promptText)
+    {
+        return;
+    }
+
+    const currentRoomBeforeSync = getActiveRoom();
+    if (!currentRoomBeforeSync)
+    {
+        return;
+    }
+    const targetRoomId = currentRoomBeforeSync.id;
+    const targetRoomFallbackTitle = currentRoomBeforeSync.title;
+
+    sendBtn.disabled = true;
+
+    try
+    {
+        // 送信処理前に自動でドキュメントからデータを取得
+        if (state.settings.autoSyncDoc)
+        {
+            await loadChatJsonFromGoogleDoc(
+                {
+                    silent: true,
+                    preserveActiveRoom: true
+                }
+            );
+        }
+
+        let room = state.rooms.find(r => r.id === targetRoomId);
+
+        if (!room)
+        {
+            room = {
+                id: targetRoomId,
+                title: targetRoomFallbackTitle || `新規チャット${state.rooms.length + 1}`,
+                createdAt: new Date().toISOString(),
+                updatedAt: new Date().toISOString(),
+                messages: []
+            };
+            state.rooms.unshift(room);
+        }
+        state.activeRoomId = room.id;
+
+        // ユーザーメッセージを追加
+        const userMsg = {
+            id: 'msg_' + Date.now() + '_u',
+            role: 'user',
+            content: promptText,
+            timestamp: new Date().toISOString(),
+            searchResults: []
+        };
+
+        room.messages.push(userMsg);
+        room.updatedAt = new Date().toISOString();
+
+        // 最初のユーザー発言ならルーム名を自動更新（デフォルト名の場合）
+        if (room.messages.filter(m => m.role === 'user').length === 1 && room.title.startsWith('チャットルーム #'))
+        {
+            room.title = promptText.slice(0, 24) + (promptText.length > 24 ? '...' : '');
+        }
+
+        inputEl.value = '';
+        inputEl.style.height = 'auto';
+        editingMessageId = null;
+        saveLocalState();
+        renderAll();
+
+        // ローディング表示用の一時メッセージ
+        const loadingId = 'msg_' + Date.now() + '_loading';
+        room.messages.push(
+            {
+                id: loadingId,
+                role: 'assistant',
+                content: state.settings.enableSearch
+                    ? `🔍 Google検索連携を実行し、**${state.settings.model}** で応答を生成中...`
+                    : `⚡ **${state.settings.model}** で応答を生成中...`,
+                timestamp: new Date().toISOString(),
+                isLoading: true,
+                searchResults: []
+            }
+        );
+        renderChatMessages();
+
+        const searchResults = state.settings.enableSearch ? await performGoogleSearch(promptText) : [];
+        const aiResult = await generateHydrogenResponse(room, promptText, searchResults);
+
+        // ローディングメッセージを実応答に置換
+        room.messages = room.messages.filter(m => m.id !== loadingId);
+        room.messages.push(
+            {
+                id: 'msg_' + Date.now() + '_a',
+                role: 'assistant',
+                content: aiResult.text,
+                timestamp: new Date().toISOString(),
+                searchResults: aiResult.searchResults || []
+            }
+        );
+        room.updatedAt = new Date().toISOString();
+
+        saveLocalState();
+        renderAll();
+
+        // AI応答後に自動でデータを保存
+        if (state.settings.autoSaveDoc || state.settings.autoSyncDoc)
+        {
+            await saveChatJsonToGoogleDoc(true);
+        }
+    } catch (err) {
+        console.error('メッセージ生成エラー：', err);
+        const room = getActiveRoom();
+        if (room)
+        {
+            room.messages = room.messages.filter(m => !m.isLoading);
+            room.messages.push(
+                {
+                    id: 'msg_' + Date.now() + '_err',
+                    role: 'assistant',
+                    content: `⚠️ 応答の生成中にエラーが発生しました。\n\n詳細： ${err.message || err}\n\n※ 右上の「⚙ API・モデル・検索設定」からAPIキーやモデル名をご確認ください。`,
+                    timestamp: new Date().toISOString(),
+                    searchResults: []
+                }
+            );
+            room.updatedAt = new Date().toISOString();
+            saveLocalState();
+            renderAll();
+        }
+        showToast(err.message || '応答生成エラー', 'error');
+    } finally {
+        sendBtn.disabled = false;
+        inputEl.focus();
+    }
+}
+async function createNewRoom(customTitle = null)
+{
+    const targetCustomTitle = (customTitle && customTitle.trim()) || '';
+
+    // 新規ルーム作成時に自動でドキュメントからデータを取得
+    if (state.settings.autoSyncDoc)
+    {
+        await loadChatJsonFromGoogleDoc(
+            {
+                silent: true,
+                preserveActiveRoom: false
+            }
+        );
+    }
+
+    const roomIndex = state.rooms.length + 1;
+    const newId = 'room_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+    const title = targetCustomTitle || `新規チャット#${roomIndex}`;
+
+    const newRoom = {
+        id: newId,
+        title: title,
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+        messages: [
+            {
+                id: 'msg_' + Date.now(),
+                role: 'assistant',
+                content: `新しいルーム「**${title}**」を作成しました。どのようなお手伝いができますか？`,
+                timestamp: new Date().toISOString(),
+                searchResults: []
+            }
+        ]
+    };
+
+    state.rooms.unshift(newRoom);
+    state.activeRoomId = newId;
+    editingMessageId = null;
+    saveLocalState();
+    renderAll();
+    showToast(`ルーム「${title}」を作成しました`, 'success');
+
+    // 新規ルーム作成時に自動でドキュメントへ保存
+    if (state.settings.autoSaveDoc || state.settings.autoSyncDoc)
+    {
+        await saveChatJsonToGoogleDoc(true);
+    }
+}
+
+async function saveEditedMessage(messageId, newContent)
+{
+    const roomBeforeSync = getActiveRoom();
+    if (!roomBeforeSync)
+    {
+        return;
+    }
+    const targetRoomId = roomBeforeSync.id;
+
+    const trimmed = (newContent || '').trim();
+    if (!trimmed)
+    {
+        showToast('空のメッセージにはできません', 'warn');
+        return;
+    }
+
+    // 編集時に自動でドキュメントからデータを取得
+    if (state.settings.autoSyncDoc)
+    {
+        await loadChatJsonFromGoogleDoc(
+            {
+                silent: true,
+                preserveActiveRoom: true
+            }
+        );
+    }
+
+    const room = state.rooms.find(r => r.id === targetRoomId) || getActiveRoom();
+    if (!room)
+    {
+        return;
+    }
+    state.activeRoomId = room.id;
+
+    const msgIndex = room.messages.findIndex(m => m.id === messageId);
+    if (msgIndex === -1)
+    {
+        return;
+    }
+
+    const target = room.messages[msgIndex];
+    target.content = trimmed;
+    target.editedAt = new Date().toISOString();
+    room.updatedAt = new Date().toISOString();
+    editingMessageId = null;
+
+    const shouldRegenerate = Boolean(state.settings.autoRegenerateOnEdit);
+    let promptForRegen = '';
+    let loadingId = '';
+
+    if (shouldRegenerate)
+    {
+        if (target.role === 'user')
+        {
+            // 編集したユーザー投稿より後の既存メッセージを差し替えるため切り詰め
+            room.messages = room.messages.slice(0, msgIndex + 1);
+            promptForRegen = trimmed;
+        } else {
+            // アシスタント応答を編集した場合は直前のユーザー発言を参照して再生成
+            let prevUserMsg = '';
+            for (let i = msgIndex - 1; i >= 0; i--)
+            {
+                if (room.messages[i].role === 'user')
+                {
+                    prevUserMsg = room.messages[i].content || '';
+                    break;
+                }
+            }
+            promptForRegen = prevUserMsg || `${trimmed}\n\n上記の回答をさらに改善・再生成してください。`;
+            room.messages = room.messages.slice(0, msgIndex);
+        }
+
+        loadingId = 'msg_' + Date.now() + '_regen_loading';
+        room.messages.push(
+            {
+                id: loadingId,
+                role: 'assistant',
+                content: state.settings.enableSearch
+                    ? `🔍 編集内容をもとにGoogle検索連携を実行し、**${state.settings.model}** で再生成中...`
+                    : `⚡ 編集内容をもとに **${state.settings.model}** で再生成中...`,
+                timestamp: new Date().toISOString(),
+                isLoading: true,
+                searchResults: []
+            }
+        );
+    }
+
+    saveLocalState();
+    renderAll();
+
+    if (!shouldRegenerate)
+    {
+        showToast('メッセージを編集しました', 'success');
+        if (state.settings.autoSaveDoc || state.settings.autoSyncDoc)
+        {
+            await saveChatJsonToGoogleDoc(true);
+        }
+        return;
+    }
+
+    const sendBtn = s('sendBtn');
+
+    if (sendBtn)
+    {
+        sendBtn.disabled = true;
+    }
+
+    try
+    {
+        const searchResults = state.settings.enableSearch ? await performGoogleSearch(promptForRegen) : [];
+        const aiResult = await generateHydrogenResponse(room, promptForRegen, searchResults);
+
+        room.messages = room.messages.filter(m => m.id !== loadingId);
+        room.messages.push(
+            {
+                id: 'msg_' + Date.now() + '_regen_a',
+                role: 'assistant',
+                content: aiResult.text,
+                timestamp: new Date().toISOString(),
+                searchResults: aiResult.searchResults || []
+            }
+        );
+        room.updatedAt = new Date().toISOString();
+
+        saveLocalState();
+        renderAll();
+        showToast('編集内容をもとにAI応答を再生成しました', 'success');
+
+        // 編集・再生成後に自動でドキュメントへ保存
+        if (state.settings.autoSaveDoc || state.settings.autoSyncDoc)
+        {
+            await saveChatJsonToGoogleDoc(true);
+        }
+    } catch (err) {
+        console.error('再生成エラー：', err);
+        room.messages = room.messages.filter(m => m.id !== loadingId);
+        room.messages.push(
+            {
+                id: 'msg_' + Date.now() + '_regen_err',
+                role: 'assistant',
+                content: `⚠️ 再生成中にエラーが発生しました。\n\n詳細：${err.message || err}`,
+                timestamp: new Date().toISOString(),
+                searchResults: []
+            }
+        );
+        room.updatedAt = new Date().toISOString();
+        saveLocalState();
+        renderAll();
+        showToast(err.message || '再生成エラー', 'error');
+    } finally {
+        if (sendBtn)
+        {
+            sendBtn.disabled = false;
+        }
+    }
+}
+
+// メッセージ編集モードを開始
+function startEditMessage(messageId)
+{
+    const room = getActiveRoom();
+    if (!room || !room.messages.some(m => m.id === messageId))
+    {
+        return;
+    }
+    editingMessageId = messageId;
+    renderChatMessages();
+}
+
+// メッセージ編集モードをキャンセル
+function cancelEditMessage()
+{
+    editingMessageId = null;
+    renderChatMessages();
+}
+
+// メッセージテキストをクリップボードへコピー
+function copyMessageText(text)
+{
+    const content = String(text || '');
+    if (!content) {
+        showToast('コピーするテキストがありません', 'warn');
+        return;
+    }
+
+    try
+    {
+        if (typeof content.clipboard === 'function')
+        {
+            content.clipboard();
+            showToast('クリップボードにコピーしました', 'success');
+            return;
+        }
+    } catch (err) {
+        console.warn('独自clipboard拡張でのコピーに失敗、フォールバックを実行：', err);
+    }
+
+    try
+    {
+        const textarea = document.createElement('textarea');
+        textarea.value = content;
+        textarea.style.position = 'fixed';
+        textarea.style.left = '-9999px';
+        textarea.style.top = '-9999px';
+        document.body.appendChild(textarea);
+        textarea.select();
+        const ok = document.execCommand('copy');
+        textarea.remove();
+
+        if (ok)
+        {
+            showToast('クリップボードにコピーしました', 'success');
+        } else {
+            showToast('コピーに失敗しました', 'error');
+        }
+    } catch (err) {
+        console.error('コピーエラー：', err);
+        showToast('コピーに失敗しました', 'error');
+    }
+}
+
+function speakMessageText(text)
+{
+    if (!('speechSynthesis' in window))
+    {
+        showToast('このブラウザは音声出力（Web Speech API）に対応していません', 'warn');
+        return;
+    }
+
+    try
+    {
+        window.speechSynthesis.cancel();
+        const cleanText = String(text || '')
+            .replace(/```[\s\S]*?```/g, 'コードブロック')
+            .replace(/[#*`]/g, '')
+            .trim();
+
+        if (!cleanText)
+        {
+            showToast('読み上げるテキストがありません', 'warn');
+            return;
+        }
+
+        const utterance = new SpeechSynthesisUtterance(cleanText);
+        utterance.lang = 'ja-JP';
+        utterance.rate = Number(state.settings.voiceRate) || 1.0;
+        utterance.pitch = Number(state.settings.voicePitch) || 1.0;
+
+        const stopBtn = s('stopSpeechBtn');
+        utterance.onstart = () => {
+            if (stopBtn)
+            {
+                stopBtn.classList.remove('hidden');
+                stopBtn.classList.add('flex');
+            }
+        };
+        utterance.onend = () => {
+            if (stopBtn)
+            {
+                stopBtn.classList.add('hidden');
+                stopBtn.classList.remove('flex');
+            }
+        };
+        utterance.onerror = () => {
+            if (stopBtn)
+            {
+                stopBtn.classList.add('hidden');
+                stopBtn.classList.remove('flex');
+            }
+        };
+
+        currentUtterance = utterance;
+        window.speechSynthesis.speak(utterance);
+        showToast('音声出力を開始しました', 'info');
+    } catch (err) {
+        console.error('音声出力エラー：', err);
+        showToast('音声出力の開始に失敗しました', 'error');
+    }
+}
+
+function stopSpeech()
+{
+    if ('speechSynthesis' in window)
+    {
+        window.speechSynthesis.cancel();
+    }
+    const stopBtn = s('stopSpeechBtn');
+    if (stopBtn)
+    {
+        stopBtn.classList.add('hidden');
+        stopBtn.classList.remove('flex');
+    }
+}
+
+// =========================================================================
+// 画面描画（UIレンダリング）
+// =========================================================================
+function renderHeaderAndBadges()
+{
+    const room = getActiveRoom();
+    const titleEl = s('currentRoomTitle');
+    const metaEl = s('currentRoomMeta');
+    const modelBadge = s('activeModelBadge');
+    const searchBtn = s('searchToggleBtn');
+    const searchLabel = s('searchToggleLabel');
+    const statusHint = s('inputStatusHint');
+
+    if (room && titleEl)
+    {
+        titleEl.textContent = room.title;
+    }
+
+    if (room && metaEl)
+    {
+        metaEl.textContent = `メッセージ ${room.messages.length}件 ・ ID：${room.id.slice(0, 12)}`;
+    }
+
+    if (modelBadge)
+    {
+        modelBadge.textContent = `model：${state.settings.model || DEFAULT_MODEL}`;
+    }
+
+    if (searchBtn && searchLabel)
+    {
+        if (state.settings.enableSearch)
+        {
+            searchBtn.className = 'px-2.5 py-1.5 rounded-xl border text-xs font-semibold transition flex items-center gap-1.5 bg-sky-50 border-sky-200 text-sky-700';
+            searchLabel.textContent = 'Google検索：ON';
+        } else {
+            searchBtn.className = 'px-2.5 py-1.5 rounded-xl border text-xs font-semibold transition flex items-center gap-1.5 bg-slate-100 border-slate-200 text-slate-500';
+            searchLabel.textContent = 'Google検索：OFF';
+        }
+    }
+
+    if (statusHint)
+    {
+        const searchText = state.settings.enableSearch ? 'Google検索連携 有効' : 'Google検索連携 無効';
+        const autoSaveText = state.settings.autoSaveDoc ? ' ・ Doc自動保存ON' : '';
+        statusHint.textContent = searchText + autoSaveText;
+    }
+
+    updateDocSyncStatus(
+        (s('docSyncStatus').textContent === 'Doc：未同期')
+            ? `Doc対象：${(state.settings.docId || DEFAULT_DOC_ID).slice(0, 8)}...`
+            : s('docSyncStatus').textContent
+    );
+}
+
+function renderRoomList()
+{
+    const listEl = s('roomList');
+    if (!listEl)
+    {
+        return;
+    }
+
+    listEl.innerHTML = '';
+
+    state.rooms.forEach(
+        (room) => {
+            const isActive = room.id === state.activeRoomId;
+            const lastMsg = room.messages[room.messages.length - 1];
+            const previewText = lastMsg ? String(lastMsg.content || '').replace(/\n/g, ' ') : 'メッセージなし';
+
+            const card = document.createElement('div');
+            card.className = `group rounded-xl p-2.5 cursor-pointer transition flex items-start justify-between gap-2 border ${
+                isActive
+                    ? 'bg-sky-50 border-sky-200 text-sky-950 shadow-2xs'
+                    : 'bg-white hover:bg-slate-50 border-transparent hover:border-slate-200 text-slate-800'
+            }`;
+
+            card.addEventListener('click', () => switchRoom(room.id));
+
+            const textBox = document.createElement('div');
+            textBox.className = 'min-w-0 flex-1';
+
+            const titleRow = document.createElement('div');
+            titleRow.className = 'flex items-center gap-1.5';
+
+            const titleSpan = document.createElement('span');
+            titleSpan.className = `text-xs font-bold truncate ${isActive ? 'text-sky-700' : 'text-slate-800'}`;
+            titleSpan.textContent = room.title;
+
+            titleRow.appendChild(titleSpan);
+
+            const previewP = document.createElement('p');
+            previewP.className = 'text-[11px] text-slate-500 truncate mt-0.5';
+            previewP.textContent = previewText;
+
+            textBox.appendChild(titleRow);
+            textBox.appendChild(previewP);
+
+            const delBtn = document.createElement('button');
+            delBtn.type = 'button';
+            delBtn.className = 'p-1 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 text-xs transition shrink-0 opacity-80 group-hover:opacity-100';
+            delBtn.title = 'ルームを削除';
+            delBtn.textContent = '🗑';
+            delBtn.addEventListener('click',
+                (e) => {
+                    e.stopPropagation();
+                    deleteRoom(room.id);
+                }
+            );
+
+            card.appendChild(textBox);
+            card.appendChild(delBtn);
+            listEl.appendChild(card);
+        }
+    );
+}
+
+function renderChatMessages()
+{
+    const container = s('chatContainer');
+    const room = getActiveRoom();
+    if (!container || !room)
+    {
+        return;
+    }
+
+    container.innerHTML = '';
+
+    room.messages.forEach(
+        (msg) => {
+            const isUser = msg.role === 'user';
+            const isEditing = editingMessageId === msg.id;
+
+            const row = document.createElement('div');
+            row.className = `max-w-4xl mx-auto flex flex-col ${isUser ? 'items-end' : 'items-start'}`;
+
+            const bubble = document.createElement('div');
+            bubble.className = `w-full sm:max-w-[85%] rounded-2xl p-3.5 sm:p-4 shadow-2xs border ${
+                isUser
+                    ? 'bg-sky-600 text-white border-sky-700'
+                    : 'bg-white text-slate-800 border-slate-200'
+            }`;
+
+            // ヘッダー（送信者・時刻）
+            const metaHeader = document.createElement('div');
+            metaHeader.className = `flex items-center justify-between gap-2 text-[11px] mb-1.5 ${
+                isUser ? 'text-sky-100' : 'text-slate-400'
+            }`;
+
+            const roleLabel = document.createElement('span');
+            roleLabel.className = 'font-semibold';
+            roleLabel.textContent = isUser ? 'あなた' : (state.settings.model || DEFAULT_MODEL);
+
+            const timeStr = msg.timestamp
+                ? new Date(msg.timestamp).toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit' })
+                : '';
+            const timeLabel = document.createElement('span');
+            timeLabel.textContent = timeStr + (msg.editedAt ? '（編集済）' : '');
+
+            metaHeader.appendChild(roleLabel);
+            metaHeader.appendChild(timeLabel);
+            bubble.appendChild(metaHeader);
+
+            // 本文または編集フォーム
+            if (isEditing)
+            {
+                const editArea = document.createElement('textarea');
+                editArea.rows = 4;
+                editArea.value = msg.content || '';
+                editArea.className = 'w-full p-2.5 rounded-xl text-slate-900 bg-white border border-slate-300 focus:border-sky-500 focus:outline-none text-sm leading-relaxed';
+
+                const editActions = document.createElement('div');
+                editActions.className = 'flex justify-end gap-2 mt-2';
+
+                const cancelBtn = document.createElement('button');
+                cancelBtn.type = 'button';
+                cancelBtn.className = 'px-3 py-1.5 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-semibold';
+                cancelBtn.textContent = 'キャンセル';
+                cancelBtn.addEventListener('click', cancelEditMessage);
+
+                const saveBtn = document.createElement('button');
+                saveBtn.type = 'button';
+                saveBtn.className = 'px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold';
+                saveBtn.textContent = '保存';
+                saveBtn.addEventListener('click', () => saveEditedMessage(msg.id, editArea.value));
+
+                editActions.appendChild(cancelBtn);
+                editActions.appendChild(saveBtn);
+                bubble.appendChild(editArea);
+                bubble.appendChild(editActions);
+            } else {
+                const bodyDiv = document.createElement('div');
+                bodyDiv.className = `text-sm leading-relaxed break-words ${isUser ? 'text-white' : 'text-slate-800 markdown-body'}`;
+                if (isUser)
+                {
+                    bodyDiv.innerHTML = escapeHtml(msg.content || '').replace(/\n/g, '<br>');
+                } else {
+                    bodyDiv.innerHTML = formatMessageHtml(msg.content || '');
+                }
+                bubble.appendChild(bodyDiv);
+
+                // Google検索結果ソース表示
+                if (!isUser && Array.isArray(msg.searchResults) && msg.searchResults.length > 0)
+                {
+                    const sourcesBox = document.createElement('div');
+                    sourcesBox.className = 'mt-3 pt-2.5 border-t border-slate-100 space-y-1.5';
+
+                    const sourcesTitle = document.createElement('div');
+                    sourcesTitle.className = 'text-[11px] font-bold text-sky-700 flex items-center gap-1';
+                    sourcesTitle.textContent = '🔍 Google検索参照ソース';
+                    sourcesBox.appendChild(sourcesTitle);
+
+                    msg.searchResults.forEach(
+                        (src) => {
+                            const linkRow = document.createElement('div');
+                            linkRow.className = 'text-xs bg-sky-50/70 rounded-lg px-2.5 py-1.5 border border-sky-100';
+
+                            if (src.url)
+                            {
+                                const a = document.createElement('a');
+                                a.href = src.url;
+                                a.target = '_blank';
+                                a.rel = 'noopener noreferrer';
+                                a.className = 'font-semibold text-sky-700 hover:underline block truncate';
+                                a.textContent = src.title || src.url;
+                                linkRow.appendChild(a);
+                            } else {
+                                const span = document.createElement('span');
+                                span.className = 'font-semibold text-slate-700 block truncate';
+                                span.textContent = src.title || '検索ソース';
+                                linkRow.appendChild(span);
+                            }
+
+                            if (src.snippet)
+                            {
+                                const snip = document.createElement('p');
+                                snip.className = 'text-[11px] text-slate-600 line-clamp-2 mt-0.5';
+                                snip.textContent = src.snippet;
+                                linkRow.appendChild(snip);
+                            }
+
+                            sourcesBox.appendChild(linkRow);
+                        }
+                    );
+
+                    bubble.appendChild(sourcesBox);
+                }
+            }
+
+            row.appendChild(bubble);
+
+            // アクションバー（コピー・編集・音声出力）
+            if (!msg.isLoading && !isEditing)
+            {
+                const actionBar = document.createElement('div');
+                actionBar.className = `flex items-center gap-1.5 mt-1 px-1 ${isUser ? 'justify-end' : 'justify-start'}`;
+
+                // コピー
+                const copyBtn = document.createElement('button');
+                copyBtn.type = 'button';
+                copyBtn.className = 'px-2 py-1 rounded-lg text-[11px] font-medium text-slate-500 hover:text-slate-800 hover:bg-slate-200/70 transition flex items-center gap-1';
+                copyBtn.innerHTML = '<span>📋</span><span>コピー</span>';
+                copyBtn.addEventListener('click', () => copyMessageText(msg.content));
+
+                // 編集
+                const editBtn = document.createElement('button');
+                editBtn.type = 'button';
+                editBtn.className = 'px-2 py-1 rounded-lg text-[11px] font-medium text-slate-500 hover:text-slate-800 hover:bg-slate-200/70 transition flex items-center gap-1';
+                editBtn.innerHTML = '<span>✏</span><span>編集</span>';
+                editBtn.addEventListener('click', () => startEditMessage(msg.id));
+
+                // 音声出力
+                const speakBtn = document.createElement('button');
+                speakBtn.type = 'button';
+                speakBtn.className = 'px-2 py-1 rounded-lg text-[11px] font-medium text-slate-500 hover:text-sky-700 hover:bg-sky-100/70 transition flex items-center gap-1';
+                speakBtn.innerHTML = '<span>🔊</span><span>音声出力</span>';
+                speakBtn.addEventListener('click', () => speakMessageText(msg.content));
+
+                actionBar.appendChild(copyBtn);
+                actionBar.appendChild(editBtn);
+                actionBar.appendChild(speakBtn);
+                row.appendChild(actionBar);
+            }
+
+            container.appendChild(row);
+        }
+    );
+
+    // 最下部へスクロール
+    container.scrollTop = container.scrollHeight;
+}
+
+function renderAll()
+{
+    renderHeaderAndBadges();
+    renderRoomList();
+    renderChatMessages();
+}
+
+// =========================================================================
+// 設定モーダル・モバイルサイドバー制御
+// =========================================================================
+function openSettingsModal()
+{
+    s('modelInput').value = state.settings.model || DEFAULT_MODEL;
+    s('apiKeyInput').value = state.settings.apiKey || '';
+    s('enableSearchCheckbox').checked = Boolean(state.settings.enableSearch);
+    s('customSearchUrlInput').value = state.settings.customSearchUrl || '';
+    s('docIdInput').value = state.settings.docId || DEFAULT_DOC_ID;
+    s('useSecondDocApiCheckbox').checked = Boolean(state.settings.useSecondDocApi);
+    s('autoSaveDocCheckbox').checked = Boolean(state.settings.autoSaveDoc);
+    s('autoSyncDocCheckbox').checked = Boolean(state.settings.autoSyncDoc);
+    s('autoRegenerateOnEditCheckbox').checked = Boolean(state.settings.autoRegenerateOnEdit);
+    s('systemPromptInput').value = state.settings.systemPrompt || '';
+    s('voiceRateInput').value = state.settings.voiceRate || 1.0;
+    s('voicePitchInput').value = state.settings.voicePitch || 1.0;
+    s('voiceRateValue').textContent = Number(state.settings.voiceRate || 1.0).toFixed(1);
+    s('voicePitchValue').textContent = Number(state.settings.voicePitch || 1.0).toFixed(1);
+
+    const modal = s('settingsModal');
+    modal.classList.remove('hidden');
+    modal.classList.add('flex');
+}
+
+function closeSettingsModal()
+{
+    const modal = s('settingsModal');
+    modal.classList.add('hidden');
+    modal.classList.remove('flex');
+}
+
+function applySettingsModal()
+{
+    state.settings.model = (s('modelInput').value || DEFAULT_MODEL).trim();
+    state.settings.apiKey = (s('apiKeyInput').value || '').trim();
+    state.settings.enableSearch = Boolean(s('enableSearchCheckbox').checked);
+    state.settings.customSearchUrl = (s('customSearchUrlInput').value || '').trim();
+    state.settings.docId = (s('docIdInput').value || DEFAULT_DOC_ID).trim();
+    state.settings.useSecondDocApi = Boolean(s('useSecondDocApiCheckbox').checked);
+    state.settings.autoSaveDoc = Boolean(s('autoSaveDocCheckbox').checked);
+    state.settings.autoSyncDoc = Boolean(s('autoSyncDocCheckbox').checked);
+    state.settings.autoRegenerateOnEdit = Boolean(s('autoRegenerateOnEditCheckbox').checked);
+    state.settings.systemPrompt = s('systemPromptInput').value || '';
+    state.settings.voiceRate = parseFloat(s('voiceRateInput').value) || 1.0;
+    state.settings.voicePitch = parseFloat(s('voicePitchInput').value) || 1.0;
+
+    saveLocalState();
+    renderAll();
+    closeSettingsModal();
+    showToast('設定を保存しました', 'success');
+}
+
+function openMobileSidebar()
+{
+    s('sidebar').classList.remove('-translate-x-full');
+    s('sidebarBackdrop').classList.remove('hidden');
+}
+
+function closeMobileSidebar()
+{
+    s('sidebar').classList.add('-translate-x-full');
+    s('sidebarBackdrop').classList.add('hidden');
+}
+
+function downloadJsonFile()
+{
+    try
+    {
+        const payload = buildExportPayload();
+        const jsonStr = JSON.stringify(payload, null, 4);
+        const blob = new Blob([jsonStr], { type: 'application/json;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `gemini-4-hydrogen-chat-${Date.now()}.json`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        showToast('JSONファイルをダウンロードしました', 'success');
+    } catch (err) {
+        showToast('JSONダウンロードに失敗しました', 'error');
+    }
+}
+
+// =========================================================================
+// イベントリスナー登録
+// =========================================================================
+function bindEvents()
+{
+    // サイドバー開閉
+    s('openSidebarBtn').addEventListener('click', openMobileSidebar);
+    s('closeSidebarBtn').addEventListener('click', closeMobileSidebar);
+    s('sidebarBackdrop').addEventListener('click', closeMobileSidebar);
+
+    // ルーム作成・名前変更
+    s('createRoomBtn').addEventListener('click',
+        () => {
+            openPromptModal(
+                {
+                    title: '新しいルームを作成',
+                    desc: '作成するチャットルームの名前を入力してください。',
+                    defaultValue: `チャットルーム #${state.rooms.length + 1}`,
+                    confirmText: '作成',
+                    onConfirm: (val) => createNewRoom(val)
+                }
+            );
+        }
+    );
+
+    s('renameRoomBtn').addEventListener('click',
+        () => {
+            const room = getActiveRoom();
+
+            if (!room)
+            {
+                return;
+            }
+
+            openPromptModal(
+                {
+                    title: 'ルーム名の変更',
+                    desc: '新しいルーム名を入力してください。',
+                    defaultValue: room.title,
+                    confirmText: '変更',
+                    onConfirm: async (val) => {
+                        if (val && val.trim())
+                        {
+                            const targetRoomId = room.id;
+                            const newTitle = val.trim();
+
+                            // ルーム名編集時に自動でドキュメントからデータを取得
+                            if (state.settings.autoSyncDoc)
+                            {
+                                await loadChatJsonFromGoogleDoc({ silent: true, preserveActiveRoom: true });
+                            }
+
+                            const targetRoom = state.rooms.find(r => r.id === targetRoomId) || getActiveRoom();
+                            if (targetRoom)
+                            {
+                                targetRoom.title = newTitle;
+                                targetRoom.updatedAt = new Date().toISOString();
+                                state.activeRoomId = targetRoom.id;
+                            }
+
+                            saveLocalState();
+                            renderAll();
+                            showToast('ルーム名を変更しました', 'success');
+
+                            // ルーム名編集時に自動でドキュメントへ保存
+                            if (state.settings.autoSaveDoc || state.settings.autoSyncDoc)
+                            {
+                                await saveChatJsonToGoogleDoc(true);
+                            }
+                        }
+                    }
+                }
+            );
+        }
+    );
+
+    // Googleドキュメント JSON保存 / 読込
+    s('saveToDocBtn').addEventListener('click', () => saveChatJsonToGoogleDoc(false));
+    s('loadFromDocBtn').addEventListener('click', () => loadChatJsonFromGoogleDoc());
+
+    // Google検索トグル
+    s('searchToggleBtn').addEventListener('click',
+        () => {
+            state.settings.enableSearch = !state.settings.enableSearch;
+            saveLocalState();
+            renderHeaderAndBadges();
+            showToast(
+                state.settings.enableSearch ? 'Google検索連携をONにしました' : 'Google検索連携をOFFにしました',
+                'info'
+            );
+        }
+    );
+
+    // 音声出力停止
+    s('stopSpeechBtn').addEventListener('click', stopSpeech);
+
+    // トースト閉じる
+    s('closeToastBtn').addEventListener('click',
+        () => {
+            s('toastBanner').classList.add('hidden');
+        }
+    );
+
+    // チャットフォーム送信＆Enterキー制御
+    s('chatForm').addEventListener('submit', handleSendMessage);
+
+    const promptInput = s('promptInput');
+    promptInput.addEventListener('keydown',
+        (e) => {
+            if (e.key === 'Enter' && !e.shiftKey && !e.isComposing)
+            {
+                e.preventDefault();
+                s('chatForm').dispatchEvent(new Event('submit'));
+            }
+        }
+    );
+
+    promptInput.addEventListener('input',
+        () => {
+            promptInput.style.height = 'auto';
+            promptInput.style.height = Math.min(promptInput.scrollHeight, 160) + 'px';
+        }
+    );
+
+    // 設定モーダル
+    s('openSettingsBtn').addEventListener('click', openSettingsModal);
+    s('closeSettingsBtn').addEventListener('click', closeSettingsModal);
+    s('cancelSettingsBtn').addEventListener('click', closeSettingsModal);
+    s('saveSettingsBtn').addEventListener('click', applySettingsModal);
+    s('exportJsonBtn').addEventListener('click', downloadJsonFile);
+
+    s('voiceRateInput').addEventListener('input',
+        (e) => {
+            s('voiceRateValue').textContent = Number(e.target.value).toFixed(1);
+        }
+    );
+
+    s('voicePitchInput').addEventListener('input',
+        (e) => {
+            s('voicePitchValue').textContent = Number(e.target.value).toFixed(1);
+        }
+    );
+
+    // 汎用プロンプトモーダル
+    s('promptModalCancelBtn').addEventListener('click', closePromptModal);
+
+    s('promptModalConfirmBtn').addEventListener('click',
+        () => {
+            const inputVal = s('promptModalInput').value;
+            const cb = promptModalCallback;
+            closePromptModal();
+
+            if (typeof cb === 'function')
+            {
+                cb(inputVal);
+            }
+        }
+    );
+
+    s('promptModalInput').addEventListener('keydown',
+        (e) => {
+            if (e.key === 'Enter' && !e.isComposing)
+            {
+                e.preventDefault();
+                s('promptModalConfirmBtn').click();
+            }
+        }
+    );
+}
+
+// =========================================================================
+// 初期化
+// =========================================================================
+window.addEventListener('DOMContentLoaded',
+    async () => {
+        bindEvents();
+        renderAll();
+
+        if (typeof js !== 'undefined' && js.version)
+        {
+            console.log(`Gemini-4-Hydrogen Studio：起動完了（javascript.js ${js.version}）`);
+        }
+
+        // 読み込み完了時に自動でドキュメントからデータを取得
+        if (state.settings.autoSyncDoc)
+        {
+            await loadChatJsonFromGoogleDoc(
+                {
+                    silent: true,
+                    preserveActiveRoom: false
+                }
+            );
+        }
+    }
+);
+
+if ('serviceWorker' in navigator)
+{
+    window.addEventListener('load',
+        () => {
+            navigator.serviceWorker.register('/ai_chat_app/service-worker.js').then(
+                (reg) => console.log('Service Worker 登録成功:', reg.scope)
+            ).catch(
+                (err) => console.error('Service Worker 登録失敗:', err)
+            );
+        }
+    );
+}
+</script>
+</body>
+</html>
