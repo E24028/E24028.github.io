@@ -249,6 +249,15 @@ html, body
     background-color: #6366f1;
 }
 
+/* エクスポートドロップダウン／アクションバー */
+.export-action-group
+{
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
 /* メインレイアウト */
 .main-grid
 {
@@ -1010,11 +1019,25 @@ label.rule-control-chip
                 <span>カスタムルール</span>
             </button>
 
-            <!-- 書式付きコピーボタン -->
-            <button id="copyRichBtn" type="button" class="btn btn-primary">
-                <span class="material-icons-round">content_copy</span>
-                <span>書式付きコピー</span>
-            </button>
+            <!-- 書式付きコピー＆各種エクスポートボタン -->
+            <div class="export-action-group">
+                <button id="copyRichBtn" type="button" class="btn btn-primary">
+                    <span class="material-icons-round">content_copy</span>
+                    <span>書式付きコピー</span>
+                </button>
+                <button id="copyPrePlainBtn" type="button" class="btn btn-secondary" title="pre要素のプレーンテキストをコピー">
+                    <span class="material-icons-round">article</span>
+                    <span>preテキストコピー</span>
+                </button>
+                <button id="downloadPreTextBtn" type="button" class="btn btn-secondary" title="pre要素のプレーンテキストをファイル保存">
+                    <span class="material-icons-round">description</span>
+                    <span>テキスト保存</span>
+                </button>
+                <button id="exportPngBtn" type="button" class="btn btn-emerald" title="ハイライトプレビューをPNG画像としてダウンロード">
+                    <span class="material-icons-round">image</span>
+                    <span>PNG保存</span>
+                </button>
+            </div>
         </div>
     </div>
 </header>
@@ -1591,588 +1614,295 @@ function updatePreview()
 }
 
 /**
- * 要素または選択範囲から、Tailwind等の外部スタイルや --tw-* 変数を排除し、
- * 純粋な書式スタイルのみをインライン展開したHTMLを生成する
+ * pre要素からクラス定義CSS付きのHTML文字列（<style>...</style><pre ...>...</pre>）を
+ * 書式なしプレーンテキストとして取得する
  */
-function buildInlineStyledHtmlFromNode(sourceNode, baseElement = null)
+function getPrePlainText()
 {
-    const container = document.createElement('div');
-    const cloned = sourceNode.cloneNode(true);
-    container.appendChild(cloned);
+    const prismCodeOutput = getEl('prismCodeOutput');
+    const preElement = prismCodeOutput ? prismCodeOutput.parentElement : null;
+    const styleTag = getEl('generated-css-rules');
 
-    // 計算済みスタイル参照用の元要素マップを作る（クローン側と元のDOM側を対応付け）
-    const originalMap = new Map();
-    if (baseElement)
+    const cssContent = styleTag ? styleTag.textContent.replace(/#previewCanvasWrapper/g, 'pre').replace(/#richSelectableArea/g, 'pre').trim() : '';
+    const styleBlock = cssContent ? `<style>\n${cssContent}\n</style>\n` : '';
+
+    if (preElement && typeof preElement.outerHTML === 'string')
     {
-        const collectMap = (orig, clone) => {
-            if (!orig || !clone) return;
-            originalMap.set(clone, orig);
-            const origChildren = Array.from(orig.children || []);
-            const cloneChildren = Array.from(clone.children || []);
-            for (let i = 0; i < Math.min(origChildren.length, cloneChildren.length); i++)
-            {
-                collectMap(origChildren[i], cloneChildren[i]);
-            }
-        };
-        collectMap(baseElement, cloned);
+        return `${styleBlock}${preElement.outerHTML}`;
     }
 
-    const isTransparentColor = (col) => {
-        if (!col) return true;
-        const norm = col.replace(/\s+/g, '').toLowerCase();
-        return norm === 'transparent' || norm === 'rgba(0,0,0,0)' || norm === 'rgba(0,0,0,0.0)';
-    };
+    const fallbackCode = getEl('codeInput')?.value || '';
+    return `${styleBlock}<pre class="language-${state.language || 'html'}"><code>${fallbackCode}</code></pre>`;
+}
 
-    const sanitizeInlineValue = (val) => {
-        if (!val) return '';
-        return String(val)
-            .replace(/--tw-[^:;)"']+/gi, '')
-            .replace(/var\(\s*--tw-[^)]*\)/gi, '')
-            .trim();
-    };
-
-    const walkAndInlineStyle = (el) => {
-        if (el.nodeType !== Node.ELEMENT_NODE) return;
-
-        const refEl = originalMap.get(el) || el;
-        const computed = window.getComputedStyle(refEl);
-        const tagName = el.tagName.toLowerCase();
-
-        // 事前にクローン要素へ補完したスタイルを退避してから全属性を除去
-        const rawStyleAttr = el.getAttribute('style') || '';
-        Array.from(el.attributes).forEach(
-            (attr) => {
-                el.removeAttribute(attr.name);
+/**
+ * pre要素のプレーンテキストをファイルとしてダウンロード保存する
+ */
+function downloadPrePlainTextFile()
+{
+    try
+    {
+        const plainText = getPrePlainText();
+        const extMap = {
+            javascript: 'js',
+            html: 'html',
+            css: 'css',
+            python: 'py',
+            json: 'json',
+            bash: 'sh',
+            sql: 'sql',
+            c: 'c',
+            markup: 'xml'
+        };
+        const ext = extMap[state.language] || 'txt';
+        const blob = new Blob([plainText], { type: 'text/plain;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const linkEl = document.body.addElem(
+            'a', {
+                href: url,
+                download: `highlighted-code.${ext}`
             }
         );
-
-        const inlineParts = [
-            `font-family: monospace`,
-            `font-size: 14px`,
-            `line-height: 1.45`,
-            `letter-spacing: normal`,
-            `word-spacing: normal`,
-            `text-transform: none`,
-            `text-decoration: none`,
-            `text-shadow: none`,
-            `color: ${sanitizeInlineValue(computed.color) || state.previewText}`,
-            `font-weight: ${sanitizeInlineValue(computed.fontWeight) || '400'}`,
-            `font-style: ${sanitizeInlineValue(computed.fontStyle) || 'normal'}`
-        ];
-
-        const computedBg = sanitizeInlineValue(computed.backgroundColor);
-        const hasBg = !isTransparentColor(computedBg);
-
-        if (tagName === 'pre')
-        {
-            inlineParts.push(`font-family: monospace`);
-            inlineParts.push(`background-color: ${hasBg ? computedBg : state.previewBg}`);
-            inlineParts.push(`color: ${sanitizeInlineValue(computed.color) || state.previewText}`);
-            inlineParts.push(`padding: 16px`);
-            inlineParts.push(`border-radius: 10px`);
-            inlineParts.push(`white-space: pre`);
-            inlineParts.push(`margin: 0`);
-            inlineParts.push(`border: none`);
-            inlineParts.push(`box-shadow: none`);
-        } else if (tagName === 'code') {
-            inlineParts.push(`font-family: monospace`);
-            inlineParts.push(`white-space: pre`);
-            inlineParts.push(`margin: 0`);
-            inlineParts.push(`padding: 0`);
-            inlineParts.push(`border: none`);
-            inlineParts.push(`box-shadow: none`);
-            if (hasBg)
-            {
-                inlineParts.push(`background-color: ${computedBg}`);
-            }
-        } else {
-            inlineParts.push(`font-family: monospace`);
-            inlineParts.push(`margin: 0`);
-            inlineParts.push(`border: none`);
-            inlineParts.push(`box-shadow: none`);
-            if (hasBg)
-            {
-                inlineParts.push(`background-color: ${computedBg}`);
-                inlineParts.push(`padding: 0 2px`);
-                inlineParts.push(`border-radius: 3px`);
-            }
-        }
-
-        if (typeof el.setProperty === 'function')
-        {
-            el.setProperty({ style: inlineParts.join('; ') + ';' });
-        } else {
-            el.setAttribute('style', inlineParts.join('; ') + ';');
-        }
-
-        // 部分選択時に補完した背景色・文字色が計算済みスタイルより優先される場合に維持
-        if (rawStyleAttr)
-        {
-            const matchBg = rawStyleAttr.match(/background-color\s*:\s*([^;]+)/i);
-            const cleanBg = matchBg ? sanitizeInlineValue(matchBg[1]) : '';
-            if (cleanBg && !isTransparentColor(cleanBg) && !hasBg)
-            {
-                el.style.backgroundColor = cleanBg;
-            }
-
-            const matchColor = rawStyleAttr.match(/(?:^|;)\s*color\s*:\s*([^;]+)/i);
-            const cleanColor = matchColor ? sanitizeInlineValue(matchColor[1]) : '';
-            if (cleanColor)
-            {
-                el.style.color = cleanColor;
-            }
-        }
-
-        // 最終的な style 文字列から万が一 --tw-* が残っていた場合も除去
-        const finalStyle = sanitizeInlineValue(el.getAttribute('style') || '');
-        el.setAttribute('style', finalStyle);
-
-        Array.from(el.children).forEach((child) => walkAndInlineStyle(child));
-    };
-
-    Array.from(container.children).forEach((child) => walkAndInlineStyle(child));
-    return container.innerHTML;
-}
-
-/**
- * 書式付きテキスト（HTML + PlainText）をクリップボードへコピーする
- */
-async function copyRichFormattedCode()
-{
-    try
-    {
-        const prismCodeOutput = getEl('prismCodeOutput');
-        const preElement = prismCodeOutput ? prismCodeOutput.parentElement : null;
-
-        if (!preElement)
-        {
-            showToast('コピー対象が見つかりません', 'error');
-            return;
-        }
-
-        const selection = window.getSelection();
-        const targetFragmentContainer = document.createElement('div');
-        let referenceSource = null;
-        let plainText = '';
-
-        const isMeaningfulBg = (bgCol) => {
-            if (!bgCol) return false;
-            const norm = bgCol.replace(/\s+/g, '').toLowerCase();
-            return norm !== 'transparent' && norm !== 'rgba(0,0,0,0)' && norm !== 'rgba(0,0,0,0.0)';
-        };
-
-        if (selection && selection.rangeCount > 0 && !selection.isCollapsed)
-        {
-            const range = selection.getRangeAt(0);
-            if (preElement.contains(range.commonAncestorContainer))
-            {
-                const startElem = (range.startContainer.nodeType === Node.ELEMENT_NODE)
-                    ? range.startContainer
-                    : range.startContainer.parentElement;
-                const endElem = (range.endContainer.nodeType === Node.ELEMENT_NODE)
-                    ? range.endContainer
-                    : range.endContainer.parentElement;
-
-                const extracted = range.cloneContents();
-                const wrapperSpan = document.createElement('span');
-                wrapperSpan.appendChild(extracted);
-
-                if (startElem && startElem !== prismCodeOutput && startElem !== preElement)
-                {
-                    const startComputed = window.getComputedStyle(startElem);
-                    const firstChild = wrapperSpan.firstElementChild || wrapperSpan;
-                    if (firstChild && isMeaningfulBg(startComputed.backgroundColor))
-                    {
-                        firstChild.style.backgroundColor = startComputed.backgroundColor;
-                    }
-                    if (firstChild && startComputed.color)
-                    {
-                        firstChild.style.color = startComputed.color;
-                    }
-                }
-
-                if (endElem && endElem !== prismCodeOutput && endElem !== preElement)
-                {
-                    const endComputed = window.getComputedStyle(endElem);
-                    const lastChild = wrapperSpan.lastElementChild;
-                    if (lastChild && isMeaningfulBg(endComputed.backgroundColor))
-                    {
-                        lastChild.style.backgroundColor = endComputed.backgroundColor;
-                    }
-                    if (lastChild && endComputed.color)
-                    {
-                        lastChild.style.color = endComputed.color;
-                    }
-                }
-
-                targetFragmentContainer.appendChild(wrapperSpan);
-                referenceSource = wrapperSpan;
-                plainText = selection.toString();
-            }
-        }
-
-        if (!plainText)
-        {
-            targetFragmentContainer.appendChild(preElement.cloneNode(true));
-            referenceSource = preElement;
-            plainText = prismCodeOutput.textContent || '';
-        }
-
-        if (!plainText)
-        {
-            showToast('コピーするコードがありません', 'error');
-            return;
-        }
-
-        const styledHtml = buildInlineStyledHtmlFromNode(targetFragmentContainer, referenceSource);
-
-        if (navigator.clipboard && typeof ClipboardItem !== 'undefined')
-        {
-            try
-            {
-                const htmlBlob = new Blob([styledHtml], { type: 'text/html' });
-                const textBlob = new Blob([plainText], { type: 'text/plain' });
-                const item = new ClipboardItem(
-                    {
-                        'text/html': htmlBlob,
-                        'text/plain': textBlob
-                    }
-                );
-                await navigator.clipboard.write([item]);
-                showToast('書式付きテキスト（HTML＋テキスト）をコピーしました！');
-                return;
-            } catch (clipErr) {
-                console.warn('ClipboardItem 書き込みフォールバック：', clipErr);
-            }
-        }
-
-        if (typeof plainText.clipboard === 'function')
-        {
-            plainText.clipboard();
-        }
-
-        showToast('書式付きテキストをコピーしました！');
+        linkEl.click();
+        linkEl.remove();
+        URL.revokeObjectURL(url);
+        showToast(`highlighted-code.${ext} を保存しました`);
     } catch (err) {
-        console.error('書式付きコピーエラー：', err);
-        showToast('コピー処理中にエラーが発生しました', 'error');
+        console.error('プレーンテキスト保存エラー：', err);
+        showToast('テキストファイルの保存に失敗しました', 'error');
     }
 }
 
 /**
- * javascript.js の addElem() を使ってCSSカスタマイズモーダル内のルール一覧を描画する
+ * プレーンテキストをクリップボードへコピーする（javascript.js の clipboard() を優先利用）
  */
-function renderTokenRulesModal(filterText = '')
+function copyPlainTextToClipboard(text, successMessage = 'クリップボードにコピーしました')
 {
     try
     {
-        const listContainer = getEl('tokenRulesList');
-        const badge = getEl('tokenCountBadge');
-        if (!listContainer) return;
+        const strValue = String(text ?? '');
 
-        const query = (filterText || '').trim().toLowerCase();
-        const filteredSelectors = UNIQUE_SELECTORS.filter((sel) => sel.toLowerCase().includes(query));
-
-        if (badge)
+        if (typeof strValue.clipboard === 'function')
         {
-            badge.textContent = `${filteredSelectors.length} / ${UNIQUE_SELECTORS.length} ルール`;
+            strValue.clipboard();
+            showToast(successMessage);
+            return;
         }
 
-        listContainer.innerHTML = '';
-
-        if (filteredSelectors.length === 0)
+        if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function')
         {
-            listContainer.addElem(
-                'div',
-                {
-                    className: 'rule-empty-state',
-                    textContent: '該当するトークンクラスが見つかりませんでした。'
+            navigator.clipboard.writeText(strValue).then(
+                () => {
+                    showToast(successMessage);
+                }
+            ).catch(
+                () => {
+                    const tempArea = document.body.addElem(
+                        'textarea', {
+                            value: strValue,
+                            style: {
+                                position: 'fixed',
+                                left: '-9999px',
+                                top: '-9999px'
+                            }
+                        }
+                    );
+                    tempArea.select();
+                    document.execCommand('copy');
+                    tempArea.remove();
+                    showToast(successMessage);
                 }
             );
             return;
         }
 
-        filteredSelectors.forEach(
-            (selector) => {
-                const rule = state.rules[selector];
-                if (!rule) return;
-
-                const row = listContainer.addElem(
-                    'div', {
-                        className: 'rule-row-card'
-                    }
-                );
-
-                // セレクタ表示＆サンプル表示（javascript.js の addElem を活用）
-                const leftCol = row.addElem(
-                    'div', {
-                        className: 'rule-selector-col'
-                    }
-                );
-
-                const selectorHeader = leftCol.addElem(
-                    'div', {
-                        className: 'rule-selector-header'
-                    }
-                );
-
-                selectorHeader.addElem(
-                    'div', {
-                        className: 'code-font rule-selector-name',
-                        title: selector,
-                        textContent: selector
-                    }
-                );
-
-                selectorHeader.addElem(
-                    'button', {
-                        type: 'button',
-                        className: 'rule-reset-single-btn',
-                        textContent: 'リセット',
-                        onclick: () => resetSingleRule(selector)
-                    }
-                );
-
-                const sampleBox = leftCol.addElem(
-                    'div', {
-                        className: 'rule-sample-box',
-                        style: {
-                            backgroundColor: state.previewBg
-                        }
-                    }
-                );
-
-                const sampleText = sampleBox.addElem(
-                    'span', {
-                        className: 'code-font rule-sample-text',
-                        textContent: 'SampleToken+-/*=;123あいう阿伊宇'
-                    }
-                );
-
-                // サンプル表示を最新ルールに同期するヘルパー
-                const syncSampleStyle = () => {
-                    sampleBox.style.backgroundColor = state.previewBg;
-                    sampleText.style.color = hexToRgba(rule.color || '#000000', rule.opacity ?? 1);
-                    sampleText.style.fontWeight = rule.fontWeight || '400';
-                    sampleText.style.fontStyle = rule.italic ? 'italic' : 'normal';
-                    sampleText.style.backgroundColor = rule.bgEnabled
-                        ? hexToRgba(rule.backgroundColor || '#ffffff', rule.bgOpacity ?? 0.5)
-                        : 'transparent';
-                    sampleText.style.padding = rule.bgEnabled ? '0 4px' : '0';
-                    sampleText.style.borderRadius = rule.bgEnabled ? '4px' : '0';
-                };
-
-                syncSampleStyle();
-
-                // コントロール群
-                const rightCol = row.addElem(
-                    'div', {
-                        className: 'rule-controls-col'
-                    }
-                );
-
-                // 1. 文字色
-                const colorWrap = rightCol.addElem(
-                    'label', {
-                        className: 'rule-control-chip'
-                    }
-                );
-                colorWrap.addElem('span', { textContent: '文字色' });
-                colorWrap.addElem(
-                    'input', {
-                        type: 'color',
-                        value: rule.color || '#000000',
-                        className: 'rule-color-input',
-                        oninput: (e) => {
-                            rule.color = e.target.value;
-                            renderGeneratedCssSheet();
-                            syncSampleStyle();
-                        }
-                    }
-                );
-
-                // 2. 文字透明度
-                const opacityWrap = rightCol.addElem(
-                    'div', {
-                        className: 'rule-control-chip'
-                    }
-                );
-                const opacityLabel = opacityWrap.addElem(
-                    'span', {
-                        textContent: `不透明 ${Math.round((rule.opacity ?? 1) * 100)}%`,
-                        className: 'rule-opacity-label'
-                    }
-                );
-                opacityWrap.addElem(
-                    'input', {
-                        type: 'range',
-                        min: '0',
-                        max: '1',
-                        step: '0.05',
-                        value: rule.opacity ?? 1,
-                        className: 'rule-range-input',
-                        oninput: (e) => {
-                            rule.opacity = parseFloat(e.target.value);
-                            opacityLabel.textContent = `不透明 ${Math.round(rule.opacity * 100)}%`;
-                            renderGeneratedCssSheet();
-                            syncSampleStyle();
-                        }
-                    }
-                );
-
-                // 3. 太さ
-                const weightWrap = rightCol.addElem(
-                    'div', {
-                        className: 'rule-control-chip'
-                    }
-                );
-                weightWrap.addElem('span', { textContent: '太さ' });
-                const weightSelect = weightWrap.addElem(
-                    'select', {
-                        className: 'rule-weight-select',
-                        onchange: (e) => {
-                            rule.fontWeight = e.target.value;
-                            renderGeneratedCssSheet();
-                            syncSampleStyle();
-                        }
-                    }
-                );
-                ([
-                    { val: '400', label: '標準 (400)' },
-                    { val: '500', label: '中字 (500)' },
-                    { val: '600', label: '準太 (600)' },
-                    { val: '700', label: '太字 (700)' }
-                ]).forEach(
-                    (opt) => {
-                        const optEl = weightSelect.addElem(
-                            'option',
-                            {
-                                value: opt.val,
-                                textContent: opt.label
-                            }
-                        );
-                        if (String(rule.fontWeight) === opt.val)
-                        {
-                            optEl.selected = true;
-                        }
-                    }
-                );
-
-                // 4. 背景色＆背景有効化＆背景透明度
-                const bgWrap = rightCol.addElem(
-                    'div', {
-                        className: 'rule-control-chip'
-                    }
-                );
-
-                const bgCheckLabel = bgWrap.addElem(
-                    'label', {
-                        className: 'rule-control-chip',
-                        style: {
-                            padding: '2px 6px',
-                            border: 'none',
-                            background: 'transparent'
-                        }
-                    }
-                );
-                const bgCheckbox = bgCheckLabel.addElem(
-                    'input', {
-                        type: 'checkbox',
-                        className: 'rule-checkbox',
-                        onchange: (e) => {
-                            rule.bgEnabled = Boolean(e.target.checked);
-                            renderGeneratedCssSheet();
-                            syncSampleStyle();
-                        }
-                    }
-                );
-                bgCheckbox.checked = Boolean(rule.bgEnabled);
-                bgCheckLabel.addElem('span', { textContent: '背景' });
-
-                bgWrap.addElem(
-                    'input', {
-                        type: 'color',
-                        value: rule.backgroundColor || '#ffffff',
-                        className: 'rule-color-input',
-                        oninput: (e) => {
-                            rule.backgroundColor = e.target.value;
-                            if (!rule.bgEnabled)
-                            {
-                                rule.bgEnabled = true;
-                                bgCheckbox.checked = true;
-                            }
-                            renderGeneratedCssSheet();
-                            syncSampleStyle();
-                        }
-                    }
-                );
-
-                bgWrap.addElem(
-                    'input', {
-                        type: 'range',
-                        min: '0.05',
-                        max: '1',
-                        step: '0.05',
-                        value: rule.bgOpacity ?? 0.5,
-                        title: '背景透明度',
-                        className: 'rule-range-input rule-range-sm',
-                        oninput: (e) => {
-                            rule.bgOpacity = parseFloat(e.target.value);
-                            if (!rule.bgEnabled)
-                            {
-                                rule.bgEnabled = true;
-                                bgCheckbox.checked = true;
-                            }
-                            renderGeneratedCssSheet();
-                            syncSampleStyle();
-                        }
-                    }
-                );
-
-                // 5. 斜体トグル
-                const italicLabel = rightCol.addElem(
-                    'label', {
-                        className: 'rule-control-chip'
-                    }
-                );
-                const italicCheckbox = italicLabel.addElem(
-                    'input', {
-                        type: 'checkbox',
-                        className: 'rule-checkbox',
-                        onchange: (e) => {
-                            rule.italic = Boolean(e.target.checked);
-                            renderGeneratedCssSheet();
-                            syncSampleStyle();
-                        }
-                    }
-                );
-                italicCheckbox.checked = Boolean(rule.italic);
-                italicLabel.addElem('span', { textContent: '斜体' });
+        const fallbackArea = document.body.addElem(
+            'textarea', {
+                value: strValue,
+                style: {
+                    position: 'fixed',
+                    left: '-9999px',
+                    top: '-9999px'
+                }
             }
         );
+        fallbackArea.select();
+        document.execCommand('copy');
+        fallbackArea.remove();
+        showToast(successMessage);
     } catch (err) {
-        console.error('モーダル描画エラー：', err);
+        console.error('クリップボードコピーエラー：', err);
+        showToast('クリップボードへのコピーに失敗しました', 'error');
     }
 }
 
 /**
- * 現在のCSSルール設定をJSON文字列（半角スペース4つインデント）で生成する
+ * 書式付きHTML（text/html）とプレーンコード（text/plain）をクリップボードへコピーする
  */
-function buildRulesJsonString()
+function copyRichFormattedCode()
 {
-    const payload = {
-        version: '2.0',
-        canvas: {
-            language: state.language,
-            previewBg: state.previewBg,
-            previewText: state.previewText
-        },
-        rules: state.rules
-    };
-    return JSON.stringify(payload, null, 4);
+    try
+    {
+        const prismCodeOutput = getEl('prismCodeOutput');
+        const preElement = prismCodeOutput ? prismCodeOutput.parentElement : null;
+        if (!prismCodeOutput || !preElement)
+        {
+            showToast('コピー対象のプレビューが見つかりません', 'error');
+            return;
+        }
+
+        const selection = window.getSelection();
+        let targetFragment = null;
+        let plainText = '';
+
+        if (selection && selection.rangeCount > 0 && !selection.isCollapsed)
+        {
+            const range = selection.getRangeAt(0);
+            if (prismCodeOutput.contains(range.commonAncestorContainer))
+            {
+                targetFragment = range.cloneContents();
+                plainText = selection.toString();
+            }
+        }
+
+        const tempContainer = document.body.addElem(
+            'div', {
+                style: {
+                    position: 'fixed',
+                    left: '-99999px',
+                    top: '-99999px',
+                    opacity: '0',
+                    pointerEvents: 'none'
+                }
+            }
+        );
+
+        const preClone = tempContainer.addElem(
+            'pre', {
+                style: {
+                    backgroundColor: state.previewBg || DEFAULT_PREVIEW_BG,
+                    color: state.previewText || DEFAULT_PREVIEW_TEXT,
+                    fontFamily: 'monospace',
+                    fontSize: '14px',
+                    lineHeight: '1.45',
+                    padding: '16px',
+                    margin: '0',
+                    whiteSpace: 'pre',
+                    tabSize: '4',
+                    textShadow: 'none'
+                }
+            }
+        );
+
+        const codeClone = preClone.addElem(
+            'code', {
+                style: {
+                    fontFamily: 'monospace',
+                    fontSize: '14px',
+                    lineHeight: '1.45',
+                    whiteSpace: 'pre',
+                    tabSize: '4',
+                    textShadow: 'none'
+                }
+            }
+        );
+
+        if (targetFragment)
+        {
+            codeClone.appendChild(targetFragment);
+        } else {
+            codeClone.innerHTML = prismCodeOutput.innerHTML;
+            plainText = getEl('codeInput')?.value ?? prismCodeOutput.textContent ?? '';
+        }
+
+        // 各トークン要素の計算済みスタイルをインライン属性として転写（--tw-* 等の変数は除外）
+        const applyInlineStylesRecursive = (el) => {
+            if (el.nodeType !== Node.ELEMENT_NODE) return;
+
+            const sourceMatch = el.tagName === 'CODE'
+                ? prismCodeOutput
+                : (el.className ? prismCodeOutput.querySelector(`.${String(el.className).trim().split(/\s+/).join('.')}`) : null);
+
+            const computedSource = sourceMatch ? window.getComputedStyle(sourceMatch) : window.getComputedStyle(el);
+
+            if (el.tagName === 'SPAN')
+            {
+                el.style.color = computedSource.color;
+                el.style.fontWeight = computedSource.fontWeight;
+                el.style.fontStyle = computedSource.fontStyle;
+                el.style.fontFamily = 'monospace';
+                el.style.textShadow = 'none';
+
+                const bg = computedSource.backgroundColor;
+                if (bg && bg !== 'transparent' && bg !== 'rgba(0, 0, 0, 0)')
+                {
+                    el.style.backgroundColor = bg;
+                    el.style.borderRadius = '3px';
+                }
+            }
+
+            el.removeAttribute('class');
+            Array.from(el.childNodes).forEach(applyInlineStylesRecursive);
+        };
+
+        applyInlineStylesRecursive(preClone);
+        applyInlineStylesRecursive(codeClone);
+
+        const htmlString = preClone.outerHTML;
+
+        const rangeToSelect = document.createRange();
+        rangeToSelect.selectNodeContents(preClone);
+        const currentSel = window.getSelection();
+        currentSel.removeAllRanges();
+        currentSel.addRange(rangeToSelect);
+
+        const onCopyHandler = (event) => {
+            event.preventDefault();
+            if (event.clipboardData)
+            {
+                event.clipboardData.setData('text/html', htmlString);
+                event.clipboardData.setData('text/plain', plainText);
+            }
+        };
+
+        document.addEventListener('copy', onCopyHandler, true);
+        const copied = document.execCommand('copy');
+        document.removeEventListener('copy', onCopyHandler, true);
+
+        currentSel.removeAllRanges();
+        tempContainer.remove();
+
+        if (copied)
+        {
+            showToast(targetFragment ? '選択範囲を書式付きでコピーしました' : 'コード全体を書式付きでコピーしました');
+        } else {
+            copyPlainTextToClipboard(plainText, '書式なしテキストとしてコピーしました');
+        }
+    } catch (err) {
+        console.error('書式付きコピーエラー：', err);
+        showToast('書式付きコピーに失敗しました', 'error');
+    }
 }
 
 /**
- * JSONファイルとしてダウンロード保存する
+ * 現在のCSSルール設定をJSON文字列化する
+ */
+function buildRulesJsonString()
+{
+    return JSON.stringify(
+        {
+            version: 2,
+            previewBg: state.previewBg,
+            previewText: state.previewText,
+            rules: state.rules
+        },
+        null,
+        4
+    );
+}
+
+/**
+ * CSSルール設定をJSONファイルとしてダウンロード保存する
  */
 function exportRulesToJsonFile()
 {
@@ -2184,78 +1914,62 @@ function exportRulesToJsonFile()
         const linkEl = document.body.addElem(
             'a', {
                 href: url,
-                download: 'prism-token-rules.json'
+                download: 'highlight-rules.json'
             }
         );
         linkEl.click();
         linkEl.remove();
         URL.revokeObjectURL(url);
-        showToast('prism-token-rules.json を保存しました');
+        showToast('highlight-rules.json を保存しました');
     } catch (err) {
-        console.error('JSON保存エラー：', err);
+        console.error('JSONエクスポートエラー：', err);
         showToast('JSONファイルの保存に失敗しました', 'error');
     }
 }
 
 /**
- * JSONファイルからルールを読み込んで適用する
+ * JSONファイルからCSSルール設定を読み込む
  */
 function importRulesFromJsonFile(file)
 {
-    if (!file) return;
-
     const reader = new FileReader();
-    reader.onload = (event) => {
+    reader.onload = (e) => {
         try
         {
-            const parsed = JSON.parse(event.target.result);
-            const incomingRules = (parsed && parsed.rules && typeof parsed.rules === 'object')
-                ? parsed.rules
-                : parsed;
+            const raw = String(e.target?.result || '');
+            const parsed = (typeof raw.parseJSON === 'function') ? raw.parseJSON() : JSON.parse(raw);
+            const incomingRules = parsed.rules && typeof parsed.rules === 'object' ? parsed.rules : parsed;
 
             if (!incomingRules || typeof incomingRules !== 'object')
             {
-                showToast('無効なJSON形式です', 'error');
-                return;
+                throw new Error('有効なルールオブジェクトが見つかりません');
             }
 
-            const nextRules = createDefaultRules();
+            const merged = createDefaultRules();
             UNIQUE_SELECTORS.forEach(
                 (selector) => {
                     if (incomingRules[selector] && typeof incomingRules[selector] === 'object')
                     {
-                        nextRules[selector] = {
-                            ...nextRules[selector],
+                        merged[selector] = {
+                            ...merged[selector],
                             ...incomingRules[selector]
                         };
                     }
                 }
             );
 
-            state.rules = nextRules;
-
-            if (parsed.canvas && typeof parsed.canvas === 'object')
+            state.rules = merged;
+            if (parsed.previewBg)
             {
-                if (parsed.canvas.language)
-                {
-                    state.language = parsed.canvas.language;
-                    const langSelect = getEl('languageSelect');
-                    if (langSelect) langSelect.value = state.language;
-                }
-
-                if (parsed.canvas.previewBg)
-                {
-                    state.previewBg = parsed.canvas.previewBg;
-                    const bgInput = getEl('previewBgColor');
-                    if (bgInput) bgInput.value = state.previewBg;
-                }
-
-                if (parsed.canvas.previewText)
-                {
-                    state.previewText = parsed.canvas.previewText;
-                    const textInput = getEl('previewTextColor');
-                    if (textInput) textInput.value = state.previewText;
-                }
+                state.previewBg = parsed.previewBg;
+                const bgInput = getEl('previewBgColor');
+                if (bgInput) bgInput.value = parsed.previewBg;
+            }
+            if (parsed.previewText)
+            {
+                state.previewText = parsed.previewText;
+                const textInput = getEl('previewTextColor');
+                if (textInput) textInput.value = parsed.previewText;
             }
 
             renderGeneratedCssSheet();
@@ -2263,46 +1977,264 @@ function importRulesFromJsonFile(file)
             renderTokenRulesModal(getEl('tokenSearchInput')?.value || '');
             showToast('JSONからCSSルールを読み込みました');
         } catch (err) {
-            console.error('JSON読込エラー：', err);
-            showToast('JSONファイルの解析に失敗しました', 'error');
+            console.error('JSONインポートエラー：', err);
+            showToast('JSONファイルの読み込みに失敗しました', 'error');
         }
     };
-    reader.onerror = () => {
-        showToast('ファイルの読み込み中にエラーが発生しました', 'error');
-    };
-    reader.readAsText(file);
+    reader.readAsText(file, 'utf-8');
 }
 
 /**
- * プレーンテキストをクリップボードへコピーする（JSONコピー用）
+ * カスタムCSSルールモーダル内の行を描画する（javascript.js の addElem() を活用）
  */
-async function copyPlainTextToClipboard(text, successMsg)
+function renderTokenRulesModal(filterQuery = '')
 {
-    try
+    const listContainer = getEl('tokenRulesList');
+    const countBadge = getEl('tokenCountBadge');
+    if (!listContainer) return;
+
+    listContainer.innerHTML = '';
+
+    const normalizedQuery = (filterQuery || '').trim().toLowerCase();
+    const matchedSelectors = UNIQUE_SELECTORS.filter(
+        (selector) => !normalizedQuery || selector.toLowerCase().includes(normalizedQuery)
+    );
+
+    if (countBadge)
     {
-        if (navigator.clipboard && navigator.clipboard.writeText)
-        {
-            await navigator.clipboard.writeText(text);
-            showToast(successMsg);
-            return;
-        }
-    } catch (err) {
-        console.warn('navigator.clipboard フォールバック：', err);
+        countBadge.textContent = `${matchedSelectors.length} / ${UNIQUE_SELECTORS.length} ルール`;
     }
 
-    try
+    if (matchedSelectors.length === 0)
     {
-        if (typeof text.clipboard === 'function')
-        {
-            text.clipboard();
-            showToast(successMsg);
-            return;
-        }
-    } catch (e) {
-        console.error('クリップボードコピーエラー：', e);
+        listContainer.addElem(
+            'div', {
+                className: 'rule-empty-state',
+                textContent: '一致するトークンルールが見つかりませんでした。'
+            }
+        );
+        return;
     }
 
-    showToast('クリップボードへのコピーに失敗しました', 'error');
+    matchedSelectors.forEach(
+        (selector) => {
+            const rule = state.rules[selector];
+            if (!rule) return;
+
+            const rowCard = listContainer.addElem('div', { className: 'rule-row-card' });
+
+            // 左カラム：セレクタ名・単体リセット・サンプル表示
+            const leftCol = rowCard.addElem('div', { className: 'rule-selector-col' });
+            const headerRow = leftCol.addElem('div', { className: 'rule-selector-header' });
+
+            headerRow.addElem(
+                'span', {
+                    className: 'rule-selector-name code-font',
+                    textContent: selector,
+                    title: selector
+                }
+            );
+
+            headerRow.addElem(
+                'button', {
+                    type: 'button',
+                    className: 'rule-reset-single-btn',
+                    textContent: 'リセット',
+                    onclick: () => resetSingleRule(selector)
+                }
+            );
+
+            const sampleBox = leftCol.addElem(
+                'div', {
+                    className: 'rule-sample-box',
+                    style: {
+                        backgroundColor: state.previewBg || DEFAULT_PREVIEW_BG
+                    }
+                }
+            );
+
+            const sampleText = sampleBox.addElem(
+                'span', {
+                    className: 'rule-sample-text code-font',
+                    textContent: `Sample ${selector.replace(/^\.token\./, '')}`
+                }
+            );
+
+            const syncSampleStyle = () => {
+                sampleText.style.color = hexToRgba(rule.color || '#000000', rule.opacity ?? 1);
+                sampleText.style.fontWeight = rule.fontWeight || '400';
+                sampleText.style.fontStyle = rule.italic ? 'italic' : 'normal';
+                sampleText.style.textShadow = 'none';
+
+                if (rule.bgEnabled)
+                {
+                    sampleText.style.backgroundColor = hexToRgba(rule.backgroundColor || '#ffffff', rule.bgOpacity ?? 0.5);
+                    sampleText.style.borderRadius = '3px';
+                    sampleText.style.padding = '1px 4px';
+                } else {
+                    sampleText.style.backgroundColor = 'transparent';
+                    sampleText.style.padding = '0';
+                }
+            };
+
+            syncSampleStyle();
+
+            // 右カラム：各種コントロールチップ
+            const rightCol = rowCard.addElem('div', { className: 'rule-controls-col' });
+
+            // 1. 文字色
+            const colorChip = rightCol.addElem('label', { className: 'rule-control-chip' });
+            colorChip.addElem('span', { textContent: '文字色' });
+            const colorInput = colorChip.addElem(
+                'input', {
+                    type: 'color',
+                    className: 'rule-color-input',
+                    value: rule.color || '#000000',
+                    oninput: (e) => {
+                        rule.color = e.target.value;
+                        syncSampleStyle();
+                        renderGeneratedCssSheet();
+                    }
+                }
+            );
+            colorInput.value = rule.color || '#000000';
+
+            // 2. 文字透明度
+            const opacityChip = rightCol.addElem('div', { className: 'rule-control-chip' });
+            const opacityPct = Math.round((rule.opacity ?? 1) * 100);
+            const opacityLabel = opacityChip.addElem(
+                'span', {
+                    className: 'rule-opacity-label',
+                    textContent: `透明度 ${opacityPct}%`
+                }
+            );
+            const opacityRange = opacityChip.addElem(
+                'input', {
+                    type: 'range',
+                    min: '0',
+                    max: '100',
+                    value: String(opacityPct),
+                    className: 'rule-range-input',
+                    oninput: (e) => {
+                        const pct = Number(e.target.value);
+                        rule.opacity = pct / 100;
+                        opacityLabel.textContent = `透明度 ${pct}%`;
+                        syncSampleStyle();
+                        renderGeneratedCssSheet();
+                    }
+                }
+            );
+            opacityRange.value = String(opacityPct);
+
+            // 3. 太さ
+            const weightChip = rightCol.addElem('label', { className: 'rule-control-chip' });
+            weightChip.addElem('span', { textContent: '太さ' });
+            const weightSelect = weightChip.addElem(
+                'select', {
+                    className: 'rule-weight-select',
+                    onchange: (e) => {
+                        rule.fontWeight = e.target.value;
+                        syncSampleStyle();
+                        renderGeneratedCssSheet();
+                    }
+                }
+            );
+            ['100', '200', '300', '400', '500', '600', '700', '800', '900'].forEach(
+                (w) => {
+                    weightSelect.addElem(
+                        'option', {
+                            value: w,
+                            textContent: w
+                        }
+                    );
+                }
+            );
+            weightSelect.value = String(rule.fontWeight || '400');
+
+            // 4. 背景色＆有効化＆背景透明度
+            const bgChip = rightCol.addElem('div', { className: 'rule-control-chip' });
+            const bgEnableLabel = bgChip.addElem(
+                'label', {
+                    style: {
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '4px',
+                        cursor: 'pointer'
+                    }
+                }
+            );
+            const bgCheck = bgEnableLabel.addElem(
+                'input', {
+                    type: 'checkbox',
+                    className: 'rule-checkbox',
+                    onchange: (e) => {
+                        rule.bgEnabled = e.target.checked;
+                        syncSampleStyle();
+                        renderGeneratedCssSheet();
+                    }
+                }
+            );
+            bgCheck.checked = Boolean(rule.bgEnabled);
+            bgEnableLabel.addElem('span', { textContent: '背景' });
+
+            const bgColorInput = bgChip.addElem(
+                'input', {
+                    type: 'color',
+                    className: 'rule-color-input',
+                    value: rule.backgroundColor || '#ffffff',
+                    oninput: (e) => {
+                        rule.backgroundColor = e.target.value;
+                        rule.bgEnabled = true;
+                        bgCheck.checked = true;
+                        syncSampleStyle();
+                        renderGeneratedCssSheet();
+                    }
+                }
+            );
+            bgColorInput.value = rule.backgroundColor || '#ffffff';
+
+            const bgAlphaPct = Math.round((rule.bgOpacity ?? 0.5) * 100);
+            const bgAlphaLabel = bgChip.addElem(
+                'span', {
+                    textContent: `${bgAlphaPct}%`,
+                    style: { minWidth: '34px', fontVariantNumeric: 'tabular-nums' }
+                }
+            );
+            const bgAlphaRange = bgChip.addElem(
+                'input', {
+                    type: 'range',
+                    min: '0',
+                    max: '100',
+                    value: String(bgAlphaPct),
+                    className: 'rule-range-input rule-range-sm',
+                    oninput: (e) => {
+                        const pct = Number(e.target.value);
+                        rule.bgOpacity = pct / 100;
+                        bgAlphaLabel.textContent = `${pct}%`;
+                        syncSampleStyle();
+                        renderGeneratedCssSheet();
+                    }
+                }
+            );
+            bgAlphaRange.value = String(bgAlphaPct);
+
+            // 5. 斜体
+            const italicChip = rightCol.addElem('label', { className: 'rule-control-chip' });
+            const italicCheck = italicChip.addElem(
+                'input', {
+                    type: 'checkbox',
+                    className: 'rule-checkbox',
+                    onchange: (e) => {
+                        rule.italic = e.target.checked;
+                        syncSampleStyle();
+                        renderGeneratedCssSheet();
+                    }
+                }
+            );
+            italicCheck.checked = Boolean(rule.italic);
+            italicChip.addElem('span', { textContent: '斜体' });
+        }
+    );
 }
 
 /**
@@ -2316,6 +2248,9 @@ function bindEvents()
     const previewTextColor = getEl('previewTextColor');
     const resetPreviewColorsBtn = getEl('resetPreviewColorsBtn');
     const copyRichBtn = getEl('copyRichBtn');
+    const copyPrePlainBtn = getEl('copyPrePlainBtn');
+    const downloadPreTextBtn = getEl('downloadPreTextBtn');
+    const exportPngBtn = getEl('exportPngBtn');
     const selectAllPreviewBtn = getEl('selectAllPreviewBtn');
     const insertSampleBtn = getEl('insertSampleBtn');
     const clearInputBtn = getEl('clearInputBtn');
@@ -2406,6 +2341,27 @@ function bindEvents()
     copyRichBtn?.addEventListener('click',
         () => {
             copyRichFormattedCode();
+        }
+    );
+
+    // pre要素プレーンテキストコピー
+    copyPrePlainBtn?.addEventListener('click',
+        () => {
+            copyPlainTextToClipboard(getPrePlainText(), 'クラス定義CSS付きpre HTMLをプレーンテキストでコピーしました');
+        }
+    );
+
+    // pre要素プレーンテキストファイル保存
+    downloadPreTextBtn?.addEventListener('click',
+        () => {
+            downloadPrePlainTextFile();
+        }
+    );
+
+    // PNG画像保存
+    exportPngBtn?.addEventListener('click',
+        () => {
+            exportHighlightedPng();
         }
     );
 
