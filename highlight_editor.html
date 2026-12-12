@@ -1636,6 +1636,170 @@ function getPrePlainText()
 }
 
 /**
+ * ハイライト表示中のプレビューをSVG経由でCanvasに描画し、PNG画像としてダウンロード保存する
+ * （外部リソース参照を排して Canvas Tainted エラーを防止）
+ */
+function exportHighlightedPng()
+{
+    try
+    {
+        const prismCodeOutput = getEl('prismCodeOutput');
+        const preElement = prismCodeOutput ? prismCodeOutput.parentElement : null;
+        const styleTag = getEl('generated-css-rules');
+
+        if (!prismCodeOutput || !preElement)
+        {
+            showToast('画像化するプレビューが見つかりません', 'error');
+            return;
+        }
+
+        const rect = preElement.getBoundingClientRect();
+        const width = Math.max(Math.ceil(rect.width || preElement.scrollWidth || 640), 320);
+        const height = Math.max(Math.ceil(rect.height || preElement.scrollHeight || 200), 120);
+
+        const rawScopedCss = styleTag ? styleTag.textContent : '';
+        // 外部URLや @import を除去して自己完結したCSSにする
+        const safeScopedCss = rawScopedCss
+            .replace(/@import[^;]*;?/gi, '')
+            .replace(/url\([^)]*\)/gi, 'none');
+
+        const baseCss = `
+            * {
+                box-sizing: border-box;
+                transition: none !important;
+                animation: none !important;
+            }
+            #previewCanvasWrapper {
+                background-color: ${state.previewBg || DEFAULT_PREVIEW_BG};
+                color: ${state.previewText || DEFAULT_PREVIEW_TEXT};
+                padding: 18px;
+                border-radius: 12px;
+                font-family: monospace;
+                font-size: 14px;
+                line-height: 1.45;
+                white-space: pre;
+                tab-size: 4;
+                text-shadow: none;
+            }
+            #previewCanvasWrapper pre,
+            #previewCanvasWrapper code,
+            #previewCanvasWrapper .token {
+                font-family: monospace;
+                font-size: 14px;
+                line-height: 1.45;
+                white-space: pre;
+                tab-size: 4;
+                text-shadow: none;
+            }
+            #previewCanvasWrapper pre {
+                margin: 0;
+                padding: 0;
+                background: transparent;
+            }
+        `;
+
+        const svgMarkup = `
+            <svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}">
+                <foreignObject width="100%" height="100%">
+                    <div xmlns="http://www.w3.org/1999/xhtml" style="width:100%;height:100%;margin:0;padding:0;">
+                        <style>${baseCss}\n${safeScopedCss}</style>
+                        <div id="previewCanvasWrapper" style="width:100%;height:100%;background-color:${state.previewBg || DEFAULT_PREVIEW_BG};color:${state.previewText || DEFAULT_PREVIEW_TEXT};">
+                            <div id="richSelectableArea" class="style">
+                                <pre class="language-${state.language || 'html'}">${prismCodeOutput.outerHTML}</pre>
+                            </div>
+                        </div>
+                    </div>
+                </foreignObject>
+            </svg>
+        `.trim();
+
+        const svgBlob = new Blob([svgMarkup], { type: 'image/svg+xml;charset=utf-8' });
+        const svgUrl = URL.createObjectURL(svgBlob);
+        const img = new Image();
+
+        img.onload = () => {
+            try
+            {
+                const scale = 2;
+                const tempHolder = document.body.addElem(
+                    'div', {
+                        style: {
+                            position: 'fixed',
+                            left: '-99999px',
+                            top: '-99999px',
+                            opacity: '0',
+                            pointerEvents: 'none'
+                        }
+                    }
+                );
+
+                const canvas = tempHolder.addElem(
+                    'canvas', {
+                        width: width * scale,
+                        height: height * scale
+                    }
+                );
+
+                const ctx = canvas.getContext('2d');
+                if (!ctx)
+                {
+                    tempHolder.remove();
+                    URL.revokeObjectURL(svgUrl);
+                    throw new Error('Canvas 2D コンテキストを取得できませんでした');
+                }
+
+                ctx.scale(scale, scale);
+                ctx.fillStyle = state.previewBg || DEFAULT_PREVIEW_BG;
+                ctx.fillRect(0, 0, width, height);
+                ctx.drawImage(img, 0, 0, width, height);
+
+                URL.revokeObjectURL(svgUrl);
+
+                canvas.toBlob(
+                    (pngBlob) => {
+                        tempHolder.remove();
+
+                        if (!pngBlob)
+                        {
+                            showToast('PNG画像の生成に失敗しました', 'error');
+                            return;
+                        }
+
+                        const pngUrl = URL.createObjectURL(pngBlob);
+                        const linkEl = document.body.addElem(
+                            'a', {
+                                href: pngUrl,
+                                download: 'highlighted-code.png'
+                            }
+                        );
+                        linkEl.click();
+                        linkEl.remove();
+                        URL.revokeObjectURL(pngUrl);
+                        showToast('highlighted-code.png を保存しました');
+                    },
+                    'image/png'
+                );
+            } catch (drawErr) {
+                URL.revokeObjectURL(svgUrl);
+                console.error('PNG描画エラー：', drawErr);
+                showToast('PNG画像の描画に失敗しました', 'error');
+            }
+        };
+
+        img.onerror = (imgErr) => {
+            URL.revokeObjectURL(svgUrl);
+            console.error('SVG読み込みエラー：', imgErr);
+            showToast('画像変換に失敗しました（ブラウザ制限の可能性があります）', 'error');
+        };
+
+        img.src = svgUrl;
+    } catch (err) {
+        console.error('PNGエクスポートエラー：', err);
+        showToast('PNG画像の書き出しに失敗しました', 'error');
+    }
+}
+
+/**
  * pre要素のプレーンテキストをファイルとしてダウンロード保存する
  */
 function downloadPrePlainTextFile()
