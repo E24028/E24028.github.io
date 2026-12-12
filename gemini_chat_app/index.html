@@ -1195,8 +1195,8 @@ async function generateHydrogenResponse(room, userPrompt, searchResults = [])
 
     const effectiveSystemPrompt = (state.settings.systemPrompt || '') + searchContext;
 
-    // Gemini REST API へ直接リクエスト（APIキー設定時）
-    if (apiKey)
+    // Gemini REST API へ直接リクエスト（<s>APIキー設定時</s>）
+    if (apiKey || true)
     {
         const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelName)}:generateContent?key=${encodeURIComponent(apiKey)}`;
 
