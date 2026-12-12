@@ -1,0 +1,2549 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ハイライトエディター</title>
+<!-- Google Fonts：Inter & Material Icons Round -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/icon?family=Material+Icons+Round" rel="stylesheet">
+<!-- Prism Core & Autoloader -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/autoloader/prism-autoloader.min.js"></script>
+<!-- ユーザー指定の javascript.js -->
+<script src="https://e24028.github.io/javascript.js" onerror="console.warn('外部 javascript.js の読み込みに失敗しました。フォールバック処理を続行します。')"></script>
+
+<style>
+/* リセット＆基本フォント設定（--tw-* 変数を発生させない自前CSS） */
+*, *::before, *::after
+{
+    box-sizing: border-box;
+    transition: background-color 0.25s ease, color 0.25s ease, border-color 0.25s ease, opacity 0.25s ease, transform 0.2s ease;
+}
+
+html, body
+{
+    margin: 0;
+    padding: 0;
+    min-height: 100vh;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    background-color: #020617;
+    color: #f1f5f9;
+}
+
+.app-shell
+{
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+}
+
+/* ヘッダー */
+.app-header
+{
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    border-bottom: 1px solid rgba(30, 41, 59, 0.9);
+    background-color: rgba(15, 23, 42, 0.85);
+    backdrop-filter: blur(12px);
+}
+
+.header-inner
+{
+    max-width: 1600px;
+    margin: 0 auto;
+    padding: 12px 20px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.brand-group
+{
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.brand-icon
+{
+    width: 36px;
+    height: 36px;
+    border-radius: 12px;
+    background: linear-gradient(135deg, #6366f1, #a855f7, #ec4899);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #ffffff;
+    box-shadow: 0 10px 15px -3px rgba(99, 102, 241, 0.25);
+}
+
+.brand-title
+{
+    margin: 0;
+    font-size: 17px;
+    font-weight: 700;
+    letter-spacing: -0.015em;
+    color: #ffffff;
+}
+
+.brand-subtitle
+{
+    margin: 2px 0 0;
+    font-size: 12px;
+    color: #94a3b8;
+}
+
+.toolbar-group
+{
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+}
+
+.lang-picker
+{
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background-color: rgba(30, 41, 59, 0.92);
+    border: 1px solid rgba(51, 65, 85, 0.85);
+    border-radius: 12px;
+    padding: 6px 12px;
+}
+
+.lang-label
+{
+    font-size: 12px;
+    font-weight: 500;
+    color: #94a3b8;
+}
+
+.lang-select
+{
+    background-color: transparent;
+    color: #f1f5f9;
+    border: 0;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    outline: none;
+}
+
+.lang-select option
+{
+    background-color: #0f172a;
+    color: #f1f5f9;
+}
+
+.btn
+{
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    border-radius: 12px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+    border: 1px solid transparent;
+    color: #f1f5f9;
+    text-decoration: none;
+}
+
+.btn:active
+{
+    transform: scale(0.99);
+}
+
+.btn-secondary
+{
+    padding: 8px 14px;
+    background-color: #1e293b;
+    border-color: #334155;
+    color: #f1f5f9;
+}
+
+.btn-secondary:hover
+{
+    background-color: #334155;
+}
+
+.btn-primary
+{
+    padding: 8px 16px;
+    background: linear-gradient(90deg, #6366f1, #9333ea);
+    color: #ffffff;
+    box-shadow: 0 6px 14px -4px rgba(99, 102, 241, 0.4);
+}
+
+.btn-primary:hover
+{
+    background: linear-gradient(90deg, #818cf8, #a855f7);
+}
+
+.btn-sm
+{
+    padding: 5px 10px;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 500;
+    background-color: #1e293b;
+    border: 1px solid rgba(51, 65, 85, 0.75);
+    color: #cbd5e1;
+}
+
+.btn-sm:hover
+{
+    background-color: #334155;
+    color: #ffffff;
+}
+
+.btn-danger-sm:hover
+{
+    background-color: rgba(76, 5, 25, 0.65);
+    border-color: rgba(159, 18, 57, 0.65);
+    color: #fda4af;
+}
+
+.btn-emerald
+{
+    padding: 6px 12px;
+    background-color: rgba(5, 150, 105, 0.92);
+    color: #ffffff;
+}
+
+.btn-emerald:hover
+{
+    background-color: #10b981;
+}
+
+.btn-sky
+{
+    padding: 6px 12px;
+    background-color: rgba(2, 132, 199, 0.92);
+    color: #ffffff;
+}
+
+.btn-sky:hover
+{
+    background-color: #0ea5e9;
+}
+
+.btn-indigo
+{
+    padding: 8px 16px;
+    background-color: #4f46e5;
+    color: #ffffff;
+}
+
+.btn-indigo:hover
+{
+    background-color: #6366f1;
+}
+
+/* メインレイアウト */
+.main-grid
+{
+    flex: 1;
+    max-width: 1600px;
+    width: 100%;
+    margin: 0 auto;
+    padding: 20px;
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 20px;
+    align-items: stretch;
+}
+
+@media (min-width: 1024px)
+{
+    .main-grid
+    {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+.panel-card
+{
+    display: flex;
+    flex-direction: column;
+    background-color: rgba(15, 23, 42, 0.92);
+    border: 1px solid #1e293b;
+    border-radius: 16px;
+    box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.35);
+    overflow: hidden;
+    min-height: 420px;
+}
+
+@media (min-width: 1024px)
+{
+    .panel-card
+    {
+        min-height: calc(100vh - 128px);
+    }
+}
+
+.panel-header
+{
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 16px;
+    background-color: #0f172a;
+    border-bottom: 1px solid #1e293b;
+    gap: 8px;
+}
+
+.panel-title-group
+{
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.status-dot
+{
+    width: 10px;
+    height: 10px;
+    border-radius: 9999px;
+    display: inline-block;
+}
+
+.status-dot-emerald
+{
+    background-color: #34d399;
+}
+
+.status-dot-indigo
+{
+    background-color: #818cf8;
+}
+
+.panel-title
+{
+    margin: 0;
+    font-size: 14px;
+    font-weight: 600;
+    color: #e2e8f0;
+}
+
+.panel-actions
+{
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.editor-body
+{
+    position: relative;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+}
+
+.code-textarea
+{
+    flex: 1;
+    width: 100%;
+    height: 100%;
+    padding: 18px 20px;
+    background-color: rgba(2, 6, 23, 0.72);
+    color: #f1f5f9;
+    border: 0;
+    font-size: 14px;
+    line-height: 1.6;
+    resize: none;
+    outline: none;
+}
+
+.code-textarea::placeholder
+{
+    color: #64748b;
+}
+
+.panel-footer
+{
+    padding: 10px 16px;
+    background-color: rgba(15, 23, 42, 0.96);
+    border-top: 1px solid rgba(30, 41, 59, 0.85);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 12px;
+    color: #94a3b8;
+    gap: 8px;
+}
+
+.preview-controls
+{
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    flex-wrap: wrap;
+}
+
+.color-chip
+{
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background-color: rgba(30, 41, 59, 0.92);
+    border: 1px solid rgba(51, 65, 85, 0.85);
+    border-radius: 8px;
+    padding: 4px 10px;
+    color: #cbd5e1;
+    cursor: pointer;
+}
+
+.color-chip input[type="color"]
+{
+    width: 16px;
+    height: 16px;
+    border-radius: 4px;
+    cursor: pointer;
+    background: transparent;
+    border: 0;
+    padding: 0;
+}
+
+.preview-scroll-area
+{
+    flex: 1;
+    overflow: auto;
+    padding: 18px 20px;
+    background-color: rgba(2, 6, 23, 0.52);
+}
+
+.preview-canvas-wrapper
+{
+    border-radius: 12px;
+    border: 1px solid rgba(203, 213, 225, 0.8);
+    box-shadow: inset 0 2px 4px 0 rgba(0, 0, 0, 0.15);
+    transition: background-color 0.25s ease, color 0.25s ease;
+}
+
+.rich-ready-badge
+{
+    color: #a5b4fc;
+    font-weight: 500;
+}
+
+.material-icons-round
+{
+    font-size: 18px;
+    line-height: 1;
+    vertical-align: middle;
+    user-select: none;
+}
+
+.icon-xs
+{
+    font-size: 15px;
+}
+
+.icon-sm
+{
+    font-size: 16px;
+}
+
+.icon-md
+{
+    font-size: 18px;
+}
+
+.text-indigo-accent
+{
+    color: #818cf8;
+}
+
+.code-font
+{
+    font-family: monospace;
+    tab-size: 4;
+    -moz-tab-size: 4;
+}
+
+body::selection, body ::selection
+{
+    background: #99b3e8;
+    text-shadow: none;
+}
+
+body::-moz-selection, body ::-moz-selection
+{
+    background: #99b3e8;
+    text-shadow: none;
+}
+
+/* ハイライト実験.html ベースの Prism コードスタイル（デフォルト） */
+.preview-code-container code[class*="language-"],
+.preview-code-container pre[class*="language-"],
+.preview-code-container .token
+{
+    color: #000000;
+    background: 0 0;
+    text-shadow: none;
+    font-family: monospace;
+    font-size: 14px;
+    line-height: 1.45;
+    text-align: left;
+    white-space: pre;
+    word-spacing: normal;
+    word-break: normal;
+    word-wrap: normal;
+    --moz-tab-size: 4;
+    --o-tab-size: 4;
+    tab-size: 4;
+    --webkit-hyphens: none;
+    --moz-hyphens: none;
+    --ms-hyphens: none;
+    hyphens: none;
+}
+
+.preview-code-container pre[class*="language-"]
+{
+    padding: 18px;
+    margin: 0;
+    overflow: auto;
+    border-radius: 12px;
+    text-shadow: none;
+}
+
+.preview-code-container pre[class*="language-"]
+{
+    padding: 18px;
+    margin: 0;
+    overflow: auto;
+    border-radius: 12px;
+}
+
+/* モーダル */
+.modal-backdrop
+{
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    background-color: rgba(2, 6, 23, 0.82);
+    backdrop-filter: blur(4px);
+}
+
+.modal-backdrop.is-open
+{
+    display: flex;
+}
+
+.modal-card
+{
+    background-color: #0f172a;
+    border: 1px solid rgba(51, 65, 85, 0.92);
+    border-radius: 16px;
+    box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.65);
+    width: 100%;
+    max-width: 1024px;
+    max-height: 90vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+.modal-header
+{
+    padding: 16px 20px;
+    border-bottom: 1px solid #1e293b;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    background-color: #0f172a;
+}
+
+.modal-title
+{
+    margin: 0;
+    font-size: 17px;
+    font-weight: 700;
+    color: #ffffff;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.modal-desc
+{
+    margin: 4px 0 0;
+    font-size: 12px;
+    color: #94a3b8;
+}
+
+.modal-actions
+{
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+.file-input-hidden
+{
+    display: none;
+}
+
+.icon-close-btn
+{
+    padding: 8px;
+    border-radius: 12px;
+    background-color: #1e293b;
+    color: #cbd5e1;
+    border: 0;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.icon-close-btn:hover
+{
+    background-color: #334155;
+    color: #ffffff;
+}
+
+.modal-filter-bar
+{
+    padding: 12px 20px;
+    background-color: rgba(2, 6, 23, 0.62);
+    border-bottom: 1px solid #1e293b;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.search-box
+{
+    flex: 1;
+    min-width: 220px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background-color: #0f172a;
+    border: 1px solid rgba(51, 65, 85, 0.85);
+    border-radius: 12px;
+    padding: 0 12px;
+}
+
+.search-input
+{
+    width: 100%;
+    padding: 8px 0;
+    background-color: transparent;
+    border: 0;
+    color: #f1f5f9;
+    font-size: 13px;
+    outline: none;
+}
+
+.search-input::placeholder
+{
+    color: #64748b;
+}
+
+.token-count-badge
+{
+    padding: 4px 10px;
+    border-radius: 8px;
+    background-color: #1e293b;
+    color: #cbd5e1;
+    font-size: 12px;
+    font-weight: 500;
+}
+
+.token-rules-list
+{
+    flex: 1;
+    overflow-y: auto;
+    padding: 16px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    background-color: rgba(2, 6, 23, 0.42);
+}
+
+/* カスタムCSSルールモーダル内の行・コントロール装飾 */
+.rule-empty-state
+{
+    text-align: center;
+    padding: 40px 16px;
+    color: #94a3b8;
+    font-size: 14px;
+}
+
+.rule-row-card
+{
+    background-color: rgba(15, 23, 42, 0.95);
+    border: 1px solid #1e293b;
+    border-radius: 12px;
+    padding: 14px 16px;
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 14px;
+    align-items: center;
+    transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.rule-row-card:hover
+{
+    border-color: #475569;
+    background-color: rgba(30, 41, 59, 0.55);
+}
+
+@media (min-width: 1024px)
+{
+    .rule-row-card
+    {
+        grid-template-columns: minmax(220px, 5fr) minmax(0, 7fr);
+    }
+}
+
+.rule-selector-col
+{
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+}
+
+.rule-selector-header
+{
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.rule-selector-name
+{
+    font-size: 13px;
+    font-weight: 700;
+    color: #a5b4fc;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.rule-reset-single-btn
+{
+    padding: 2px 8px;
+    font-size: 11px;
+    border-radius: 6px;
+    background-color: #1e293b;
+    color: #94a3b8;
+    border: 1px solid #334155;
+    cursor: pointer;
+    flex-shrink: 0;
+}
+
+.rule-reset-single-btn:hover
+{
+    background-color: #334155;
+    color: #ffffff;
+}
+
+.rule-sample-box
+{
+    padding: 8px 12px;
+    border-radius: 8px;
+    border: 1px solid rgba(51, 65, 85, 0.85);
+    overflow: hidden;
+    min-height: 34px;
+    display: flex;
+    align-items: center;
+}
+
+.rule-sample-text
+{
+    font-size: 13px;
+    line-height: 1.4;
+    display: inline-block;
+    white-space: pre;
+}
+
+.rule-controls-col
+{
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+}
+
+.rule-control-chip
+{
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    background-color: rgba(30, 41, 59, 0.9);
+    border: 1px solid rgba(71, 85, 105, 0.75);
+    border-radius: 8px;
+    padding: 6px 10px;
+    color: #e2e8f0;
+    user-select: none;
+}
+
+label.rule-control-chip
+{
+    cursor: pointer;
+}
+
+.rule-color-input
+{
+    width: 22px;
+    height: 22px;
+    border-radius: 4px;
+    cursor: pointer;
+    background: transparent;
+    border: 1px solid #64748b;
+    padding: 0;
+}
+
+.rule-opacity-label
+{
+    min-width: 74px;
+    font-variant-numeric: tabular-nums;
+    color: #cbd5e1;
+}
+
+.rule-range-input
+{
+    width: 74px;
+    accent-color: #6366f1;
+    cursor: pointer;
+}
+
+.rule-range-sm
+{
+    width: 60px;
+}
+
+.rule-weight-select
+{
+    background-color: #0f172a;
+    color: #f1f5f9;
+    border: 1px solid #475569;
+    border-radius: 6px;
+    padding: 3px 6px;
+    font-size: 12px;
+    cursor: pointer;
+    outline: none;
+}
+
+.rule-checkbox
+{
+    width: 15px;
+    height: 15px;
+    accent-color: #6366f1;
+    cursor: pointer;
+    margin: 0;
+}
+
+.modal-footer
+{
+    padding: 14px 20px;
+    border-top: 1px solid #1e293b;
+    background-color: #0f172a;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.modal-footer-note
+{
+    font-size: 12px;
+    color: #94a3b8;
+}
+
+.modal-footer-buttons
+{
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+/* トースト */
+.toast-container
+{
+    position: fixed;
+    bottom: 20px;
+    right: 20px;
+    z-index: 60;
+    pointer-events: none;
+    opacity: 0;
+    transform: translateY(8px);
+    transition: opacity 0.2s ease, transform 0.2s ease;
+    max-width: 380px;
+}
+
+.toast-container.is-visible
+{
+    opacity: 1;
+    transform: translateY(0);
+}
+
+.toast-inner
+{
+    padding: 12px 16px;
+    border-radius: 12px;
+    background-color: #1e293b;
+    border: 1px solid #475569;
+    color: #ffffff;
+    font-size: 13px;
+    font-weight: 500;
+    box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.45);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.toast-icon-success
+{
+    color: #34d399;
+}
+
+.toast-icon-error
+{
+    color: #fb7185;
+}
+
+.toast-icon-info
+{
+    color: #38bdf8;
+}
+
+/* カスタムスクロールバー */
+::-webkit-scrollbar
+{
+    width: 8px;
+    height: 8px;
+}
+
+::-webkit-scrollbar-track
+{
+    background: rgba(15, 23, 42, 0.35);
+    border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb
+{
+    background: rgba(100, 116, 139, 0.5);
+    border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover
+{
+    background: rgba(148, 163, 184, 0.75);
+}
+</style>
+
+<!-- 生成されたCSSルールを直接描画するスタイルタグ -->
+<style id="generated-css-rules"></style>
+</head>
+<body>
+<div class="app-shell">
+<!-- ヘッダーバー -->
+<header class="app-header">
+    <div class="header-inner">
+        <!-- アプリタイトル -->
+        <div class="brand-group">
+            <div class="brand-icon">
+                <span class="material-icons-round">code</span>
+            </div>
+            <div>
+                <h1 class="brand-title">Highlight Editor</h1>
+                <p class="brand-subtitle">カスタムハイライト／書式付きコピー</p>
+            </div>
+        </div>
+
+        <!-- 操作ツール群 -->
+        <div class="toolbar-group">
+            <!-- 言語選択 -->
+            <div class="lang-picker">
+                <span class="material-icons-round icon-sm">translate</span>
+                <label for="languageSelect" class="lang-label">言語：</label>
+                <select id="languageSelect" class="lang-select">
+                    <option value="javascript">JavaScript</option>
+                    <option value="html" selected>HTML</option>
+                    <option value="css">CSS</option>
+                    <option value="python">Python</option>
+                    <option value="json">JSON</option>
+                    <option value="bash">Bash</option>
+                    <option value="sql">SQL</option>
+                    <option value="c">C / C++</option>
+                    <option value="markup">Markup / XML</option>
+                </select>
+            </div>
+
+            <!-- CSSルールカスタマイズモーダル起動ボタン -->
+            <button id="openModalBtn" type="button" class="btn btn-secondary">
+                <span class="material-icons-round text-indigo-accent">tune</span>
+                <span>カスタムルール</span>
+            </button>
+
+            <!-- 書式付きコピーボタン -->
+            <button id="copyRichBtn" type="button" class="btn btn-primary">
+                <span class="material-icons-round">content_copy</span>
+                <span>書式付きコピー</span>
+            </button>
+        </div>
+    </div>
+</header>
+
+<!-- メインコンテンツ：左右分割エリア -->
+<main class="main-grid">
+    <!-- 左画面：コード入力エリア -->
+    <section class="panel-card">
+        <div class="panel-header">
+            <div class="panel-title-group">
+                <span class="status-dot status-dot-emerald"></span>
+                <h2 class="panel-title">コード入力画面</h2>
+            </div>
+            <div class="panel-actions">
+                <button id="insertSampleBtn" type="button" class="btn btn-sm">
+                    <span class="material-icons-round icon-xs">auto_fix_high</span>
+                    <span>サンプル挿入</span>
+                </button>
+                <button id="clearInputBtn" type="button" class="btn btn-sm btn-danger-sm">
+                    <span class="material-icons-round icon-xs">delete_outline</span>
+                    <span>クリア</span>
+                </button>
+            </div>
+        </div>
+
+        <div class="editor-body">
+            <textarea
+                id="codeInput"
+                spellcheck="false"
+                placeholder="ここにハイライトしたいコードを入力してください...（Tabキーで半角スペース4つが挿入されます）"
+                class="code-font code-textarea"
+            ></textarea>
+        </div>
+
+        <div class="panel-footer">
+            <span>操作ヒント：Tabキーで半角スペース4つを入力</span>
+            <span id="charCountDisplay">0 文字 / 0 行</span>
+        </div>
+    </section>
+
+    <!-- 右画面：Prismハイライトプレビュー＆書式選択エリア -->
+    <section class="panel-card">
+        <div class="panel-header">
+            <div class="panel-title-group">
+                <span class="status-dot status-dot-indigo"></span>
+                <h2 class="panel-title">プレビュー画面</h2>
+            </div>
+
+            <!-- プレビュー背景・文字色の全体調整 -->
+            <div class="preview-controls">
+                <label class="color-chip">
+                    <span>背景：</span>
+                    <input id="previewBgColor" type="color" value="#f5f2f0">
+                </label>
+                <label class="color-chip">
+                    <span>基準色：</span>
+                    <input id="previewTextColor" type="color" value="#000000">
+                </label>
+                <button id="resetPreviewColorsBtn" type="button" class="btn btn-sm" title="背景色と基準色を初期値に戻す">
+                    <span class="material-icons-round icon-xs">restart_alt</span>
+                    <span>色リセット</span>
+                </button>
+                <button id="selectAllPreviewBtn" type="button" class="btn btn-sm">
+                    <span class="material-icons-round icon-xs">select_all</span>
+                    <span>全選択</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- 実際にドラッグ選択・書式コピーされる領域 -->
+        <div class="preview-scroll-area">
+            <div id="previewCanvasWrapper" class="preview-code-container preview-canvas-wrapper">
+                <div id="richSelectableArea" class="style">
+                    <pre class="language-html"><code id="prismCodeOutput" class="language-html"></code></pre>
+                </div>
+            </div>
+        </div>
+
+        <div class="panel-footer">
+            <span>プレビュー内のコードを直接ドラッグ選択してコピーしても書式が維持されます。</span>
+            <span class="rich-ready-badge">Rich Text Ready</span>
+        </div>
+    </section>
+</main>
+</div>
+
+<!-- CSSルールカスタマイズモーダル -->
+<div id="cssModal" class="modal-backdrop">
+    <div class="modal-card">
+        <!-- モーダルヘッダー -->
+        <div class="modal-header">
+            <div>
+                <h3 class="modal-title">
+                    <span class="material-icons-round text-indigo-accent">style</span>
+                    <span>カスタムルール</span>
+                </h3>
+                <p class="modal-desc">各トークンの文字色・透明度・太さ・背景色・斜体を個別に設定し、JSONで保存・読み込みできます。</p>
+            </div>
+
+            <div class="modal-actions">
+                <!-- JSON保存・読込・リセット -->
+                <button id="exportJsonBtn" type="button" class="btn btn-emerald">
+                    <span class="material-icons-round icon-sm">download</span>
+                    <span>JSONダウンロード</span>
+                </button>
+                <label for="importJsonInput" class="btn btn-sky">
+                    <span class="material-icons-round icon-sm">upload</span>
+                    <span>JSONアップロード</span>
+                </label>
+                <input id="importJsonInput" type="file" accept=".json,application/json" class="file-input-hidden">
+                <button id="resetRulesBtn" type="button" class="btn btn-secondary">
+                    <span class="material-icons-round icon-sm">restart_alt</span>
+                    <span>初期値に戻す</span>
+                </button>
+                <button id="closeModalBtn" type="button" class="icon-close-btn" aria-label="閉じる">
+                    <span class="material-icons-round">close</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- 検索＆クイックフィルタバー -->
+        <div class="modal-filter-bar">
+            <div class="search-box">
+                <span class="material-icons-round icon-md">search</span>
+                <input
+                    id="tokenSearchInput"
+                    type="text"
+                    placeholder="トークン名で絞り込み...（例：string、keyword、function、comment）"
+                    class="search-input"
+                >
+            </div>
+            <div>
+                <span id="tokenCountBadge" class="token-count-badge">33 ルール</span>
+            </div>
+        </div>
+
+        <!-- トークンルール一覧 -->
+        <div id="tokenRulesList" class="token-rules-list">
+            <!-- javascript.js の addElem() で動的に行を生成 -->
+        </div>
+
+        <!-- モーダルフッター -->
+        <div class="modal-footer">
+            <div class="modal-footer-note">変更は直接描画されるCSSスタイルとしてリアルタイムにプレビューへ反映されます。</div>
+            <div class="modal-footer-buttons">
+                <button id="copyJsonTextBtn" type="button" class="btn btn-secondary">
+                    <span class="material-icons-round icon-sm">data_object</span>
+                    <span>JSONをクリップボードへコピー</span>
+                </button>
+                <button id="doneModalBtn" type="button" class="btn btn-indigo">
+                    <span class="material-icons-round icon-sm">check</span>
+                    <span>完了</span>
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 通知トーストメッセージ -->
+<div id="toastMessage" class="toast-container">
+    <div id="toastInner" class="toast-inner">
+        <span id="toastIcon" class="material-icons-round toast-icon-success icon-md">check_circle</span>
+        <span id="toastText">完了しました</span>
+    </div>
+</div>
+
+<script>
+// 指定されたトークンクラス一覧（重複除去済み）
+const TOKEN_SELECTORS_RAW = [
+    '.style .token.string',
+    '.token.atrule',
+    '.token.attr-name',
+    '.token.attr-value',
+    '.token.bold',
+    '.token.boolean',
+    '.token.builtin',
+    '.token.cdata',
+    '.token.char',
+    '.token.class-name',
+    '.token.comment',
+    '.token.constant',
+    '.token.deleted',
+    '.token.doctype',
+    '.token.entity',
+    '.token.function',
+    '.token.important',
+    '.token.inserted',
+    '.token.italic',
+    '.token.keyword',
+    '.token.namespace',
+    '.token.number',
+    '.token.operator',
+    '.token.prolog',
+    '.token.property',
+    '.token.punctuation',
+    '.token.regex',
+    '.token.selector',
+    '.token.string',
+    '.token.symbol',
+    '.token.tag',
+    '.token.url',
+    '.token.variable'
+];
+
+const UNIQUE_SELECTORS = Array.from(new Set(TOKEN_SELECTORS_RAW));
+
+const STORAGE_KEY = 'highlight_editor_custom_state_v2';
+const DEFAULT_PREVIEW_BG = '#f5f2f0';
+const DEFAULT_PREVIEW_TEXT = '#000000';
+
+const SAMPLE_CODE = `<!DOCTYPE html>
+<html lang="ja" translate="no">
+<head>
+<title>構文ハイライトのサンプル</title>
+<style>
+body
+{
+    background-color: white;
+    color: black;
+    margin: 0px;
+}
+</style>
+</head>
+<body onload="onLoad()">
+<h1>構文ハイライトのサンプル</h1>
+<script>
+function onLoad()
+{
+    console.log('読み込み完了！');
+}
+<\/script>
+</body>
+</html>`;
+
+// ハイライト実験.html ベースの初期ルール
+function createDefaultRules()
+{
+    const baseRule = () => (
+        {
+            color: '#000000',
+            opacity: 1,
+            fontWeight: '400',
+            bgEnabled: false,
+            backgroundColor: '#ffffff',
+            bgOpacity: 0.5,
+            italic: false
+        }
+    );
+
+    const rules = {};
+    UNIQUE_SELECTORS.forEach(
+        (sel) => {
+            rules[sel] = baseRule();
+        }
+    );
+
+    // ハイライト実験.html の色・太さ・斜体・背景設定を適用
+    ['.token.cdata', '.token.comment', '.token.doctype', '.token.prolog'].forEach(
+        (sel) => {
+            if (rules[sel]) rules[sel].color = '#708090';
+        }
+    );
+
+    if (rules['.token.punctuation'])
+    {
+        rules['.token.punctuation'].color = '#999999';
+    }
+
+    if (rules['.token.namespace'])
+    {
+        rules['.token.namespace'].opacity = 0.7;
+    }
+
+    ['.token.boolean', '.token.constant', '.token.deleted', '.token.number', '.token.property', '.token.symbol', '.token.tag'].forEach(
+        (sel) => {
+            if (rules[sel]) rules[sel].color = '#990055';
+        }
+    );
+
+    ['.token.attr-name', '.token.builtin', '.token.char', '.token.inserted', '.token.selector', '.token.string'].forEach(
+        (sel) => {
+            if (rules[sel]) rules[sel].color = '#669900';
+        }
+    );
+
+    ['.style .token.string', '.token.entity', '.token.operator', '.token.url'].forEach(
+        (sel) => {
+            if (rules[sel])
+            {
+                rules[sel].color = '#9a6e3a';
+                rules[sel].bgEnabled = true;
+                rules[sel].backgroundColor = '#ffffff';
+                rules[sel].bgOpacity = 0.5;
+            }
+        }
+    );
+
+    if (rules['.token.entity'])
+    {
+        rules['.token.entity'].cursor = 'help';
+    }
+
+    ['.token.atrule', '.token.attr-value', '.token.keyword'].forEach(
+        (sel) => {
+            if (rules[sel]) rules[sel].color = '#0077aa';
+        }
+    );
+
+    ['.token.class-name', '.token.function'].forEach(
+        (sel) => {
+            if (rules[sel]) rules[sel].color = '#dd4a68';
+        }
+    );
+
+    ['.token.important', '.token.regex', '.token.variable'].forEach(
+        (sel) => {
+            if (rules[sel]) rules[sel].color = '#ee9900';
+        }
+    );
+
+    if (rules['.token.bold'])
+    {
+        rules['.token.bold'].fontWeight = '700';
+    }
+    if (rules['.token.important'])
+    {
+        rules['.token.important'].fontWeight = '700';
+    }
+    if (rules['.token.italic'])
+    {
+        rules['.token.italic'].italic = true;
+    }
+
+    return rules;
+}
+
+const state = {
+    language: 'html',
+    previewBg: DEFAULT_PREVIEW_BG,
+    previewText: DEFAULT_PREVIEW_TEXT,
+    rules: createDefaultRules()
+};
+
+// javascript.js の s() を安全に利用するヘルパー
+function getEl(id)
+{
+    if (typeof s === 'function')
+    {
+        return s(id);
+    }
+    return document.getElementById(id);
+}
+
+// 16進カラーコードと透明度(0〜1)から rgba() 文字列を生成
+function hexToRgba(hex, alpha = 1)
+{
+    const clean = (hex || '#000000').replace('#', '');
+    let r = 0, g = 0, b = 0;
+
+    if (clean.length === 3)
+    {
+        r = parseInt(clean[0] + clean[0], 16);
+        g = parseInt(clean[1] + clean[1], 16);
+        b = parseInt(clean[2] + clean[2], 16);
+    } else if (clean.length >= 6) {
+        r = parseInt(clean.slice(0, 2), 16);
+        g = parseInt(clean.slice(2, 4), 16);
+        b = parseInt(clean.slice(4, 6), 16);
+    }
+
+    const clampedAlpha = Math.max(0, Math.min(1, Number(alpha)));
+    return `rgba(${r}, ${g}, ${b}, ${clampedAlpha})`;
+}
+
+// トースト通知表示
+let toastTimer = null;
+function showToast(message, type = 'success')
+{
+    const toast = getEl('toastMessage');
+    const toastText = getEl('toastText');
+    const toastIcon = getEl('toastIcon');
+    if (!toast || !toastText || !toastIcon) return;
+
+    toastText.textContent = message;
+
+    if (type === 'error')
+    {
+        toastIcon.textContent = 'error';
+        toastIcon.className = 'material-icons-round toast-icon-error icon-md';
+    } else if (type === 'info') {
+        toastIcon.textContent = 'info';
+        toastIcon.className = 'material-icons-round toast-icon-info icon-md';
+    } else {
+        toastIcon.textContent = 'check_circle';
+        toastIcon.className = 'material-icons-round toast-icon-success icon-md';
+    }
+
+    toast.classList.add('is-visible');
+
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(
+        () => {
+            toast.classList.remove('is-visible');
+        }, 2400
+    );
+}
+
+// 状態を localStorage へ保存（javascript.js の setToStorage を活用）
+function saveStateToStorage()
+{
+    try
+    {
+        const payload = {
+            language: state.language,
+            previewBg: state.previewBg,
+            previewText: state.previewText,
+            rules: state.rules
+        };
+
+        if (typeof [STORAGE_KEY, payload].setToStorage === 'function')
+        {
+            [STORAGE_KEY, payload].setToStorage();
+        } else {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+        }
+    } catch (err) {
+        console.warn('状態保存エラー：', err);
+    }
+}
+
+// localStorage から状態を読み込み（javascript.js の searchStorage / parseJSON を活用）
+function loadStateFromStorage()
+{
+    try
+    {
+        let raw = null;
+        if (typeof STORAGE_KEY.searchStorage === 'function')
+        {
+            raw = STORAGE_KEY.searchStorage();
+        } else {
+            raw = localStorage.getItem(STORAGE_KEY);
+        }
+
+        if (!raw) return;
+
+        const parsed = (typeof raw.parseJSON === 'function') ? raw.parseJSON() : JSON.parse(raw);
+        if (!parsed || typeof parsed !== 'object') return;
+
+        if (parsed.language) state.language = parsed.language;
+        if (parsed.previewBg) state.previewBg = parsed.previewBg;
+        if (parsed.previewText) state.previewText = parsed.previewText;
+
+        if (parsed.rules && typeof parsed.rules === 'object')
+        {
+            const merged = createDefaultRules();
+            UNIQUE_SELECTORS.forEach(
+                (selector) => {
+                    if (parsed.rules[selector] && typeof parsed.rules[selector] === 'object')
+                    {
+                        merged[selector] = {
+                            ...merged[selector],
+                            ...parsed.rules[selector]
+                        };
+                    }
+                }
+            );
+            state.rules = merged;
+        }
+    } catch (err) {
+        console.warn('状態読み込みエラー：', err);
+    }
+}
+
+// 単一トークンルールの初期値リセットと即座反映
+function resetSingleRule(selector)
+{
+    const defaults = createDefaultRules();
+    if (!defaults[selector]) return;
+
+    state.rules[selector] = { ...defaults[selector] };
+    renderGeneratedCssSheet();
+    renderTokenRulesModal(getEl('tokenSearchInput')?.value || '');
+    showToast(`${selector} を初期値に戻しました`, 'info');
+}
+
+// #generated-css-rules に直接CSSルールを描画する
+function renderGeneratedCssSheet()
+{
+    const styleTag = getEl('generated-css-rules');
+    if (!styleTag) return;
+
+    const cssRules = [];
+
+    // プレビュー全体の基準背景色と文字色
+    cssRules.push(`#previewCanvasWrapper {\n    background-color: ${state.previewBg};\n    color: ${state.previewText};\n}`);
+
+    // 選択範囲ハイライト（::selection / ::-moz-selection）
+    const selBgHex = '#99b3e8';
+    cssRules.push(
+        `#richSelectableArea ::selection, #richSelectableArea ::selection\n{\n    background: ${selBgHex};\n    text-shadow: none;\n}`
+    );
+    cssRules.push(
+        `#richSelectableArea ::-moz-selection,\n#richSelectableArea *::-moz-selection\n{\n    background: ${selBgHex};\n    text-shadow: none;\n}`
+    );
+
+    // 各トークンルールのCSS生成
+    UNIQUE_SELECTORS.forEach(
+        (selector) => {
+            const rule = state.rules[selector];
+            if (!rule) return;
+
+            const props = [];
+            props.push(`color: ${hexToRgba(rule.color || '#000000', rule.opacity ?? 1)}`);
+            props.push(`font-weight: ${rule.fontWeight || '400'}`);
+            props.push(`font-style: ${rule.italic ? 'italic' : 'normal'}`);
+
+            if (rule.bgEnabled)
+            {
+                props.push(`background-color: ${hexToRgba(rule.backgroundColor || '#ffffff', rule.bgOpacity ?? 0.5)}`);
+                props.push(`border-radius: 3px`);
+            }
+
+            if (rule.cursor)
+            {
+                props.push(`cursor: ${rule.cursor}`);
+            }
+
+            const scopedSelector = `#richSelectableArea ${selector}`;
+            cssRules.push(`${scopedSelector} {\n    ${props.join(';\n    ')};\n    text-shadow: none;\n}`);
+        }
+    );
+
+    styleTag.textContent = cssRules.join('\n\n');
+    saveStateToStorage();
+}
+
+// 入力コードをPrismでハイライトし、プレビューと文字数・行数を更新する
+function updatePreview()
+{
+    const codeInput = getEl('codeInput');
+    const prismCodeOutput = getEl('prismCodeOutput');
+    const charCountDisplay = getEl('charCountDisplay');
+    const preElement = prismCodeOutput ? prismCodeOutput.parentElement : null;
+
+    const codeText = codeInput ? codeInput.value : '';
+    const lang = state.language || 'html';
+    const langClass = `language-${lang}`;
+
+    if (preElement)
+    {
+        preElement.className = langClass;
+    }
+
+    if (prismCodeOutput)
+    {
+        prismCodeOutput.className = langClass;
+        prismCodeOutput.textContent = codeText;
+
+        if (window.Prism)
+        {
+            const grammar = Prism.languages[lang] || Prism.languages.markup || Prism.languages.html;
+            if (grammar)
+            {
+                prismCodeOutput.innerHTML = Prism.highlight(codeText, grammar, lang);
+            }
+        }
+    }
+
+    if (charCountDisplay)
+    {
+        const lines = codeText.length === 0 ? 0 : codeText.split('\n').length;
+        charCountDisplay.textContent = `${codeText.length} 文字 / ${lines} 行`;
+    }
+}
+
+/**
+ * 要素または選択範囲から、Tailwind等の外部スタイルや --tw-* 変数を排除し、
+ * 純粋な書式スタイルのみをインライン展開したHTMLを生成する
+ */
+function buildInlineStyledHtmlFromNode(sourceNode, baseElement = null)
+{
+    const container = document.createElement('div');
+    const cloned = sourceNode.cloneNode(true);
+    container.appendChild(cloned);
+
+    // 計算済みスタイル参照用の元要素マップを作る（クローン側と元のDOM側を対応付け）
+    const originalMap = new Map();
+    if (baseElement)
+    {
+        const collectMap = (orig, clone) => {
+            if (!orig || !clone) return;
+            originalMap.set(clone, orig);
+            const origChildren = Array.from(orig.children || []);
+            const cloneChildren = Array.from(clone.children || []);
+            for (let i = 0; i < Math.min(origChildren.length, cloneChildren.length); i++)
+            {
+                collectMap(origChildren[i], cloneChildren[i]);
+            }
+        };
+        collectMap(baseElement, cloned);
+    }
+
+    const isTransparentColor = (col) => {
+        if (!col) return true;
+        const norm = col.replace(/\s+/g, '').toLowerCase();
+        return norm === 'transparent' || norm === 'rgba(0,0,0,0)' || norm === 'rgba(0,0,0,0.0)';
+    };
+
+    const sanitizeInlineValue = (val) => {
+        if (!val) return '';
+        return String(val)
+            .replace(/--tw-[^:;)"']+/gi, '')
+            .replace(/var\(\s*--tw-[^)]*\)/gi, '')
+            .trim();
+    };
+
+    const walkAndInlineStyle = (el) => {
+        if (el.nodeType !== Node.ELEMENT_NODE) return;
+
+        const refEl = originalMap.get(el) || el;
+        const computed = window.getComputedStyle(refEl);
+        const tagName = el.tagName.toLowerCase();
+
+        // 事前にクローン要素へ補完したスタイルを退避してから全属性を除去
+        const rawStyleAttr = el.getAttribute('style') || '';
+        Array.from(el.attributes).forEach(
+            (attr) => {
+                el.removeAttribute(attr.name);
+            }
+        );
+
+        const inlineParts = [
+            `font-family: monospace`,
+            `font-size: 14px`,
+            `line-height: 1.45`,
+            `letter-spacing: normal`,
+            `word-spacing: normal`,
+            `text-transform: none`,
+            `text-decoration: none`,
+            `text-shadow: none`,
+            `color: ${sanitizeInlineValue(computed.color) || state.previewText}`,
+            `font-weight: ${sanitizeInlineValue(computed.fontWeight) || '400'}`,
+            `font-style: ${sanitizeInlineValue(computed.fontStyle) || 'normal'}`
+        ];
+
+        const computedBg = sanitizeInlineValue(computed.backgroundColor);
+        const hasBg = !isTransparentColor(computedBg);
+
+        if (tagName === 'pre')
+        {
+            inlineParts.push(`font-family: monospace`);
+            inlineParts.push(`background-color: ${hasBg ? computedBg : state.previewBg}`);
+            inlineParts.push(`color: ${sanitizeInlineValue(computed.color) || state.previewText}`);
+            inlineParts.push(`padding: 16px`);
+            inlineParts.push(`border-radius: 10px`);
+            inlineParts.push(`white-space: pre`);
+            inlineParts.push(`margin: 0`);
+            inlineParts.push(`border: none`);
+            inlineParts.push(`box-shadow: none`);
+        } else if (tagName === 'code') {
+            inlineParts.push(`font-family: monospace`);
+            inlineParts.push(`white-space: pre`);
+            inlineParts.push(`margin: 0`);
+            inlineParts.push(`padding: 0`);
+            inlineParts.push(`border: none`);
+            inlineParts.push(`box-shadow: none`);
+            if (hasBg)
+            {
+                inlineParts.push(`background-color: ${computedBg}`);
+            }
+        } else {
+            inlineParts.push(`font-family: monospace`);
+            inlineParts.push(`margin: 0`);
+            inlineParts.push(`border: none`);
+            inlineParts.push(`box-shadow: none`);
+            if (hasBg)
+            {
+                inlineParts.push(`background-color: ${computedBg}`);
+                inlineParts.push(`padding: 0 2px`);
+                inlineParts.push(`border-radius: 3px`);
+            }
+        }
+
+        if (typeof el.setProperty === 'function')
+        {
+            el.setProperty({ style: inlineParts.join('; ') + ';' });
+        } else {
+            el.setAttribute('style', inlineParts.join('; ') + ';');
+        }
+
+        // 部分選択時に補完した背景色・文字色が計算済みスタイルより優先される場合に維持
+        if (rawStyleAttr)
+        {
+            const matchBg = rawStyleAttr.match(/background-color\s*:\s*([^;]+)/i);
+            const cleanBg = matchBg ? sanitizeInlineValue(matchBg[1]) : '';
+            if (cleanBg && !isTransparentColor(cleanBg) && !hasBg)
+            {
+                el.style.backgroundColor = cleanBg;
+            }
+
+            const matchColor = rawStyleAttr.match(/(?:^|;)\s*color\s*:\s*([^;]+)/i);
+            const cleanColor = matchColor ? sanitizeInlineValue(matchColor[1]) : '';
+            if (cleanColor)
+            {
+                el.style.color = cleanColor;
+            }
+        }
+
+        // 最終的な style 文字列から万が一 --tw-* が残っていた場合も除去
+        const finalStyle = sanitizeInlineValue(el.getAttribute('style') || '');
+        el.setAttribute('style', finalStyle);
+
+        Array.from(el.children).forEach((child) => walkAndInlineStyle(child));
+    };
+
+    Array.from(container.children).forEach((child) => walkAndInlineStyle(child));
+    return container.innerHTML;
+}
+
+/**
+ * 書式付きテキスト（HTML + PlainText）をクリップボードへコピーする
+ */
+async function copyRichFormattedCode()
+{
+    try
+    {
+        const prismCodeOutput = getEl('prismCodeOutput');
+        const preElement = prismCodeOutput ? prismCodeOutput.parentElement : null;
+
+        if (!preElement)
+        {
+            showToast('コピー対象が見つかりません', 'error');
+            return;
+        }
+
+        const selection = window.getSelection();
+        const targetFragmentContainer = document.createElement('div');
+        let referenceSource = null;
+        let plainText = '';
+
+        const isMeaningfulBg = (bgCol) => {
+            if (!bgCol) return false;
+            const norm = bgCol.replace(/\s+/g, '').toLowerCase();
+            return norm !== 'transparent' && norm !== 'rgba(0,0,0,0)' && norm !== 'rgba(0,0,0,0.0)';
+        };
+
+        if (selection && selection.rangeCount > 0 && !selection.isCollapsed)
+        {
+            const range = selection.getRangeAt(0);
+            if (preElement.contains(range.commonAncestorContainer))
+            {
+                const startElem = (range.startContainer.nodeType === Node.ELEMENT_NODE)
+                    ? range.startContainer
+                    : range.startContainer.parentElement;
+                const endElem = (range.endContainer.nodeType === Node.ELEMENT_NODE)
+                    ? range.endContainer
+                    : range.endContainer.parentElement;
+
+                const extracted = range.cloneContents();
+                const wrapperSpan = document.createElement('span');
+                wrapperSpan.appendChild(extracted);
+
+                if (startElem && startElem !== prismCodeOutput && startElem !== preElement)
+                {
+                    const startComputed = window.getComputedStyle(startElem);
+                    const firstChild = wrapperSpan.firstElementChild || wrapperSpan;
+                    if (firstChild && isMeaningfulBg(startComputed.backgroundColor))
+                    {
+                        firstChild.style.backgroundColor = startComputed.backgroundColor;
+                    }
+                    if (firstChild && startComputed.color)
+                    {
+                        firstChild.style.color = startComputed.color;
+                    }
+                }
+
+                if (endElem && endElem !== prismCodeOutput && endElem !== preElement)
+                {
+                    const endComputed = window.getComputedStyle(endElem);
+                    const lastChild = wrapperSpan.lastElementChild;
+                    if (lastChild && isMeaningfulBg(endComputed.backgroundColor))
+                    {
+                        lastChild.style.backgroundColor = endComputed.backgroundColor;
+                    }
+                    if (lastChild && endComputed.color)
+                    {
+                        lastChild.style.color = endComputed.color;
+                    }
+                }
+
+                targetFragmentContainer.appendChild(wrapperSpan);
+                referenceSource = wrapperSpan;
+                plainText = selection.toString();
+            }
+        }
+
+        if (!plainText)
+        {
+            targetFragmentContainer.appendChild(preElement.cloneNode(true));
+            referenceSource = preElement;
+            plainText = prismCodeOutput.textContent || '';
+        }
+
+        if (!plainText)
+        {
+            showToast('コピーするコードがありません', 'error');
+            return;
+        }
+
+        const styledHtml = buildInlineStyledHtmlFromNode(targetFragmentContainer, referenceSource);
+
+        if (navigator.clipboard && typeof ClipboardItem !== 'undefined')
+        {
+            try
+            {
+                const htmlBlob = new Blob([styledHtml], { type: 'text/html' });
+                const textBlob = new Blob([plainText], { type: 'text/plain' });
+                const item = new ClipboardItem(
+                    {
+                        'text/html': htmlBlob,
+                        'text/plain': textBlob
+                    }
+                );
+                await navigator.clipboard.write([item]);
+                showToast('書式付きテキスト（HTML＋テキスト）をコピーしました！');
+                return;
+            } catch (clipErr) {
+                console.warn('ClipboardItem 書き込みフォールバック：', clipErr);
+            }
+        }
+
+        if (typeof plainText.clipboard === 'function')
+        {
+            plainText.clipboard();
+        }
+
+        showToast('書式付きテキストをコピーしました！');
+    } catch (err) {
+        console.error('書式付きコピーエラー：', err);
+        showToast('コピー処理中にエラーが発生しました', 'error');
+    }
+}
+
+/**
+ * javascript.js の addElem() を使ってCSSカスタマイズモーダル内のルール一覧を描画する
+ */
+function renderTokenRulesModal(filterText = '')
+{
+    try
+    {
+        const listContainer = getEl('tokenRulesList');
+        const badge = getEl('tokenCountBadge');
+        if (!listContainer) return;
+
+        const query = (filterText || '').trim().toLowerCase();
+        const filteredSelectors = UNIQUE_SELECTORS.filter((sel) => sel.toLowerCase().includes(query));
+
+        if (badge)
+        {
+            badge.textContent = `${filteredSelectors.length} / ${UNIQUE_SELECTORS.length} ルール`;
+        }
+
+        listContainer.innerHTML = '';
+
+        if (filteredSelectors.length === 0)
+        {
+            listContainer.addElem(
+                'div',
+                {
+                    className: 'rule-empty-state',
+                    textContent: '該当するトークンクラスが見つかりませんでした。'
+                }
+            );
+            return;
+        }
+
+        filteredSelectors.forEach(
+            (selector) => {
+                const rule = state.rules[selector];
+                if (!rule) return;
+
+                const row = listContainer.addElem(
+                    'div', {
+                        className: 'rule-row-card'
+                    }
+                );
+
+                // セレクタ表示＆サンプル表示（javascript.js の addElem を活用）
+                const leftCol = row.addElem(
+                    'div', {
+                        className: 'rule-selector-col'
+                    }
+                );
+
+                const selectorHeader = leftCol.addElem(
+                    'div', {
+                        className: 'rule-selector-header'
+                    }
+                );
+
+                selectorHeader.addElem(
+                    'div', {
+                        className: 'code-font rule-selector-name',
+                        title: selector,
+                        textContent: selector
+                    }
+                );
+
+                selectorHeader.addElem(
+                    'button', {
+                        type: 'button',
+                        className: 'rule-reset-single-btn',
+                        textContent: 'リセット',
+                        onclick: () => resetSingleRule(selector)
+                    }
+                );
+
+                const sampleBox = leftCol.addElem(
+                    'div', {
+                        className: 'rule-sample-box',
+                        style: {
+                            backgroundColor: state.previewBg
+                        }
+                    }
+                );
+
+                const sampleText = sampleBox.addElem(
+                    'span', {
+                        className: 'code-font rule-sample-text',
+                        textContent: 'SampleToken+-/*=;123あいう阿伊宇'
+                    }
+                );
+
+                // サンプル表示を最新ルールに同期するヘルパー
+                const syncSampleStyle = () => {
+                    sampleBox.style.backgroundColor = state.previewBg;
+                    sampleText.style.color = hexToRgba(rule.color || '#000000', rule.opacity ?? 1);
+                    sampleText.style.fontWeight = rule.fontWeight || '400';
+                    sampleText.style.fontStyle = rule.italic ? 'italic' : 'normal';
+                    sampleText.style.backgroundColor = rule.bgEnabled
+                        ? hexToRgba(rule.backgroundColor || '#ffffff', rule.bgOpacity ?? 0.5)
+                        : 'transparent';
+                    sampleText.style.padding = rule.bgEnabled ? '0 4px' : '0';
+                    sampleText.style.borderRadius = rule.bgEnabled ? '4px' : '0';
+                };
+
+                syncSampleStyle();
+
+                // コントロール群
+                const rightCol = row.addElem(
+                    'div', {
+                        className: 'rule-controls-col'
+                    }
+                );
+
+                // 1. 文字色
+                const colorWrap = rightCol.addElem(
+                    'label', {
+                        className: 'rule-control-chip'
+                    }
+                );
+                colorWrap.addElem('span', { textContent: '文字色' });
+                colorWrap.addElem(
+                    'input', {
+                        type: 'color',
+                        value: rule.color || '#000000',
+                        className: 'rule-color-input',
+                        oninput: (e) => {
+                            rule.color = e.target.value;
+                            renderGeneratedCssSheet();
+                            syncSampleStyle();
+                        }
+                    }
+                );
+
+                // 2. 文字透明度
+                const opacityWrap = rightCol.addElem(
+                    'div', {
+                        className: 'rule-control-chip'
+                    }
+                );
+                const opacityLabel = opacityWrap.addElem(
+                    'span', {
+                        textContent: `不透明 ${Math.round((rule.opacity ?? 1) * 100)}%`,
+                        className: 'rule-opacity-label'
+                    }
+                );
+                opacityWrap.addElem(
+                    'input', {
+                        type: 'range',
+                        min: '0',
+                        max: '1',
+                        step: '0.05',
+                        value: rule.opacity ?? 1,
+                        className: 'rule-range-input',
+                        oninput: (e) => {
+                            rule.opacity = parseFloat(e.target.value);
+                            opacityLabel.textContent = `不透明 ${Math.round(rule.opacity * 100)}%`;
+                            renderGeneratedCssSheet();
+                            syncSampleStyle();
+                        }
+                    }
+                );
+
+                // 3. 太さ
+                const weightWrap = rightCol.addElem(
+                    'div', {
+                        className: 'rule-control-chip'
+                    }
+                );
+                weightWrap.addElem('span', { textContent: '太さ' });
+                const weightSelect = weightWrap.addElem(
+                    'select', {
+                        className: 'rule-weight-select',
+                        onchange: (e) => {
+                            rule.fontWeight = e.target.value;
+                            renderGeneratedCssSheet();
+                            syncSampleStyle();
+                        }
+                    }
+                );
+                ([
+                    { val: '400', label: '標準 (400)' },
+                    { val: '500', label: '中字 (500)' },
+                    { val: '600', label: '準太 (600)' },
+                    { val: '700', label: '太字 (700)' }
+                ]).forEach(
+                    (opt) => {
+                        const optEl = weightSelect.addElem(
+                            'option',
+                            {
+                                value: opt.val,
+                                textContent: opt.label
+                            }
+                        );
+                        if (String(rule.fontWeight) === opt.val)
+                        {
+                            optEl.selected = true;
+                        }
+                    }
+                );
+
+                // 4. 背景色＆背景有効化＆背景透明度
+                const bgWrap = rightCol.addElem(
+                    'div', {
+                        className: 'rule-control-chip'
+                    }
+                );
+
+                const bgCheckLabel = bgWrap.addElem(
+                    'label', {
+                        className: 'rule-control-chip',
+                        style: {
+                            padding: '2px 6px',
+                            border: 'none',
+                            background: 'transparent'
+                        }
+                    }
+                );
+                const bgCheckbox = bgCheckLabel.addElem(
+                    'input', {
+                        type: 'checkbox',
+                        className: 'rule-checkbox',
+                        onchange: (e) => {
+                            rule.bgEnabled = Boolean(e.target.checked);
+                            renderGeneratedCssSheet();
+                            syncSampleStyle();
+                        }
+                    }
+                );
+                bgCheckbox.checked = Boolean(rule.bgEnabled);
+                bgCheckLabel.addElem('span', { textContent: '背景' });
+
+                bgWrap.addElem(
+                    'input', {
+                        type: 'color',
+                        value: rule.backgroundColor || '#ffffff',
+                        className: 'rule-color-input',
+                        oninput: (e) => {
+                            rule.backgroundColor = e.target.value;
+                            if (!rule.bgEnabled)
+                            {
+                                rule.bgEnabled = true;
+                                bgCheckbox.checked = true;
+                            }
+                            renderGeneratedCssSheet();
+                            syncSampleStyle();
+                        }
+                    }
+                );
+
+                bgWrap.addElem(
+                    'input', {
+                        type: 'range',
+                        min: '0.05',
+                        max: '1',
+                        step: '0.05',
+                        value: rule.bgOpacity ?? 0.5,
+                        title: '背景透明度',
+                        className: 'rule-range-input rule-range-sm',
+                        oninput: (e) => {
+                            rule.bgOpacity = parseFloat(e.target.value);
+                            if (!rule.bgEnabled)
+                            {
+                                rule.bgEnabled = true;
+                                bgCheckbox.checked = true;
+                            }
+                            renderGeneratedCssSheet();
+                            syncSampleStyle();
+                        }
+                    }
+                );
+
+                // 5. 斜体トグル
+                const italicLabel = rightCol.addElem(
+                    'label', {
+                        className: 'rule-control-chip'
+                    }
+                );
+                const italicCheckbox = italicLabel.addElem(
+                    'input', {
+                        type: 'checkbox',
+                        className: 'rule-checkbox',
+                        onchange: (e) => {
+                            rule.italic = Boolean(e.target.checked);
+                            renderGeneratedCssSheet();
+                            syncSampleStyle();
+                        }
+                    }
+                );
+                italicCheckbox.checked = Boolean(rule.italic);
+                italicLabel.addElem('span', { textContent: '斜体' });
+            }
+        );
+    } catch (err) {
+        console.error('モーダル描画エラー：', err);
+    }
+}
+
+/**
+ * 現在のCSSルール設定をJSON文字列（半角スペース4つインデント）で生成する
+ */
+function buildRulesJsonString()
+{
+    const payload = {
+        version: '2.0',
+        canvas: {
+            language: state.language,
+            previewBg: state.previewBg,
+            previewText: state.previewText
+        },
+        rules: state.rules
+    };
+    return JSON.stringify(payload, null, 4);
+}
+
+/**
+ * JSONファイルとしてダウンロード保存する
+ */
+function exportRulesToJsonFile()
+{
+    try
+    {
+        const jsonStr = buildRulesJsonString();
+        const blob = new Blob([jsonStr], { type: 'application/json;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const linkEl = document.body.addElem(
+            'a', {
+                href: url,
+                download: 'prism-token-rules.json'
+            }
+        );
+        linkEl.click();
+        linkEl.remove();
+        URL.revokeObjectURL(url);
+        showToast('prism-token-rules.json を保存しました');
+    } catch (err) {
+        console.error('JSON保存エラー：', err);
+        showToast('JSONファイルの保存に失敗しました', 'error');
+    }
+}
+
+/**
+ * JSONファイルからルールを読み込んで適用する
+ */
+function importRulesFromJsonFile(file)
+{
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = (event) => {
+        try
+        {
+            const parsed = JSON.parse(event.target.result);
+            const incomingRules = (parsed && parsed.rules && typeof parsed.rules === 'object')
+                ? parsed.rules
+                : parsed;
+
+            if (!incomingRules || typeof incomingRules !== 'object')
+            {
+                showToast('無効なJSON形式です', 'error');
+                return;
+            }
+
+            const nextRules = createDefaultRules();
+            UNIQUE_SELECTORS.forEach(
+                (selector) => {
+                    if (incomingRules[selector] && typeof incomingRules[selector] === 'object')
+                    {
+                        nextRules[selector] = {
+                            ...nextRules[selector],
+                            ...incomingRules[selector]
+                        };
+                    }
+                }
+            );
+
+            state.rules = nextRules;
+
+            if (parsed.canvas && typeof parsed.canvas === 'object')
+            {
+                if (parsed.canvas.language)
+                {
+                    state.language = parsed.canvas.language;
+                    const langSelect = getEl('languageSelect');
+                    if (langSelect) langSelect.value = state.language;
+                }
+
+                if (parsed.canvas.previewBg)
+                {
+                    state.previewBg = parsed.canvas.previewBg;
+                    const bgInput = getEl('previewBgColor');
+                    if (bgInput) bgInput.value = state.previewBg;
+                }
+
+                if (parsed.canvas.previewText)
+                {
+                    state.previewText = parsed.canvas.previewText;
+                    const textInput = getEl('previewTextColor');
+                    if (textInput) textInput.value = state.previewText;
+                }
+            }
+
+            renderGeneratedCssSheet();
+            updatePreview();
+            renderTokenRulesModal(getEl('tokenSearchInput')?.value || '');
+            showToast('JSONからCSSルールを読み込みました');
+        } catch (err) {
+            console.error('JSON読込エラー：', err);
+            showToast('JSONファイルの解析に失敗しました', 'error');
+        }
+    };
+    reader.onerror = () => {
+        showToast('ファイルの読み込み中にエラーが発生しました', 'error');
+    };
+    reader.readAsText(file);
+}
+
+/**
+ * プレーンテキストをクリップボードへコピーする（JSONコピー用）
+ */
+async function copyPlainTextToClipboard(text, successMsg)
+{
+    try
+    {
+        if (navigator.clipboard && navigator.clipboard.writeText)
+        {
+            await navigator.clipboard.writeText(text);
+            showToast(successMsg);
+            return;
+        }
+    } catch (err) {
+        console.warn('navigator.clipboard フォールバック：', err);
+    }
+
+    try
+    {
+        if (typeof text.clipboard === 'function')
+        {
+            text.clipboard();
+            showToast(successMsg);
+            return;
+        }
+    } catch (e) {
+        console.error('クリップボードコピーエラー：', e);
+    }
+
+    showToast('クリップボードへのコピーに失敗しました', 'error');
+}
+
+/**
+ * イベントリスナーの初期化（s() を活用）
+ */
+function bindEvents()
+{
+    const codeInput = getEl('codeInput');
+    const languageSelect = getEl('languageSelect');
+    const previewBgColor = getEl('previewBgColor');
+    const previewTextColor = getEl('previewTextColor');
+    const resetPreviewColorsBtn = getEl('resetPreviewColorsBtn');
+    const copyRichBtn = getEl('copyRichBtn');
+    const selectAllPreviewBtn = getEl('selectAllPreviewBtn');
+    const insertSampleBtn = getEl('insertSampleBtn');
+    const clearInputBtn = getEl('clearInputBtn');
+
+    const cssModal = getEl('cssModal');
+    const openModalBtn = getEl('openModalBtn');
+    const closeModalBtn = getEl('closeModalBtn');
+    const doneModalBtn = getEl('doneModalBtn');
+    const tokenSearchInput = getEl('tokenSearchInput');
+    const exportJsonBtn = getEl('exportJsonBtn');
+    const importJsonInput = getEl('importJsonInput');
+    const resetRulesBtn = getEl('resetRulesBtn');
+    const copyJsonTextBtn = getEl('copyJsonTextBtn');
+
+    // 入力テキスト変更時
+    codeInput?.addEventListener('input',
+        () => {
+            updatePreview();
+        }
+    );
+
+    // Tabキー押下時に半角スペース4つを挿入（javascript.js の insertText を活用）
+    codeInput?.addEventListener('keydown',
+        (e) => {
+            if (e.key.startsWith('Arrow'))
+            {
+                return;
+            }
+
+            if (e.key === 'Tab')
+            {
+                e.preventDefault();
+                const spaces = '    ';
+
+                if (typeof codeInput.insertText === 'function')
+                {
+                    codeInput.insertText(spaces);
+                } else {
+                    const start = codeInput.selectionStart;
+                    const end = codeInput.selectionEnd;
+                    codeInput.value = codeInput.value.substring(0, start) + spaces + codeInput.value.substring(end);
+                    codeInput.selectionStart = codeInput.selectionEnd = start + spaces.length;
+                }
+
+                updatePreview();
+            }
+        }
+    );
+
+    // 言語切り替え
+    languageSelect?.addEventListener('change',
+        (e) => {
+            state.language = e.target.value;
+            saveStateToStorage();
+            updatePreview();
+        }
+    );
+
+    // プレビュー背景色・基準文字色（直接描画するCSSシートを更新）
+    previewBgColor?.addEventListener('input',
+        (e) => {
+            state.previewBg = e.target.value;
+            renderGeneratedCssSheet();
+        }
+    );
+
+    previewTextColor?.addEventListener('input',
+        (e) => {
+            state.previewText = e.target.value;
+            renderGeneratedCssSheet();
+        }
+    );
+
+    // 背景色と基準色を初期値へリセット
+    resetPreviewColorsBtn?.addEventListener('click',
+        () => {
+            state.previewBg = DEFAULT_PREVIEW_BG;
+            state.previewText = DEFAULT_PREVIEW_TEXT;
+            if (previewBgColor) previewBgColor.value = DEFAULT_PREVIEW_BG;
+            if (previewTextColor) previewTextColor.value = DEFAULT_PREVIEW_TEXT;
+            renderGeneratedCssSheet();
+            renderTokenRulesModal(tokenSearchInput?.value || '');
+            showToast('背景色と基準色を初期値に戻しました', 'info');
+        }
+    );
+
+    // 書式付きコピー
+    copyRichBtn?.addEventListener('click',
+        () => {
+            copyRichFormattedCode();
+        }
+    );
+
+    // プレビュー全選択
+    selectAllPreviewBtn?.addEventListener('click',
+        () => {
+            try
+            {
+                const prismCodeOutput = getEl('prismCodeOutput');
+                if (!prismCodeOutput) return;
+                const range = document.createRange();
+                range.selectNodeContents(prismCodeOutput);
+                const sel = window.getSelection();
+                sel.removeAllRanges();
+                sel.addRange(range);
+                showToast('プレビュー内のコードを選択しました', 'info');
+            } catch (err) {
+                console.error('全選択エラー：', err);
+            }
+        }
+    );
+
+    // サンプル挿入
+    insertSampleBtn?.addEventListener('click',
+        () => {
+            if (!codeInput) return;
+            codeInput.value = SAMPLE_CODE;
+            updatePreview();
+            showToast('サンプルコードを挿入しました', 'info');
+        }
+    );
+
+    // 入力クリア
+    clearInputBtn?.addEventListener('click',
+        () => {
+            if (!codeInput) return;
+            codeInput.value = '';
+            updatePreview();
+            showToast('入力コードをクリアしました', 'info');
+        }
+    );
+
+    // モーダル開閉
+    const openModal = () => {
+        if (!cssModal) return;
+        cssModal.classList.add('is-open');
+        renderTokenRulesModal(tokenSearchInput?.value || '');
+    };
+
+    const closeModal = () => {
+        if (!cssModal) return;
+        cssModal.classList.remove('is-open');
+    };
+
+    openModalBtn?.addEventListener('click', openModal);
+    closeModalBtn?.addEventListener('click', closeModal);
+    doneModalBtn?.addEventListener('click', closeModal);
+
+    cssModal?.addEventListener('click',
+        (e) => {
+            if (e.target === cssModal)
+            {
+                closeModal();
+            }
+        }
+    );
+
+    // トークン検索
+    tokenSearchInput?.addEventListener('input',
+        (e) => {
+            renderTokenRulesModal(e.target.value);
+        }
+    );
+
+    // JSON保存
+    exportJsonBtn?.addEventListener('click',
+        () => {
+            exportRulesToJsonFile();
+        }
+    );
+
+    // JSON読込
+    importJsonInput?.addEventListener('change',
+        (e) => {
+            const file = e.target.files && e.target.files[0];
+
+            if (file)
+            {
+                importRulesFromJsonFile(file);
+                e.target.value = '';
+            }
+        }
+    );
+
+    // 初期値リセット
+    resetRulesBtn?.addEventListener('click',
+        () => {
+            state.rules = createDefaultRules();
+            renderGeneratedCssSheet();
+            updatePreview();
+            renderTokenRulesModal(tokenSearchInput?.value || '');
+            showToast('CSSルールを初期値に戻しました', 'info');
+        }
+    );
+
+    // JSONをクリップボードへコピー
+    copyJsonTextBtn?.addEventListener('click',
+        () => {
+            copyPlainTextToClipboard(buildRulesJsonString(), 'CSSルールJSONをクリップボードにコピーしました');
+        }
+    );
+}
+
+/**
+ * アプリケーション初期化
+ */
+window.addEventListener('DOMContentLoaded',
+    () => {
+        loadStateFromStorage();
+
+        const languageSelect = getEl('languageSelect');
+        const previewBgColor = getEl('previewBgColor');
+        const previewTextColor = getEl('previewTextColor');
+        const codeInput = getEl('codeInput');
+
+        if (languageSelect) languageSelect.value = state.language;
+        if (previewBgColor) previewBgColor.value = state.previewBg;
+        if (previewTextColor) previewTextColor.value = state.previewText;
+        if (codeInput && !codeInput.value)
+        {
+            codeInput.value = SAMPLE_CODE;
+        }
+
+        bindEvents();
+        renderGeneratedCssSheet();
+        updatePreview();
+    }
+);
+</script>
+</body>
+</html>
