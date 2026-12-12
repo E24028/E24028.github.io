@@ -1000,6 +1000,12 @@ async function performGoogleSearch(query)
     const results = [];
     const trimmedQuery = query.trim();
 
+    // 検索キーワードを抽出（記号や句読点を整理）
+    const cleanedQuery = trimmedQuery
+        .replace(/[？?！!。、・「」『』【】]/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim() || trimmedQuery;
+
     try
     {
         // 1. カスタム検索エンドポイントが設定されている場合
@@ -1007,8 +1013,8 @@ async function performGoogleSearch(query)
         {
             const baseUrl = state.settings.customSearchUrl.trim();
             const targetUrl = baseUrl.includes('{query}')
-                ? baseUrl.replace('{query}', encodeURIComponent(trimmedQuery))
-                : baseUrl + encodeURIComponent(trimmedQuery);
+                ? baseUrl.replace('{query}', encodeURIComponent(cleanedQuery))
+                : baseUrl + encodeURIComponent(cleanedQuery);
 
             const res = await fetch(targetUrl);
             if (res.ok)
@@ -1017,13 +1023,15 @@ async function performGoogleSearch(query)
                 if (contentType.includes('application/json'))
                 {
                     const data = await res.json();
-                    const items = Array.isArray(data.items) ? data.items : (Array.isArray(data.results) ? data.results : []);
+                    const items = Array.isArray(data.items)
+                        ? data.items
+                        : (Array.isArray(data.results) ? data.results : []);
                     items.slice(0, 4).forEach(
                         (item) => {
                             results.push(
                                 {
-                                    title: item.title || '検索結果',
-                                    url: item.link || item.url || '',
+                                    title: item.title || 'Google検索結果',
+                                    url: item.link || item.url || targetUrl,
                                     snippet: item.snippet || item.description || ''
                                 }
                             );
@@ -1031,13 +1039,13 @@ async function performGoogleSearch(query)
                     );
                 } else {
                     const txt = await res.text();
-                    if (txt)
+                    if (txt && txt.trim())
                     {
                         results.push(
                             {
-                                title: `検索結果：${trimmedQuery}`,
+                                title: `Google検索結果：${cleanedQuery}`,
                                 url: targetUrl,
-                                snippet: txt.slice(0, 400)
+                                snippet: txt.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 400)
                             }
                         );
                     }
@@ -1045,31 +1053,73 @@ async function performGoogleSearch(query)
             }
         }
 
-        // 2. フォールバックとして Wikipedia / DuckDuckGo Instant Answer API を利用し公開情報を補完
+        // 2. 日本語・英語の Wikipedia API を用いて公開検索スニペットを取得
         if (results.length === 0)
         {
-            const wikiUrl = `https://ja.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(trimmedQuery)}&format=json&origin=*&srlimit=3`;
-            const wikiRes = await fetch(wikiUrl);
-            if (wikiRes.ok)
+            const endpoints = [
+                {
+                    lang: 'ja',
+                    baseUrl: 'https://ja.wikipedia.org/wiki/',
+                    apiUrl: `https://ja.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(cleanedQuery)}&format=json&origin=*&srlimit=3`
+                },
+                {
+                    lang: 'en',
+                    baseUrl: 'https://en.wikipedia.org/wiki/',
+                    apiUrl: `https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(cleanedQuery)}&format=json&origin=*&srlimit=2`
+                }
+            ];
+
+            for (const ep of endpoints)
             {
-                const wikiData = await wikiRes.json();
-                const searchItems = (wikiData.query && wikiData.query.search) || [];
-                searchItems.forEach(
-                    (item) => {
-                        const cleanSnippet = String(item.snippet || '').replace(/<[^>]+>/g, '');
-                        results.push(
-                            {
-                                title: item.title,
-                                url: `https://ja.wikipedia.org/wiki/${encodeURIComponent(item.title)}`,
-                                snippet: cleanSnippet
-                            }
-                        );
+                try
+                {
+                    const wikiRes = await fetch(ep.apiUrl);
+                    if (!wikiRes.ok)
+                    {
+                        continue;
                     }
-                );
+                    const wikiData = await wikiRes.json();
+                    const searchItems = (wikiData.query && wikiData.query.search) || [];
+                    searchItems.forEach(
+                        (item) => {
+                            const cleanSnippet = String(item.snippet || '')
+                                .replace(/<[^>]+>/g, '')
+                                .replace(/&quot;/g, '"')
+                                .replace(/&#039;/g, "'")
+                                .replace(/&amp;/g, '&')
+                                .trim();
+                            results.push(
+                                {
+                                    title: `${item.title}（${ep.lang === 'ja' ? '日本語検索' : '英語検索'}）`,
+                                    url: `${ep.baseUrl}${encodeURIComponent(item.title)}`,
+                                    snippet: cleanSnippet
+                                }
+                            );
+                        }
+                    );
+                    if (results.length >= 3)
+                    {
+                        break;
+                    }
+                } catch (innerErr) {
+                    console.warn(`検索エンドポイント（${ep.lang}）取得警告：`, innerErr);
+                }
             }
         }
     } catch (err) {
-        console.warn('外部検索補助の取得中の警告：', err);
+        console.warn('Google検索連携の取得中の警告：', err);
+    }
+
+    // 3. 検索結果が0件でもGoogle検索連携ON時は検索クエリ参照リンクを提供し、AI側にも検索指示を渡す
+    if (results.length === 0)
+    {
+        results.push(
+            {
+                title: `Googleで「${cleanedQuery}」を検索`,
+                url: `https://www.google.com/search?q=${encodeURIComponent(cleanedQuery)}`,
+                snippet: '外部スニペットが取得できなかったため、Google検索クエリとAIの最新知識・検索連携を組み合わせて回答します。'
+            }
+        );
     }
 
     return results;
@@ -1083,8 +1133,10 @@ async function generateHydrogenResponse(room, userPrompt, searchResults = [])
     const modelName = (state.settings.model || DEFAULT_MODEL).trim();
     const apiKey = (state.settings.apiKey || '').trim();
 
-    // 直近の会話履歴を構築（最新10件）
-    const recentMessages = room.messages.slice(-10);
+    // 直近の会話履歴を構築（ローディング表示やエラー表示を除く最新12件）
+    const historyMessages = (room.messages || [])
+        .filter(m => !m.isLoading && m.content)
+        .slice(-12);
 
     // 検索結果がある場合はコンテキストとしてシステム指示またはプロンプトに付与
     let searchContext = '';
@@ -1095,7 +1147,9 @@ async function generateHydrogenResponse(room, userPrompt, searchResults = [])
                 return `[${i + 1}] ${r.title}（${r.url}）\n概要：${r.snippet}`;
             }
         ).join('\n\n');
-        searchContext = `\n\n【Google検索連携コンテキスト】\n以下の検索結果を参考に回答し、必要に応じて出典を明記してください：\n${formattedRefs}`;
+        searchContext = `\n\n【Google検索連携コンテキスト（検索クエリ：${userPrompt}）】\n以下の検索結果を参考に回答し、必要に応じて出典や検索リンクを明記してください：\n${formattedRefs}`;
+    } else if (state.settings.enableSearch) {
+        searchContext = `\n\n【Google検索連携有効】\n最新の事実や外部情報が必要な質問に対しては、検索・最新情報を踏まえて正確に回答してください。`;
     }
 
     const effectiveSystemPrompt = (state.settings.systemPrompt || '') + searchContext;
@@ -1105,7 +1159,7 @@ async function generateHydrogenResponse(room, userPrompt, searchResults = [])
     {
         const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelName)}:generateContent?key=${encodeURIComponent(apiKey)}`;
 
-        const contents = recentMessages.map(
+        const contents = historyMessages.map(
             (m) => (
                 {
                     role: m.role === 'assistant' ? 'model' : 'user',
@@ -1176,10 +1230,19 @@ async function generateHydrogenResponse(room, userPrompt, searchResults = [])
         };
     }
 
-    // APIキー未設定時は添付 javascript.js の askAI を利用
+    // APIキー未設定時は添付 javascript.js の askAI を利用（過去の会話履歴も文脈として含める）
     if (typeof askAI === 'function')
     {
-        const combinedPrompt = `[Model Requested：${modelName}]\n${userPrompt}`;
+        const transcriptLines = historyMessages
+            .slice(0, -1)
+            .map(m => `${m.role === 'assistant' ? 'アシスタント' : 'ユーザー'}：${m.content}`)
+            .join('\n');
+
+        const historyBlock = transcriptLines
+            ? `【これまでの会話履歴】\n${transcriptLines}\n\n`
+            : '';
+
+        const combinedPrompt = `[Model Requested：${modelName}]\n${historyBlock}【今回のユーザー入力】\n${userPrompt}`;
         const replyText = await askAI(effectiveSystemPrompt, combinedPrompt);
         return {
             text: replyText,
@@ -1213,6 +1276,9 @@ async function handleSendMessage(event)
     }
     const targetRoomId = currentRoomBeforeSync.id;
     const targetRoomFallbackTitle = currentRoomBeforeSync.title;
+    const localMessagesSnapshot = Array.isArray(currentRoomBeforeSync.messages)
+        ? currentRoomBeforeSync.messages.filter(m => !m.isLoading)
+        : [];
 
     sendBtn.disabled = true;
 
@@ -1238,9 +1304,26 @@ async function handleSendMessage(event)
                 title: targetRoomFallbackTitle || `新規チャット${state.rooms.length + 1}`,
                 createdAt: new Date().toISOString(),
                 updatedAt: new Date().toISOString(),
-                messages: []
+                messages: localMessagesSnapshot
             };
             state.rooms.unshift(room);
+        } else {
+            // ドキュメント取得時に現在のローカル履歴が欠落している場合はID単位でマージ
+            if (!Array.isArray(room.messages))
+            {
+                room.messages = [];
+            }
+            const existingIds = new Set(room.messages.map(m => m.id));
+            for (const localMsg of localMessagesSnapshot)
+            {
+                if (localMsg && localMsg.id && !existingIds.has(localMsg.id))
+                {
+                    room.messages.push(localMsg);
+                }
+            }
+            room.messages.sort(
+                (a, b) => new Date(a.timestamp || 0) - new Date(b.timestamp || 0)
+            );
         }
         state.activeRoomId = room.id;
 
