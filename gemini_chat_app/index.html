@@ -327,7 +327,7 @@ body
                 </div>
                 <div>
                     <label for="customSearchUrlInput" class="block text-xs font-semibold text-slate-700 mb-1">カスタム検索エンドポイント（任意）</label>
-                    <input id="customSearchUrlInput" type="text" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white focus:border-sky-500 focus:outline-none text-xs font-mono" placeholder="例：https://.../search?q=">
+                    <input id="customSearchUrlInput" type="text" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white focus:border-sky-500 focus:outline-none text-xs font-mono" placeholder="https://www.google.com/search?q=">
                     <p class="text-[11px] text-slate-500 mt-1">未設定時はGeminiのGoogle Search Grounding（`google_search`）および公開検索スニペット取得を自動併用します。</p>
                 </div>
             </div>
@@ -423,6 +423,7 @@ body
 const STORAGE_KEY = 'gemini4_hydrogen_studio_state_v1';
 const DEFAULT_DOC_ID = '1dQMhSlP2_JUmxA-2YZ2dc2QyWzH0BO2humfPnEhOcJo';
 const DEFAULT_MODEL = 'gemini-4-hydrogen';
+const DEFAULT_SEARCH_URL = 'https://www.google.com/search?q=';
 
 function createInitialState()
 {
@@ -436,7 +437,7 @@ function createInitialState()
             model: DEFAULT_MODEL,
             apiKey: '',
             enableSearch: true,
-            customSearchUrl: '',
+            customSearchUrl: DEFAULT_SEARCH_URL,
             docId: DEFAULT_DOC_ID,
             useSecondDocApi: false,
             autoSaveDoc: false,
@@ -710,13 +711,19 @@ function loadLocalState()
         const parsed = JSON.parse(raw);
         const base = createInitialState();
 
+        const rawSearchUrl = parsed && parsed.settings ? parsed.settings.customSearchUrl : undefined;
+        const mergedSettings = {
+            ...base.settings,
+            ...(parsed.settings || {}),
+            customSearchUrl: (typeof rawSearchUrl === 'string' && rawSearchUrl.trim())
+                ? rawSearchUrl.trim()
+                : DEFAULT_SEARCH_URL
+        };
+
         return {
             ...base,
             ...parsed,
-            settings: {
-                ...base.settings,
-                ...(parsed.settings || {})
-            },
+            settings: mergedSettings,
             rooms: Array.isArray(parsed.rooms) && parsed.rooms.length > 0 ? parsed.rooms : base.rooms
         };
     } catch (err) {
@@ -729,6 +736,19 @@ function saveLocalState()
 {
     try
     {
+        if (!state || typeof state !== 'object')
+        {
+            state = createInitialState();
+        }
+        if (!state.settings || typeof state.settings !== 'object')
+        {
+            state.settings = createInitialState().settings;
+        }
+        if (typeof state.settings.customSearchUrl !== 'string' || !state.settings.customSearchUrl.trim())
+        {
+            state.settings.customSearchUrl = DEFAULT_SEARCH_URL;
+        }
+
         state.updatedAt = new Date().toISOString();
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     } catch (err) {
@@ -739,17 +759,20 @@ function saveLocalState()
 
 function buildExportPayload()
 {
+    const settings = (state && state.settings) || {};
     return {
         exportedAt: new Date().toISOString(),
         app: state.app,
         version: state.version,
         activeRoomId: state.activeRoomId,
         settings: {
-            model: state.settings.model,
-            enableSearch: state.settings.enableSearch,
-            customSearchUrl: state.settings.customSearchUrl,
-            docId: state.settings.docId,
-            systemPrompt: state.settings.systemPrompt
+            model: settings.model || DEFAULT_MODEL,
+            enableSearch: Boolean(settings.enableSearch),
+            customSearchUrl: (typeof settings.customSearchUrl === 'string' && settings.customSearchUrl.trim())
+                ? settings.customSearchUrl.trim()
+                : DEFAULT_SEARCH_URL,
+            docId: settings.docId || DEFAULT_DOC_ID,
+            systemPrompt: settings.systemPrompt || ''
         },
         rooms: state.rooms
     };
@@ -866,6 +889,13 @@ async function loadChatJsonFromGoogleDoc(options = {})
             if (typeof parsed.settings.enableSearch === 'boolean')
             {
                 state.settings.enableSearch = parsed.settings.enableSearch;
+            }
+
+            if (typeof parsed.settings.customSearchUrl === 'string' && parsed.settings.customSearchUrl.trim())
+            {
+                state.settings.customSearchUrl = parsed.settings.customSearchUrl.trim();
+            } else if (!state.settings.customSearchUrl || !state.settings.customSearchUrl.trim()) {
+                state.settings.customSearchUrl = DEFAULT_SEARCH_URL;
             }
 
             if (parsed.settings.systemPrompt)
@@ -992,7 +1022,13 @@ function deleteRoom(roomId)
 // =========================================================================
 async function performGoogleSearch(query)
 {
-    if (!state.settings.enableSearch || !query.trim())
+    const settings = (state && state.settings) || {};
+    const enableSearch = settings.enableSearch !== undefined ? Boolean(settings.enableSearch) : true;
+    const customSearchUrl = (typeof settings.customSearchUrl === 'string' && settings.customSearchUrl.trim())
+        ? settings.customSearchUrl.trim()
+        : DEFAULT_SEARCH_URL;
+
+    if (!enableSearch || !query.trim())
     {
         return [];
     }
@@ -1008,10 +1044,11 @@ async function performGoogleSearch(query)
 
     try
     {
-        // 1. カスタム検索エンドポイントが設定されている場合
-        if (state.settings.customSearchUrl && state.settings.customSearchUrl.trim())
+        // 1. カスタム検索エンドポイントが設定されている場合（Google検索直接URL以外でJSON/テキスト取得可能なエンドポイント向け）
+        const isDirectGoogleWebUrl = /^https?:\/\/(www\.)?google\.[a-z.]+\/search/i.test(customSearchUrl);
+        if (customSearchUrl && !isDirectGoogleWebUrl)
         {
-            const baseUrl = state.settings.customSearchUrl.trim();
+            const baseUrl = customSearchUrl;
             const targetUrl = baseUrl.includes('{query}')
                 ? baseUrl.replace('{query}', encodeURIComponent(cleanedQuery))
                 : baseUrl + encodeURIComponent(cleanedQuery);
@@ -1113,10 +1150,14 @@ async function performGoogleSearch(query)
     // 3. 検索結果が0件でもGoogle検索連携ON時は検索クエリ参照リンクを提供し、AI側にも検索指示を渡す
     if (results.length === 0)
     {
+        const searchRefUrl = customSearchUrl.includes('{query}')
+            ? customSearchUrl.replace('{query}', encodeURIComponent(cleanedQuery))
+            : customSearchUrl + encodeURIComponent(cleanedQuery);
+
         results.push(
             {
                 title: `Googleで「${cleanedQuery}」を検索`,
-                url: `https://www.google.com/search?q=${encodeURIComponent(cleanedQuery)}`,
+                url: searchRefUrl,
                 snippet: '外部スニペットが取得できなかったため、Google検索クエリとAIの最新知識・検索連携を組み合わせて回答します。'
             }
         );
@@ -2063,11 +2104,16 @@ function renderAll()
 // =========================================================================
 function openSettingsModal()
 {
-    s('modelInput').value = state.settings.model || DEFAULT_MODEL;
-    s('apiKeyInput').value = state.settings.apiKey || '';
-    s('enableSearchCheckbox').checked = Boolean(state.settings.enableSearch);
-    s('customSearchUrlInput').value = state.settings.customSearchUrl || '';
-    s('docIdInput').value = state.settings.docId || DEFAULT_DOC_ID;
+    const settings = (state && state.settings) || {};
+    const safeCustomSearchUrl = (typeof settings.customSearchUrl === 'string' && settings.customSearchUrl.trim())
+        ? settings.customSearchUrl.trim()
+        : DEFAULT_SEARCH_URL;
+
+    s('modelInput').value = settings.model || DEFAULT_MODEL;
+    s('apiKeyInput').value = settings.apiKey || '';
+    s('enableSearchCheckbox').checked = Boolean(settings.enableSearch);
+    s('customSearchUrlInput').value = safeCustomSearchUrl;
+    s('docIdInput').value = settings.docId || DEFAULT_DOC_ID;	
     s('useSecondDocApiCheckbox').checked = Boolean(state.settings.useSecondDocApi);
     s('autoSaveDocCheckbox').checked = Boolean(state.settings.autoSaveDoc);
     s('autoSyncDocCheckbox').checked = Boolean(state.settings.autoSyncDoc);
@@ -2095,7 +2141,7 @@ function applySettingsModal()
     state.settings.model = (s('modelInput').value || DEFAULT_MODEL).trim();
     state.settings.apiKey = (s('apiKeyInput').value || '').trim();
     state.settings.enableSearch = Boolean(s('enableSearchCheckbox').checked);
-    state.settings.customSearchUrl = (s('customSearchUrlInput').value || '').trim();
+    state.settings.customSearchUrl = (s('customSearchUrlInput').value || '').trim() || DEFAULT_SEARCH_URL;
     state.settings.docId = (s('docIdInput').value || DEFAULT_DOC_ID).trim();
     state.settings.useSecondDocApi = Boolean(s('useSecondDocApiCheckbox').checked);
     state.settings.autoSaveDoc = Boolean(s('autoSaveDocCheckbox').checked);
