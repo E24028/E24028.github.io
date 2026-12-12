@@ -493,7 +493,7 @@ body::-moz-selection, body ::-moz-selection
 .preview-code-container pre[class*="language-"],
 .preview-code-container .token
 {
-    color: #000000;
+    /* color: #000000; */
     background: 0 0;
     text-shadow: none;
     font-family: monospace;
@@ -1509,7 +1509,7 @@ function renderGeneratedCssSheet()
     const cssRules = [];
 
     // プレビュー全体の基準背景色と文字色
-    cssRules.push(`#previewCanvasWrapper {\n    background-color: ${state.previewBg};\n    color: ${state.previewText};\n}`);
+    cssRules.push(`#previewCanvasWrapper\n{\n    background-color: ${state.previewBg};\n    color: ${state.previewText};\n}`);
 
     // 選択範囲ハイライト（::selection / ::-moz-selection）
     const selBgHex = '#99b3e8';
@@ -1517,7 +1517,7 @@ function renderGeneratedCssSheet()
         `#richSelectableArea ::selection, #richSelectableArea ::selection\n{\n    background: ${selBgHex};\n    text-shadow: none;\n}`
     );
     cssRules.push(
-        `#richSelectableArea ::-moz-selection,\n#richSelectableArea *::-moz-selection\n{\n    background: ${selBgHex};\n    text-shadow: none;\n}`
+        `#richSelectableArea ::-moz-selection, #richSelectableArea *::-moz-selection\n{\n    background: ${selBgHex};\n    text-shadow: none;\n}`
     );
 
     // 各トークンルールのCSS生成
@@ -1543,7 +1543,7 @@ function renderGeneratedCssSheet()
             }
 
             const scopedSelector = `#richSelectableArea ${selector}`;
-            cssRules.push(`${scopedSelector} {\n    ${props.join(';\n    ')};\n    text-shadow: none;\n}`);
+            cssRules.push(`${scopedSelector}\n{\n    ${props.join(';\n    ')};\n    text-shadow: none;\n}`);
         }
     );
 
