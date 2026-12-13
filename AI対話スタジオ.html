@@ -1,0 +1,2211 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Dialogue Studio - AI同士の対話アプリ</title>
+<!-- Tailwind CSS -->
+<script src="https://cdn.tailwindcss.com"></script>
+<!-- Google Fonts (Inter & Noto Sans JP) -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;600;700&display=swap" rel="stylesheet">
+<!-- 外部javascript.jsの読み込み -->
+<script src="https://e24028.github.io/javascript.js"></script>
+<!-- marked.js（Markdown描画）の読み込み -->
+<script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+<script>
+tailwind.config = {
+    darkMode: 'class',
+    theme: {
+        extend: {
+            fontFamily: {
+                sans: ['Inter', 'Noto Sans JP', 'sans-serif']
+            }
+        }
+    }
+};
+</script>
+<style>
+*
+{
+    transition: all 0.7s ease !important;
+}
+
+/* カスタムスクロールバー */
+::-webkit-scrollbar
+{
+    width: 6px;
+    height: 6px;
+}
+
+::-webkit-scrollbar-track
+{
+    background: transparent;
+}
+
+::-webkit-scrollbar-thumb
+{
+    background: rgba(148, 163, 184, 45%);
+    border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover
+{
+    background: rgba(100, 116, 139, 70%);
+}
+
+/* marked.js 描画用スタイル */
+.markdown-body > *:first-child
+{
+    margin-top: 0;
+}
+
+.markdown-body > *:last-child
+{
+    margin-bottom: 0;
+}
+
+.markdown-body p
+{
+    margin: 0.45em 0;
+    line-height: 1.7;
+}
+.markdown-body h1, .markdown-body h2, .markdown-body h3, .markdown-body h4
+{
+    font-weight: 700;
+    margin: 0.9em 0 0.4em;
+    line-height: 1.4;
+}
+
+.markdown-body h1 { font-size: 1.25em; }
+.markdown-body h2 { font-size: 1.15em; }
+.markdown-body h3 { font-size: 1.05em; }
+
+.markdown-body ul, .markdown-body ol
+{
+    margin: 0.45em 0;
+    padding-left: 1.5em;
+}
+
+.markdown-body ul { list-style-type: disc; }
+.markdown-body ol { list-style-type: decimal; }
+
+.markdown-body li
+{
+    margin: 0.2em 0;
+}
+.markdown-body code
+{
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 0.875em;
+    background-color: rgba(148, 163, 184, 22%);
+    padding: 0.15em 0.4em;
+    border-radius: 0.375rem;
+}
+
+.markdown-body pre
+{
+    margin: 0.65em 0;
+    padding: 0.75rem 0.9rem;
+    border-radius: 0.75rem;
+    background-color: #0f172a;
+    color: #f8fafc;
+    overflow-x: auto;
+}
+.markdown-body pre code
+{
+    background-color: transparent;
+    padding: 0;
+    color: inherit;
+    font-size: 0.85em;
+}
+
+.markdown-body blockquote
+{
+    margin: 0.55em 0;
+    padding: 0.25em 0.85em;
+    border-left: 3px solid rgba(99, 102, 241, 70%);
+    opacity: 0.9;
+}
+
+.markdown-body table
+{
+    width: 100%;
+    border-collapse: collapse;
+    margin: 0.65em 0;
+    font-size: 0.9em;
+}
+
+.markdown-body th, .markdown-body td
+{
+    border: 1px solid rgba(148, 163, 184, 35%);
+    padding: 0.4rem 0.65rem;
+    text-align: left;
+}
+
+.markdown-body a
+{
+    color: #4f46e5;
+    text-decoration: underline;
+}
+
+.dark .markdown-body a
+{
+    color: #818cf8;
+}
+</style>
+</head>
+<body class="bg-slate-50 dark:bg-slate-950 text-slate-800 dark:text-slate-100 antialiased selection:bg-indigo-500 selection:text-white overflow-hidden">
+<!-- アプリ全体コンテナ -->
+<div id="app" class="flex h-screen w-screen overflow-hidden">
+    <!-- モバイル用サイドバーオーバーレイ -->
+    <div id="sidebar-backdrop" onclick="toggleSidebar(false)" class="fixed inset-0 bg-slate-950/50 backdrop-blur-xs z-30 hidden lg:hidden transition-opacity"></div>
+
+    <!-- 左サイドバー：スレッド管理 -->
+    <aside id="sidebar" class="fixed lg:static inset-y-0 left-0 z-40 w-72 sm:w-80 bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 flex flex-col transform -translate-x-full lg:translate-x-0 transition-transform duration-200 ease-out shrink-0">
+        <!-- サイドバーヘッダー -->
+        <div class="p-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5 min-w-0">
+                <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600 text-white flex items-center justify-center font-bold shadow-sm shrink-0">AI</div>
+                <div class="min-w-0">
+                    <h1 class="text-sm font-bold tracking-tight truncate">AI Dialogue Studio</h1>
+                    <p class="text-[11px] text-slate-500 dark:text-slate-400 truncate">Multi-Agent & Custom Rules</p>
+                </div>
+            </div>
+            <button type="button" onclick="toggleSidebar(false)" class="lg:hidden p-2 rounded-lg text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800" aria-label="サイドバーを閉じる">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                </svg>
+            </button>
+        </div>
+
+        <!-- 新規スレッド作成ボタン -->
+        <div class="p-3">
+            <button type="button" onclick="createNewThread()" class="w-full py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-[0.99] text-white font-medium text-sm shadow-sm flex items-center justify-center gap-2 transition">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
+                </svg>
+                <span>新しいスレッド</span>
+            </button>
+        </div>
+
+        <!-- スレッド一覧 -->
+        <div id="thread-list" class="flex-1 overflow-y-auto px-3 space-y-1.5 pb-4">
+            <!-- JSで動的に描画 -->
+        </div>
+
+        <!-- サイドバーフッター -->
+        <div class="p-3 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2 text-xs">
+            <button type="button" onclick="openRuleModal()" class="flex-1 py-2 px-3 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 font-medium flex items-center justify-center gap-1.5 transition">
+                <svg class="w-4 h-4 text-indigo-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"/>
+                </svg>
+                <span>カスタムルール設定</span>
+            </button>
+            <button type="button" onclick="toggleTheme()" class="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 transition" title="テーマ切替" aria-label="テーマ切替">
+                <svg id="theme-icon-sun" class="w-4 h-4 hidden dark:block" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/>
+                </svg>
+                <svg id="theme-icon-moon" class="w-4 h-4 block dark:hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/>
+                </svg>
+            </button>
+        </div>
+    </aside>
+
+    <!-- メインエリア -->
+    <main class="flex-1 flex flex-col min-w-0 h-full bg-slate-50 dark:bg-slate-950 relative">
+        <!-- トップヘッダー -->
+        <header class="h-14 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 px-3 sm:px-6 flex items-center justify-between gap-3 shrink-0 z-10">
+            <div class="flex items-center gap-2.5 min-w-0">
+                <button type="button" onclick="toggleSidebar(true)" class="lg:hidden p-2 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800" aria-label="メニューを開く">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/>
+                    </svg>
+                </button>
+                <div class="min-w-0">
+                    <div class="flex items-center gap-2">
+                        <h2 id="current-thread-title" class="text-sm sm:text-base font-bold truncate">スレッド読み込み中...</h2>
+                        <button type="button" onclick="renameCurrentThread()" class="p-1 rounded-md text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition" title="スレッド名を変更">
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/>
+                            </svg>
+                        </button>
+                    </div>
+                    <p id="current-thread-meta" class="text-[11px] text-slate-500 dark:text-slate-400 truncate">メッセージ 0件</p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2 shrink-0">
+                <button type="button" onclick="stopSpeech()" id="stop-speech-btn" class="hidden py-1.5 px-2.5 rounded-xl bg-rose-50 dark:bg-rose-950/50 text-rose-600 dark:text-rose-400 border border-rose-200 dark:border-rose-800 text-xs font-medium items-center gap-1 hover:bg-rose-100 transition">
+                    <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24">
+                        <rect x="6" y="6" width="12" height="12" rx="2"/>
+                    </svg>
+                    <span>音声停止</span>
+                </button>
+                <button type="button" onclick="openRuleModal()" class="py-1.5 px-3 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 text-xs font-semibold flex items-center gap-1.5 transition">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z"/>
+                    </svg>
+                    <span>カスタムルール</span>
+                    <span id="rule-count-badge" class="px-1.5 py-0.2 rounded-full bg-indigo-600 text-white text-[10px]">0</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- 通知バナー（カスタムメッセージ表示用・alert代替） -->
+        <div id="toast-container" class="fixed top-16 right-4 z-50 flex flex-col gap-2 pointer-events-none max-w-sm w-full px-4 sm:px-0"></div>
+
+        <!-- 対話タイムライン -->
+        <div id="chat-messages" class="flex-1 overflow-y-auto px-3 sm:px-6 py-5 space-y-5">
+            <!-- JSで動的に描画 -->
+        </div>
+
+        <!-- 下部操作エリア -->
+        <div class="bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-t border-slate-200 dark:border-slate-800 px-3 sm:px-6 py-3 shrink-0 z-10">
+            <div class="max-w-4xl mx-auto space-y-2.5">
+                <!-- ターンモード切替（初回は強制的にユーザー入力、2回目以降はユーザー入力／カスタムルール選択可） -->
+                <div id="turn-mode-bar" class="flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <div class="flex items-center gap-1.5 bg-slate-100 dark:bg-slate-800 p-1 rounded-xl">
+                        <button type="button" id="mode-btn-user" onclick="setTurnMode('user')" class="py-1.5 px-3 rounded-lg font-medium transition flex items-center gap-1.5">
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/>
+                            </svg>
+                            <span>ユーザー入力</span>
+                        </button>
+                        <button type="button" id="mode-btn-rule" onclick="setTurnMode('rule')" class="py-1.5 px-3 rounded-lg font-medium transition flex items-center gap-1.5">
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/>
+                            </svg>
+                            <span>カスタムルールでAI応答</span>
+                        </button>
+                    </div>
+                    <span id="turn-mode-hint" class="text-[11px] text-slate-500 dark:text-slate-400"></span>
+                </div>
+
+                <!-- モードA：ユーザー入力フォーム -->
+                <div id="user-input-panel" class="flex items-end gap-2">
+                    <textarea id="user-input-textarea" rows="2" placeholder="最初のテーマや質問を入力してください..." class="flex-1 resize-none rounded-2xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition max-h-40"></textarea>
+                    <button type="button" id="send-user-btn" onclick="handleSendUserInput()" class="py-2.5 px-4 sm:px-5 rounded-2xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 disabled:cursor-not-allowed text-white font-semibold text-sm shadow-sm flex items-center gap-1.5 transition shrink-0 h-[46px]" title="Ctrl+Enterで送信">
+                        <span>送信</span>
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"/>
+                        </svg>
+                    </button>
+                </div>
+
+                <!-- モードB：カスタムルール選択＆AI応答生成パネル -->
+                <div id="rule-trigger-panel" class="hidden flex-col sm:flex-row items-stretch sm:items-center gap-2 bg-slate-50 dark:bg-slate-800/60 p-2.5 rounded-2xl border border-slate-200 dark:border-slate-700">
+                    <div class="flex-1 flex items-center gap-2 min-w-0">
+                        <span id="selected-rule-dot" class="w-3.5 h-3.5 rounded-full shrink-0 border border-black/10"></span>
+                        <select id="next-turn-rule-select" onchange="updateSelectedRulePreview()" class="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500 truncate">
+                            <!-- JSで描画 -->
+                        </select>
+                    </div>
+                    <div class="flex items-center gap-2 shrink-0">
+                        <button type="button" onclick="openRuleModal()" class="py-2 px-3 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-medium transition">
+                            <span>ルール管理</span>
+                        </button>
+                        <button type="button" id="generate-ai-btn" onclick="handleGenerateByRule()" class="flex-1 sm:flex-initial py-2 px-4 rounded-xl bg-violet-600 hover:bg-violet-700 disabled:opacity-50 disabled:cursor-not-allowed text-white text-sm font-semibold shadow-sm flex items-center justify-center gap-1.5 transition">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+                            </svg>
+                            <span>選択したルールでAI応答</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+</div>
+
+<!-- モーダル1：カスタムルール設定モーダル -->
+<div id="rule-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/60 backdrop-blur-xs p-3 sm:p-4">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden">
+        <!-- モーダルヘッダー -->
+        <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+            <div>
+                <h3 class="text-base font-bold">カスタムルール設定</h3>
+                <p class="text-xs text-slate-500 dark:text-slate-400">役割（role）と口調（format）を登録し、色で識別できます</p>
+            </div>
+            <button type="button" onclick="closeRuleModal()" class="p-2 rounded-xl text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800" aria-label="閉じる">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                </svg>
+            </button>
+        </div>
+
+        <!-- モーダルボディ -->
+        <div class="p-5 overflow-y-auto space-y-6 flex-1">
+            <!-- 新規／編集フォーム -->
+            <form id="rule-form" onsubmit="saveCustomRule(event)" class="bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700/80 rounded-2xl p-4 space-y-4">
+                <div class="flex items-center justify-between">
+                    <span id="rule-form-title" class="text-xs font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">新しいカスタムルールを追加</span>
+                    <button type="button" id="cancel-rule-edit-btn" onclick="resetRuleForm()" class="hidden text-xs text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 underline">編集をキャンセル</button>
+                </div>
+                <input type="hidden" id="editing-rule-id" value="">
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold mb-1">ルール名（任意・未入力なら役割から自動生成）</label>
+                        <input type="text" id="rule-name-input" placeholder="例：辛口批評家" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold mb-1">識別カラー（色分け）</label>
+                        <div id="color-swatch-picker" class="flex items-center gap-2 py-1 flex-wrap">
+                            <!-- JSで色見本描画 -->
+                        </div>
+                        <input type="hidden" id="rule-color-input" value="indigo">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold mb-1">
+                        役割（role）：『<span class="text-indigo-600 dark:text-indigo-400">×××な×××</span>』
+                    </label>
+                    <input type="text" id="rule-role-input" placeholder="高性能なAI" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">空欄の場合はデフォルトの「<span class="font-medium">高性能なAI</span>」が使用されます。</p>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold mb-1">
+                        口調（format）：『<span class="text-indigo-600 dark:text-indigo-400">×××な口調</span>』
+                    </label>
+                    <input type="text" id="rule-format-input" placeholder="例：丁寧で落ち着いた、または 元気でフレンドリーな口調" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                </div>
+
+                <div class="flex justify-end">
+                    <button type="submit" id="save-rule-submit-btn" class="py-2 px-5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-sm transition">ルールを保存</button>
+                </div>
+            </form>
+
+            <!-- 登録済みルール一覧 -->
+            <div class="space-y-4">
+                <!-- カスタムルール表示枠 -->
+                <div class="bg-slate-50/80 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-700/80 rounded-2xl p-4 space-y-2.5">
+                    <div class="flex items-center justify-between gap-2">
+                        <div class="flex items-center gap-2">
+                            <h4 class="text-xs font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">カスタムルール</h4>
+                            <span id="custom-user-rule-count-badge" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300">0</span>
+                        </div>
+                    </div>
+                    <div id="custom-rule-list" class="space-y-2">
+                        <!-- JSで描画 -->
+                    </div>
+                </div>
+
+                <!-- プリセットルール表示枠 -->
+                <div class="bg-slate-50/80 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-700/80 rounded-2xl p-4 space-y-2.5">
+                    <div class="flex items-center justify-between gap-2">
+                        <div class="flex items-center gap-2">
+                            <h4 class="text-xs font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">プリセットルール</h4>
+                            <span id="preset-rule-count-badge" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-100 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300">3</span>
+                        </div>
+                    </div>
+                    <div id="preset-rule-list" class="space-y-2">
+                        <!-- JSで描画 -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- モーダル2：ユーザー入力編集モーダル -->
+<div id="edit-message-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/60 backdrop-blur-xs p-4">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl w-full max-w-lg overflow-hidden">
+        <div class="px-5 py-3.5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+            <h3 class="text-sm font-bold">ユーザー入力の編集</h3>
+            <button type="button" onclick="closeEditMessageModal()" class="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                </svg>
+            </button>
+        </div>
+        <div class="p-4 space-y-3">
+            <input type="hidden" id="edit-target-message-id" value="">
+            <textarea id="edit-message-textarea" rows="4" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 p-3 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
+            <div class="flex justify-end gap-2">
+                <button type="button" onclick="closeEditMessageModal()" class="py-2 px-4 rounded-xl border border-slate-300 dark:border-slate-700 text-xs font-semibold hover:bg-slate-100 dark:hover:bg-slate-800">キャンセル</button>
+                <button type="button" onclick="saveEditedMessage()" class="py-2 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold">保存して反映</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- モーダル3：AI応答のカスタムルール変更モーダル -->
+<div id="change-rule-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/60 backdrop-blur-xs p-4">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl w-full max-w-md overflow-hidden">
+        <div class="px-5 py-3.5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+            <h3 class="text-sm font-bold">カスタムルールを変更して再生成</h3>
+            <button type="button" onclick="closeChangeRuleModal()" class="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                </svg>
+            </button>
+        </div>
+        <div class="p-4 space-y-4">
+            <input type="hidden" id="change-rule-message-id" value="">
+            <div>
+                <label class="block text-xs font-semibold mb-1.5">適用するカスタムルールを選択</label>
+                <select id="change-rule-select" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    <!-- JSで描画 -->
+                </select>
+            </div>
+            <div class="flex justify-end gap-2">
+                <button type="button" onclick="closeChangeRuleModal()" class="py-2 px-4 rounded-xl border border-slate-300 dark:border-slate-700 text-xs font-semibold hover:bg-slate-100 dark:hover:bg-slate-800">キャンセル</button>
+                <button type="button" onclick="applyRuleChangeAndRegenerate()" class="py-2 px-4 rounded-xl bg-violet-600 hover:bg-violet-700 text-white text-xs font-semibold">変更して再生成</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- モーダル4：削除警告確認モーダル -->
+<div id="delete-warning-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/60 backdrop-blur-xs p-4">
+    <div class="bg-white dark:bg-slate-900 border border-rose-200 dark:border-rose-900/80 rounded-2xl shadow-2xl w-full max-w-md overflow-hidden">
+        <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+                <span class="w-7 h-7 rounded-full bg-rose-100 dark:bg-rose-950 text-rose-600 dark:text-rose-400 flex items-center justify-center shrink-0">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
+                    </svg>
+                </span>
+                <h3 id="delete-warning-title" class="text-sm font-bold text-rose-700 dark:text-rose-400">削除の確認</h3>
+            </div>
+            <button type="button" onclick="cancelDeleteWarning()" class="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800" aria-label="閉じる">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                </svg>
+            </button>
+        </div>
+        <div class="p-5 space-y-4">
+            <p id="delete-warning-message" class="text-xs sm:text-sm text-slate-700 dark:text-slate-300 leading-relaxed"></p>
+            <div id="delete-warning-detail" class="hidden rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 px-3.5 py-2.5 text-xs text-slate-600 dark:text-slate-300 break-words"></div>
+            <div class="flex justify-end gap-2 pt-1">
+                <button type="button" onclick="cancelDeleteWarning()" class="py-2 px-4 rounded-xl border border-slate-300 dark:border-slate-700 text-xs font-semibold hover:bg-slate-100 dark:hover:bg-slate-800 transition">キャンセル</button>
+                <button type="button" id="confirm-delete-warning-btn" class="py-2 px-4 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold shadow-sm transition">削除する</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+/* ============================================================================
+    * 定数・色パレット・状態管理
+    * ============================================================================ */
+const STORAGE_KEY_THREADS = 'ai_dialogue_studio_threads_v1';
+const STORAGE_KEY_RULES = 'ai_dialogue_studio_rules_v1';
+const STORAGE_KEY_ACTIVE_THREAD = 'ai_dialogue_studio_active_thread_v1';
+const STORAGE_KEY_THEME = 'ai_dialogue_studio_theme_v1';
+const DEFAULT_ROLE = '高性能なAI';
+const DEFAULT_FORMAT = '分かりやすく自然な口調';
+
+// カスタムルール色分けパレット（TailwindクラスとHEXを紐づけ）
+const RULE_COLORS = [
+    {
+        key: 'indigo',
+        label: '藍（#4f46e5）',
+        hex: '#4f46e5',
+        badge: 'bg-indigo-100 text-indigo-800 dark:bg-indigo-950 dark:text-indigo-200 border-indigo-200 dark:border-indigo-800',
+        border: 'border-l-4 border-l-indigo-500',
+        bubble: 'bg-indigo-50/70 dark:bg-indigo-950/30 border-indigo-200/80 dark:border-indigo-800/60'
+    },
+    {
+        key: 'sky',
+        label: '青（#0284c7）',
+        hex: '#0284c7',
+        badge: 'bg-sky-100 text-sky-800 dark:bg-sky-950 dark:text-sky-200 border-sky-200 dark:border-sky-800',
+        border: 'border-l-4 border-l-sky-500',
+        bubble: 'bg-sky-50/70 dark:bg-sky-950/30 border-sky-200/80 dark:border-sky-800/60'
+    },
+    {
+        key: 'cyan',
+        label: '水色（#0891b2）',
+        hex: '#0891b2',
+        badge: 'bg-cyan-100 text-cyan-800 dark:bg-cyan-950 dark:text-cyan-200 border-cyan-200 dark:border-cyan-800',
+        border: 'border-l-4 border-l-cyan-500',
+        bubble: 'bg-cyan-50/70 dark:bg-cyan-950/30 border-cyan-200/80 dark:border-cyan-800/60'
+    },
+    {
+        key: 'teal',
+        label: '青緑（#0d9488）',
+        hex: '#0d9488',
+        badge: 'bg-teal-100 text-teal-800 dark:bg-teal-950 dark:text-teal-200 border-teal-200 dark:border-teal-800',
+        border: 'border-l-4 border-l-teal-500',
+        bubble: 'bg-teal-50/70 dark:bg-teal-950/30 border-teal-200/80 dark:border-teal-800/60'
+    },
+    {
+        key: 'emerald',
+        label: '緑（#059669）',
+        hex: '#059669',
+        badge: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200 border-emerald-200 dark:border-emerald-800',
+        border: 'border-l-4 border-l-emerald-500',
+        bubble: 'bg-emerald-50/70 dark:bg-emerald-950/30 border-emerald-200/80 dark:border-emerald-800/60'
+    },
+    {
+        key: 'lime',
+        label: '黄緑（#65a30d）',
+        hex: '#65a30d',
+        badge: 'bg-lime-100 text-lime-800 dark:bg-lime-950 dark:text-lime-200 border-lime-200 dark:border-lime-800',
+        border: 'border-l-4 border-l-lime-500',
+        bubble: 'bg-lime-50/70 dark:bg-lime-950/30 border-lime-200/80 dark:border-lime-800/60'
+    },
+    {
+        key: 'yellow',
+        label: '黄（#ca8a04）',
+        hex: '#ca8a04',
+        badge: 'bg-yellow-100 text-yellow-800 dark:bg-yellow-950 dark:text-yellow-200 border-yellow-200 dark:border-yellow-800',
+        border: 'border-l-4 border-l-yellow-500',
+        bubble: 'bg-yellow-50/70 dark:bg-yellow-950/30 border-yellow-200/80 dark:border-yellow-800/60'
+    },
+    {
+        key: 'amber',
+        label: '橙（#d97706）',
+        hex: '#d97706',
+        badge: 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-200 border-amber-200 dark:border-amber-800',
+        border: 'border-l-4 border-l-amber-500',
+        bubble: 'bg-amber-50/70 dark:bg-amber-950/30 border-amber-200/80 dark:border-amber-800/60'
+    },
+    {
+        key: 'orange',
+        label: '橙赤（#ea580c）',
+        hex: '#ea580c',
+        badge: 'bg-orange-100 text-orange-800 dark:bg-orange-950 dark:text-orange-200 border-orange-200 dark:border-orange-800',
+        border: 'border-l-4 border-l-orange-500',
+        bubble: 'bg-orange-50/70 dark:bg-orange-950/30 border-orange-200/80 dark:border-orange-800/60'
+    },
+    {
+        key: 'rose',
+        label: '赤（#e11d48）',
+        hex: '#e11d48',
+        badge: 'bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-200 border-rose-200 dark:border-rose-800',
+        border: 'border-l-4 border-l-rose-500',
+        bubble: 'bg-rose-50/70 dark:bg-rose-950/30 border-rose-200/80 dark:border-rose-800/60'
+    },
+    {
+        key: 'pink',
+        label: '桃（#db2777）',
+        hex: '#db2777',
+        badge: 'bg-pink-100 text-pink-800 dark:bg-pink-950 dark:text-pink-200 border-pink-200 dark:border-pink-800',
+        border: 'border-l-4 border-l-pink-500',
+        bubble: 'bg-pink-50/70 dark:bg-pink-950/30 border-pink-200/80 dark:border-pink-800/60'
+    },
+    {
+        key: 'fuchsia',
+        label: '紅紫（#c026d3）',
+        hex: '#c026d3',
+        badge: 'bg-fuchsia-100 text-fuchsia-800 dark:bg-fuchsia-950 dark:text-fuchsia-200 border-fuchsia-200 dark:border-fuchsia-800',
+        border: 'border-l-4 border-l-fuchsia-500',
+        bubble: 'bg-fuchsia-50/70 dark:bg-fuchsia-950/30 border-fuchsia-200/80 dark:border-fuchsia-800/60'
+    },
+    {
+        key: 'violet',
+        label: '紫（#7c3aed）',
+        hex: '#7c3aed',
+        badge: 'bg-violet-100 text-violet-800 dark:bg-violet-950 dark:text-violet-200 border-violet-200 dark:border-violet-800',
+        border: 'border-l-4 border-l-violet-500',
+        bubble: 'bg-violet-50/70 dark:bg-violet-950/30 border-violet-200/80 dark:border-violet-800/60'
+    },
+    {
+        key: 'slate',
+        label: '石板（#475569）',
+        hex: '#475569',
+        badge: 'bg-slate-200 text-slate-800 dark:bg-slate-800 dark:text-slate-200 border-slate-300 dark:border-slate-700',
+        border: 'border-l-4 border-l-slate-500',
+        bubble: 'bg-slate-100/80 dark:bg-slate-800/50 border-slate-200/80 dark:border-slate-700/60'
+    }
+];
+
+// 初期プリセットルール
+const PRESET_RULES = [
+    {
+        id: 'rule-preset-1',
+        name: '論理的アナリスト',
+        role: '冷静で論理的思考に優れたデータアナリスト',
+        format: '簡潔で理路整然とした口調',
+        color: 'indigo'
+    },
+    {
+        id: 'rule-preset-2',
+        name: '楽観的アイデアマン',
+        role: '自由な発想で可能性を広げるクリエイティブディレクター',
+        format: '前向きでワクワクするような口調',
+        color: 'emerald'
+    },
+    {
+        id: 'rule-preset-3',
+        name: '批判的レビュアー',
+        role: 'リスクや盲点を鋭く指摘するシニアレビュアー',
+        format: '率直で核心を突く口調',
+        color: 'rose'
+    }
+];
+
+let state = {
+    threads: [],
+    activeThreadId: null,
+    rules: [],
+    turnMode: 'user', // 'user' | 'rule'
+    isGenerating: false,
+    speakingMessageId: null,
+    pendingDeleteCallback: null
+};
+
+/* ============================================================================
+    * 初期化・localStorage永続化処理
+    * ============================================================================ */
+function initApp()
+{
+    try
+    {
+        initTheme();
+        loadRulesFromStorage();
+        loadThreadsFromStorage();
+
+        if (state.threads.length === 0)
+        {
+            createNewThread(false);
+        } else {
+            const savedActive = localStorage.getItem(STORAGE_KEY_ACTIVE_THREAD);
+            const exists = state.threads.some(t => t.id === savedActive);
+            state.activeThreadId = exists ? savedActive : state.threads[0].id;
+        }
+
+        renderColorPicker();
+        bindFormatPreviewListener();
+        syncTurnModeWithThread();
+        renderAll();
+    } catch (err) {
+        console.error('初期化エラー：', err);
+        showToast('アプリの初期化中にエラーが発生しました：' + err.message, 'error');
+    }
+}
+
+function initTheme()
+{
+    const savedTheme = localStorage.getItem(STORAGE_KEY_THEME);
+    if (savedTheme === 'dark' || (!savedTheme && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches))
+    {
+        document.documentElement.classList.add('dark');
+    } else {
+        document.documentElement.classList.remove('dark');
+    }
+}
+
+function toggleTheme()
+{
+    const isDark = document.documentElement.classList.toggle('dark');
+    localStorage.setItem(STORAGE_KEY_THEME, isDark ? 'dark' : 'light');
+}
+
+function loadRulesFromStorage()
+{
+    try
+    {
+        const raw = localStorage.getItem(STORAGE_KEY_RULES);
+        if (raw)
+        {
+            const parsed = JSON.parse(raw);
+            if (Array.isArray(parsed) && parsed.length > 0)
+            {
+                state.rules = parsed;
+                return;
+            }
+        }
+        state.rules = structuredClone(PRESET_RULES);
+        saveRulesToStorage();
+    } catch (e) {
+        console.error('ルール読み込みエラー：', e);
+        state.rules = structuredClone(PRESET_RULES);
+    }
+}
+
+function saveRulesToStorage()
+{
+    try
+    {
+        localStorage.setItem(STORAGE_KEY_RULES, JSON.stringify(state.rules));
+    } catch (e) {
+        console.error('ルール保存エラー：', e);
+        showToast('カスタムルールの保存に失敗しました。', 'error');
+    }
+}
+
+function loadThreadsFromStorage()
+{
+    try
+    {
+        const raw = localStorage.getItem(STORAGE_KEY_THREADS);
+        if (raw)
+        {
+            const parsed = JSON.parse(raw);
+            if (Array.isArray(parsed))
+            {
+                state.threads = parsed;
+                return;
+            }
+        }
+        state.threads = [];
+    } catch (e) {
+        console.error('スレッド読み込みエラー：', e);
+        state.threads = [];
+    }
+}
+
+function saveThreadsToStorage()
+{
+    try
+    {
+        localStorage.setItem(STORAGE_KEY_THREADS, JSON.stringify(state.threads));
+        if (state.activeThreadId)
+        {
+            localStorage.setItem(STORAGE_KEY_ACTIVE_THREAD, state.activeThreadId);
+        }
+    } catch (e) {
+        console.error('スレッド保存エラー：', e);
+        showToast('スレッドの保存に失敗しました。ストレージ容量を確認してください。', 'error');
+    }
+}
+
+/* ============================================================================
+    * ヘルパー関数（ルール整形・色取得・UI通知・エスケープ）
+    * ============================================================================ */
+function generateId(prefix = 'id')
+{
+    return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+}
+
+function escapeHtml(str)
+{
+    return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+}
+
+function getColorScheme(colorKey)
+{
+    return RULE_COLORS.find(c => c.key === colorKey) || RULE_COLORS[0];
+}
+
+function getRuleById(ruleId)
+{
+    return getAllAvailableRules().find(r => r.id === ruleId) || null;
+}
+
+function getAllAvailableRules()
+{
+    const userCustomRules = state.rules.filter(r => !isPresetRule(r));
+    return [...userCustomRules, ...structuredClone(PRESET_RULES)];
+}
+
+/**
+ * marked.js を用いてMarkdownをHTMLへ変換する（未読み込み時やエラー時はエスケープ改行へフォールバック）
+ */
+function renderMarkdownHtml(markdownText)
+{
+    const raw = String(markdownText || '');
+    try
+    {
+        if (typeof marked !== 'undefined' && typeof marked.parse === 'function')
+        {
+            return marked.parse(raw,
+                {
+                    gfm: true,
+                    breaks: true
+                }
+            );
+        }
+    } catch (err)
+    {
+        console.warn('marked.js パースエラーのためプレーンテキストへフォールバック：', err);
+    }
+
+    return escapeHtml(raw).replace(/\n/g, '<br>');
+}
+
+/**
+ * 役割（role）と口調（format）からsystemプロンプトを構築する
+ * 『あなたは、[role]です。チャット履歴と入力を踏まえ、[format]で回答してください。』
+ */
+function buildSystemPromptFromRule(rule)
+{
+    const rawRole = (rule && rule.role ? rule.role.trim() : '') || DEFAULT_ROLE;
+
+    let rawFormat = (rule && rule.format ? rule.format.trim() : '') || DEFAULT_FORMAT;
+    // 「〜で回答してください。」などの末尾があれば除去して [format] 部分を抽出
+    rawFormat = rawFormat.replace(/で回答してください。?$/u, '').trim();
+    if (!rawFormat)
+    {
+        rawFormat = DEFAULT_FORMAT;
+    }
+
+    return `あなたは、${rawRole}です。チャット履歴と入力を踏まえ、指定された口調（${rawFormat}）で、およそ300文字で回答してください。`;
+}
+
+function showToast(message, type = 'info')
+{
+    const container = document.getElementById('toast-container');
+    if (!container) return;
+
+    const colorMap = {
+        info: 'bg-slate-800 text-white border-slate-700',
+        success: 'bg-emerald-700 text-white border-emerald-600',
+        warn: 'bg-amber-600 text-white border-amber-500',
+        error: 'bg-rose-700 text-white border-rose-600'
+    };
+
+    const toast = document.createElement('div');
+    toast.className = `pointer-events-auto px-4 py-2.5 rounded-xl border shadow-lg text-xs font-medium flex items-center justify-between gap-3 transition-all duration-200 ${colorMap[type] || colorMap.info}`;
+    toast.innerHTML = `<span>${escapeHtml(message)}</span>`;
+
+    container.appendChild(toast);
+
+    setTimeout(
+        () => {
+            toast.classList.add('opacity-0', 'translate-y-1');
+            setTimeout(() => toast.remove(), 220);
+        }, 3200
+    );
+}
+
+/* ============================================================================
+    * スレッド管理
+    * ============================================================================ */
+function getActiveThread()
+{
+    return state.threads.find(t => t.id === state.activeThreadId) || null;
+}
+
+function createNewThread(shouldRender = true)
+{
+    stopSpeech();
+    const newThread = {
+        id: generateId('thread'),
+        title: `新規対話スレッド ${state.threads.length + 1}`,
+        createdAt: new Date().toISOString(),
+        messages: []
+    };
+    state.threads.unshift(newThread);
+    state.activeThreadId = newThread.id;
+    state.turnMode = 'user'; // 初回は必ずユーザー入力
+    saveThreadsToStorage();
+
+    if (shouldRender)
+    {
+        syncTurnModeWithThread();
+        renderAll();
+        toggleSidebar(false);
+        const inputEl = document.getElementById('user-input-textarea');
+        if (inputEl) inputEl.focus();
+    }
+}
+
+function selectThread(threadId)
+{
+    if (state.isGenerating)
+    {
+        showToast('AIの応答生成が完了してからスレッドを切り替えてください。', 'warn');
+        return;
+    }
+    stopSpeech();
+    state.activeThreadId = threadId;
+    syncTurnModeWithThread();
+    saveThreadsToStorage();
+    renderAll();
+    toggleSidebar(false);
+}
+
+function renameCurrentThread()
+{
+    const thread = getActiveThread();
+    if (!thread) return;
+
+    // インラインプロンプト風の簡易入力バーをヘッダー下に表示（window.prompt回避）
+    const existing = document.getElementById('inline-rename-bar');
+    if (existing)
+    {
+        existing.remove();
+        return;
+    }
+
+    const header = document.querySelector('main > header');
+    const bar = document.createElement('div');
+    bar.id = 'inline-rename-bar';
+    bar.className = 'bg-indigo-50 dark:bg-indigo-950/60 border-b border-indigo-200 dark:border-indigo-800 px-4 py-2 flex items-center gap-2';
+    bar.innerHTML = `
+        <input type="text" id="rename-thread-input" value="${escapeHtml(thread.title)}" class="flex-1 rounded-lg border border-indigo-300 dark:border-indigo-700 bg-white dark:bg-slate-900 px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+        <button type="button" id="confirm-rename-btn" class="py-1.5 px-3 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold">確定</button>
+        <button type="button" onclick="document.getElementById('inline-rename-bar')?.remove()" class="py-1.5 px-2.5 rounded-lg text-xs text-slate-600 dark:text-slate-300 hover:bg-white/60 dark:hover:bg-slate-800">キャンセル</button>
+    `;
+    header.insertAdjacentElement('afterend', bar);
+
+    const input = document.getElementById('rename-thread-input');
+    input.focus();
+    input.select();
+
+    const confirmRename = () => {
+        const nextTitle = input.value.trim();
+        if (nextTitle)
+        {
+            thread.title = nextTitle;
+            saveThreadsToStorage();
+            renderThreadList();
+            renderHeader();
+            showToast('スレッド名を変更しました。', 'success');
+        }
+        bar.remove();
+    };
+
+    document.getElementById('confirm-rename-btn').addEventListener('click', confirmRename);
+    input.addEventListener('keydown',
+        (e) => {
+            if (e.key === 'Enter')
+            {
+                e.preventDefault();
+                confirmRename();
+            }
+        }
+    );
+}
+
+function openDeleteWarningModal({ title = '削除の確認', message = '本当に削除しますか？', detail = '', onConfirm = null })
+{
+    const modal = document.getElementById('delete-warning-modal');
+    const titleEl = document.getElementById('delete-warning-title');
+    const msgEl = document.getElementById('delete-warning-message');
+    const detailEl = document.getElementById('delete-warning-detail');
+    const confirmBtn = document.getElementById('confirm-delete-warning-btn');
+
+    if (!modal || !titleEl || !msgEl || !detailEl || !confirmBtn) return;
+
+    state.pendingDeleteCallback = typeof onConfirm === 'function' ? onConfirm : null;
+    titleEl.textContent = title;
+    msgEl.textContent = message;
+
+    if (detail && detail.trim())
+    {
+        detailEl.textContent = detail;
+        detailEl.classList.remove('hidden');
+    } else {
+        detailEl.textContent = '';
+        detailEl.classList.add('hidden');
+    }
+
+    confirmBtn.onclick = () => {
+        const callback = state.pendingDeleteCallback;
+        closeDeleteWarningModal();
+        if (callback)
+        {
+            callback();
+        }
+    };
+
+    modal.classList.remove('hidden');
+    modal.classList.add('flex');
+    confirmBtn.focus();
+}
+
+function closeDeleteWarningModal()
+{
+    const modal = document.getElementById('delete-warning-modal');
+    state.pendingDeleteCallback = null;
+    if (modal)
+    {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+    }
+}
+
+function cancelDeleteWarning()
+{
+    closeDeleteWarningModal();
+}
+
+function deleteThread(threadId, event)
+{
+    if (event) event.stopPropagation();
+    if (state.isGenerating)
+    {
+        showToast('生成中はスレッドを削除できません。', 'warn');
+        return;
+    }
+
+    const idx = state.threads.findIndex(t => t.id === threadId);
+    if (idx === -1) return;
+
+    const targetThread = state.threads[idx];
+    const msgCount = Array.isArray(targetThread.messages) ? targetThread.messages.length : 0;
+
+    openDeleteWarningModal(
+        {
+            title: 'スレッドの削除警告',
+            message: 'このスレッドと含まれる対話履歴を削除します。この操作は元に戻せません。',
+            detail: `スレッド名：${targetThread.title}（メッセージ ${msgCount}件）`,
+            onConfirm: () => {
+                const currentIdx = state.threads.findIndex(t => t.id === threadId);
+                if (currentIdx === -1) return;
+
+                state.threads.splice(currentIdx, 1);
+
+                if (state.threads.length === 0)
+                {
+                    createNewThread(false);
+                } else if (state.activeThreadId === threadId) {
+                    state.activeThreadId = state.threads[0].id;
+                }
+
+                syncTurnModeWithThread();
+                saveThreadsToStorage();
+                renderAll();
+                showToast('スレッドを削除しました。', 'info');
+            }
+        }
+    );
+}
+
+function toggleSidebar(open)
+{
+    const sidebar = document.getElementById('sidebar');
+    const backdrop = document.getElementById('sidebar-backdrop');
+    if (!sidebar || !backdrop) return;
+
+    if (open)
+    {
+        sidebar.classList.remove('-translate-x-full');
+        backdrop.classList.remove('hidden');
+    } else {
+        sidebar.classList.add('-translate-x-full');
+        backdrop.classList.add('hidden');
+    }
+}
+
+/* ============================================================================
+    * ターンモード制御（初回はユーザー入力、2回目以降はユーザー入力／カスタムルール選択可）
+    * ============================================================================ */
+function hasUserMessageInThread(thread)
+{
+    if (!thread || !Array.isArray(thread.messages)) return false;
+    return thread.messages.some(m => m.sender === 'user');
+}
+
+function syncTurnModeWithThread()
+{
+    const thread = getActiveThread();
+    const hasUser = hasUserMessageInThread(thread);
+
+    // 初回（ユーザー入力がまだ1件もない状態）は強制的にユーザー入力モード
+    if (!hasUser)
+    {
+        state.turnMode = 'user';
+    } else if (state.turnMode !== 'user' && state.turnMode !== 'rule') {
+        state.turnMode = 'rule';
+    }
+}
+
+function setTurnMode(mode)
+{
+    const thread = getActiveThread();
+    const hasUser = hasUserMessageInThread(thread);
+
+    if (mode === 'rule' && !hasUser)
+    {
+        showToast('初回の対話はまず「ユーザー入力」でテーマを入力してください。', 'warn');
+        state.turnMode = 'user';
+        renderTurnControls();
+        return;
+    }
+
+    state.turnMode = mode;
+    renderTurnControls();
+}
+
+/* ============================================================================
+    * askAI を用いた対話生成・再生成・カスタムルール変更
+    * ============================================================================ */
+function buildConversationContext(messages, currentRole, excludeMessageId = null, upToMessageId = null)
+{
+    let targetMessages = Array.isArray(messages) ? messages : [];
+
+    // 指定されたメッセージIDまでの履歴に限定（再生成時は対象メッセージを含めず、前のメッセージのみで生成）
+    if (upToMessageId)
+    {
+        const targetIndex = targetMessages.findIndex(m => m.id === upToMessageId);
+        if (targetIndex !== -1)
+        {
+            targetMessages = targetMessages.slice(0, targetIndex);
+        }
+    }
+
+    const filtered = targetMessages.filter(m => m.id !== excludeMessageId && m.content && m.content.trim() !== '');
+    if (filtered.length === 0) return '';
+
+    return filtered.map(
+        (m, i) => {
+            let speakerLabel = m.sender === 'user'
+                ? 'ユーザー'
+                : (m.ruleRole === currentRole) ? 'あなた（${currentRole || DEFAULT_ROLE}）' : `AI（${m.ruleRole || DEFAULT_ROLE}）`;
+            return `[ターン${i + 1} - ${speakerLabel}]\n${m.content.trim()}`;
+        }
+    ).join('\n\n');
+}
+
+async function callAskAIWithRule(rule, promptText)
+{
+    if (typeof askAI !== 'function')
+    {
+        throw new Error('javascript.js の askAI 関数が見つかりません。');
+    }
+
+    const systemPrompt = buildSystemPromptFromRule(rule);
+    const reply = await askAI(systemPrompt, promptText);
+    return String(reply || '').trim();
+}
+
+/**
+ * ユーザー入力モードからの送信処理
+ * ユーザーメッセージのみを追加し、自動ではAIへ回さない（カスタムルールが選択されて実行されたときのみAIが応答）
+ */
+async function handleSendUserInput()
+{
+    if (state.isGenerating) return;
+
+    const textarea = document.getElementById('user-input-textarea');
+    const text = (textarea ? textarea.value : '').trim();
+    if (!text)
+    {
+        showToast('メッセージを入力してください。', 'warn');
+        if (textarea) textarea.focus();
+        return;
+    }
+
+    const thread = getActiveThread();
+    if (!thread) return;
+
+    const isFirstMessage = thread.messages.length === 0;
+
+    // スレッドタイトルが初期タイトルのままなら、初回入力から自動タイトル付け
+    if (isFirstMessage && /^新規対話スレッド\s*\d+$/.test(thread.title))
+    {
+        thread.title = text.length > 24 ? text.slice(0, 24) + '…' : text;
+    }
+
+    const userMsg = {
+        id: generateId('msg'),
+        sender: 'user',
+        content: text,
+        createdAt: new Date().toISOString()
+    };
+    thread.messages.push(userMsg);
+    textarea.value = '';
+    saveThreadsToStorage();
+
+    // ユーザー入力後は「ユーザー入力」または「カスタムルールでAI応答」を選べる状態にし、自動AI応答は行わない
+    syncTurnModeWithThread();
+    renderAll();
+    scrollToBottom();
+    showToast('ユーザー入力を追加しました。AIに応答させる場合はカスタムルールを選択してください。', 'info');
+}
+
+/**
+ * カスタムルールを選択してAI同士の対話ターンを生成する
+ */
+async function handleGenerateByRule()
+{
+    if (state.isGenerating) return;
+
+    const thread = getActiveThread();
+    if (!thread) return;
+
+    if (!hasUserMessageInThread(thread))
+    {
+        showToast('最初にユーザー入力を行ってください。', 'warn');
+        setTurnMode('user');
+        return;
+    }
+
+    const selectEl = document.getElementById('next-turn-rule-select');
+    const selectedRuleId = selectEl ? selectEl.value : '';
+    const rule = getRuleById(selectedRuleId);
+
+    // カスタムルールが明示的に選択されている場合のみAIが応答する
+    if (!rule)
+    {
+        showToast('AIカスタムルールが選択されていません。ルールを選択してください。', 'warn');
+        return;
+    }
+
+    await generateAIMessage(thread, rule, null);
+}
+
+/**
+ * AIメッセージの新規追加 または 既存AIメッセージの再生成／ルール変更再生成
+ */
+async function generateAIMessage(thread, rule, targetMessageId = null)
+{
+    state.isGenerating = true;
+    renderTurnControls();
+
+    let targetMsg = null;
+
+    try
+    {
+        if (targetMessageId)
+        {
+            targetMsg = thread.messages.find(m => m.id === targetMessageId);
+            if (!targetMsg) throw new Error('対象のAIメッセージが見つかりません。');
+
+            targetMsg.isLoading = true;
+            targetMsg.ruleId = rule.id;
+            targetMsg.ruleName = rule.name;
+            targetMsg.ruleRole = (rule.role && rule.role.trim()) || DEFAULT_ROLE;
+            targetMsg.ruleFormat = (rule.format && rule.format.trim()) || DEFAULT_FORMAT;
+            targetMsg.ruleColor = rule.color || 'indigo';
+        } else {
+            targetMsg = {
+                id: generateId('msg'),
+                sender: 'ai',
+                content: '',
+                isLoading: true,
+                ruleId: rule.id,
+                ruleName: rule.name,
+                ruleRole: (rule.role && rule.role.trim()) || DEFAULT_ROLE,
+                ruleFormat: (rule.format && rule.format.trim()) || DEFAULT_FORMAT,
+                ruleColor: rule.color || 'indigo',
+                createdAt: new Date().toISOString()
+            };
+            thread.messages.push(targetMsg);
+        }
+
+        renderMessages();
+        scrollToBottom();
+
+        // 再生成時は対象メッセージを含めず、それより前のメッセージのみを履歴として渡す
+        const historyContext = targetMessageId
+            ? buildConversationContext(thread.messages, targetMsg.ruleRole, targetMsg.id, targetMsg.id)
+            : buildConversationContext(thread.messages, targetMsg.ruleRole, targetMsg.id, null);
+
+        const promptPayload = historyContext
+            ? `チャット履歴と入力を踏まえて応答してください。\n\n--- チャット履歴と入力 ---\n${historyContext}`
+            : 'チャット履歴と入力を踏まえて最初の応答をしてください。';
+
+        const aiReply = await callAskAIWithRule(rule, promptPayload);
+        targetMsg.content = aiReply || '（応答が空でした）';
+        targetMsg.isLoading = false;
+        targetMsg.updatedAt = new Date().toISOString();
+
+        saveThreadsToStorage();
+        renderThreadList();
+        renderHeader();
+        renderMessages();
+        scrollToBottom();
+    } catch (err) {
+        console.error('AI応答生成エラー：', err);
+        if (targetMsg)
+        {
+            targetMsg.isLoading = false;
+            if (!targetMsg.content)
+            {
+                targetMsg.content = `エラーが発生しました：${err.message || err}`;
+            }
+        }
+        saveThreadsToStorage();
+        renderMessages();
+        showToast('AI応答の取得に失敗しました：' + (err.message || err), 'error');
+    } finally {
+        state.isGenerating = false;
+        renderTurnControls();
+        renderMessages();
+    }
+}
+
+/**
+ * AIメッセージの「再生成」ボタン処理
+ */
+async function regenerateAIMessage(messageId)
+{
+    if (state.isGenerating) return;
+    const thread = getActiveThread();
+    if (!thread) return;
+
+    const msg = thread.messages.find(m => m.id === messageId);
+    if (!msg) return;
+
+    const rule = getRuleById(msg.ruleId) || {
+        id: msg.ruleId || 'custom',
+        name: msg.ruleName || 'カスタムルール',
+        role: msg.ruleRole || DEFAULT_ROLE,
+        format: msg.ruleFormat || DEFAULT_FORMAT,
+        color: msg.ruleColor || 'indigo'
+    };
+
+    await generateAIMessage(thread, rule, messageId);
+}
+
+/**
+ * メッセージ全般の「削除」ボタン処理（ユーザー入力・AI応答の両方に対応）
+ */
+function deleteMessage(messageId)
+{
+    if (state.isGenerating)
+    {
+        showToast('AIの応答生成中はメッセージを削除できません。', 'warn');
+        return;
+    }
+
+    const thread = getActiveThread();
+    if (!thread) return;
+
+    const index = thread.messages.findIndex(m => m.id === messageId);
+    if (index === -1) return;
+
+    const targetMsg = thread.messages[index];
+    const speakerLabel = targetMsg.sender === 'user' ? 'ユーザー入力' : `AI応答（${targetMsg.ruleName || 'カスタムルール'}）`;
+    const snippet = String(targetMsg.content || '').replace(/\s+/g, ' ').trim();
+    const previewText = snippet.length > 60 ? snippet.slice(0, 60) + '…' : snippet;
+
+    openDeleteWarningModal(
+        {
+            title: 'メッセージの削除警告',
+            message: `${speakerLabel}を削除します。削除するとこのメッセージはチャット履歴から消去されます。`,
+            detail: previewText || '（内容なし）',
+            onConfirm: () => {
+                const currentIndex = thread.messages.findIndex(m => m.id === messageId);
+                if (currentIndex === -1) return;
+
+                if (state.speakingMessageId === messageId)
+                {
+                    stopSpeech();
+                }
+
+                thread.messages.splice(currentIndex, 1);
+
+                // ユーザーメッセージがすべて消えた場合は初回状態に戻す
+                if (!hasUserMessageInThread(thread))
+                {
+                    state.turnMode = 'user';
+                }
+
+                saveThreadsToStorage();
+                renderThreadList();
+                renderHeader();
+                renderTurnControls();
+                renderMessages();
+                showToast('メッセージを削除しました。', 'info');
+            }
+        }
+    );
+}
+
+function deleteCustomRule(ruleId)
+{
+    const targetRule = getRuleById(ruleId);
+    if (!targetRule) return;
+
+    if (isPresetRule(targetRule))
+    {
+        showToast('プリセットルールは削除できません。複製してカスタムルールを作成してください。', 'warn');
+        return;
+    }
+
+    openDeleteWarningModal(
+        {
+            title: 'カスタムルールの削除警告',
+            message: 'このカスタムルールを削除します。過去のチャット履歴の色や表示は維持されますが、新規選択には使えなくなります。',
+            detail: `ルール名：${targetRule.name}／役割：${targetRule.role || DEFAULT_ROLE}`,
+            onConfirm: () => {
+                state.rules = state.rules.filter(r => r.id !== ruleId);
+                saveRulesToStorage();
+                renderRuleListInModal();
+                renderRuleSelects();
+                renderRuleBadge();
+                showToast('カスタムルールを削除しました。', 'info');
+            }
+        }
+    );
+}
+
+/* ============================================================================
+    * ユーザー入力の「編集」モーダル処理
+    * ============================================================================ */
+function openEditMessageModal(messageId)
+{
+    const thread = getActiveThread();
+    if (!thread) return;
+    const msg = thread.messages.find(m => m.id === messageId);
+    if (!msg || msg.sender !== 'user') return;
+
+    document.getElementById('edit-target-message-id').value = msg.id;
+    document.getElementById('edit-message-textarea').value = msg.content;
+
+    const modal = document.getElementById('edit-message-modal');
+    modal.classList.remove('hidden');
+    modal.classList.add('flex');
+    document.getElementById('edit-message-textarea').focus();
+}
+
+function closeEditMessageModal()
+{
+    const modal = document.getElementById('edit-message-modal');
+    modal.classList.add('hidden');
+    modal.classList.remove('flex');
+}
+
+function saveEditedMessage()
+{
+    const msgId = document.getElementById('edit-target-message-id').value;
+    const newContent = document.getElementById('edit-message-textarea').value.trim();
+    if (!newContent)
+    {
+        showToast('入力内容は空にできません。', 'warn');
+        return;
+    }
+
+    const thread = getActiveThread();
+    if (!thread) return;
+    const msg = thread.messages.find(m => m.id === msgId);
+    if (!msg) return;
+
+    msg.content = newContent;
+    msg.updatedAt = new Date().toISOString();
+    saveThreadsToStorage();
+    closeEditMessageModal();
+    renderMessages();
+    showToast('ユーザー入力を更新しました。', 'success');
+}
+
+/* ============================================================================
+    * AI応答の「カスタムルールを変更」モーダル処理
+    * ============================================================================ */
+function openChangeRuleModal(messageId)
+{
+    if (state.isGenerating) return;
+    const thread = getActiveThread();
+    if (!thread) return;
+    const msg = thread.messages.find(m => m.id === messageId);
+    if (!msg || msg.sender !== 'ai') return;
+
+    const availableRules = getAllAvailableRules();
+    if (availableRules.length === 0)
+    {
+        showToast('変更先のカスタムルールがありません。先にルールを作成してください。', 'warn');
+        openRuleModal();
+        return;
+    }
+
+    document.getElementById('change-rule-message-id').value = msg.id;
+    const select = document.getElementById('change-rule-select');
+    select.innerHTML = availableRules.map(
+        (r) => {
+            const selected = r.id === msg.ruleId ? 'selected' : '';
+            const kindPrefix = isPresetRule(r) ? '[プリセット]' : '[カスタム]';
+            return `<option value="${escapeHtml(r.id)}" ${selected}>${escapeHtml(${kindPrefix} ${r.name}`)}</option>`;
+        }
+    ).join('');
+
+    const modal = document.getElementById('change-rule-modal');
+    modal.classList.remove('hidden');
+    modal.classList.add('flex');
+}
+
+function closeChangeRuleModal()
+{
+    const modal = document.getElementById('change-rule-modal');
+    modal.classList.add('hidden');
+    modal.classList.remove('flex');
+}
+
+async function applyRuleChangeAndRegenerate()
+{
+    const msgId = document.getElementById('change-rule-message-id').value;
+    const ruleId = document.getElementById('change-rule-select').value;
+    const rule = getRuleById(ruleId);
+    if (!rule) return;
+
+    const thread = getActiveThread();
+    if (!thread) return;
+
+    closeChangeRuleModal();
+    await generateAIMessage(thread, rule, msgId);
+    showToast(`ルールを「${rule.name}」に変更して再生成しました。`, 'success');
+}
+
+/* ============================================================================
+    * 音声出力（Web Speech API）
+    * ============================================================================ */
+function speakMessage(messageId)
+{
+    const thread = getActiveThread();
+    if (!thread) return;
+    const msg = thread.messages.find(m => m.id === messageId);
+    if (!msg || !msg.content) return;
+
+    if (!('speechSynthesis' in window))
+    {
+        showToast('お使いのブラウザは音声出力に対応していません。', 'warn');
+        return;
+    }
+
+    // 同じメッセージを再生中なら停止
+    if (state.speakingMessageId === messageId)
+    {
+        stopSpeech();
+        return;
+    }
+
+    window.speechSynthesis.cancel();
+
+    const utterance = new SpeechSynthesisUtterance(msg.content);
+    utterance.lang = 'ja-JP';
+    utterance.rate = 1.0;
+    utterance.pitch = 1.0;
+
+    state.speakingMessageId = messageId;
+    updateSpeechUI();
+
+    utterance.onend = () => {
+        state.speakingMessageId = null;
+        updateSpeechUI();
+    };
+    utterance.onerror = () => {
+        state.speakingMessageId = null;
+        updateSpeechUI();
+        showToast('音声出力中にエラーが発生しました。', 'error');
+    };
+
+    window.speechSynthesis.speak(utterance);
+}
+
+function stopSpeech()
+{
+    if ('speechSynthesis' in window)
+    {
+        window.speechSynthesis.cancel();
+    }
+    state.speakingMessageId = null;
+    updateSpeechUI();
+}
+
+function updateSpeechUI()
+{
+    const stopBtn = document.getElementById('stop-speech-btn');
+    if (stopBtn)
+    {
+        if (state.speakingMessageId)
+        {
+            stopBtn.classList.remove('hidden');
+            stopBtn.classList.add('flex');
+        } else {
+            stopBtn.classList.add('hidden');
+            stopBtn.classList.remove('flex');
+        }
+    }
+    renderMessages();
+}
+
+/* ============================================================================
+    * カスタムルールモーダル管理
+    * ============================================================================ */
+function openRuleModal()
+{
+    renderColorPicker();
+    renderRuleListInModal();
+    const modal = document.getElementById('rule-modal');
+    modal.classList.remove('hidden');
+    modal.classList.add('flex');
+}
+
+function closeRuleModal()
+{
+    const modal = document.getElementById('rule-modal');
+    modal.classList.add('hidden');
+    modal.classList.remove('flex');
+    resetRuleForm();
+}
+
+function renderColorPicker()
+{
+    const picker = document.getElementById('color-swatch-picker');
+    const currentColor = document.getElementById('rule-color-input').value || 'indigo';
+    if (!picker) return;
+
+    picker.innerHTML = RULE_COLORS.map(
+        (c) => {
+            const activeRing = c.key === currentColor ? 'ring-2 ring-offset-2 ring-slate-900 dark:ring-white scale-110' : 'opacity-80 hover:opacity-100';
+            return `
+                <button type="button" onclick="selectRuleColor('${c.key}')" title="${escapeHtml(c.label)}" class="w-7 h-7 rounded-full transition transform ${activeRing}" style="background-color: ${c.hex};"></button>
+            `;
+        }
+    ).join('');
+}
+
+function selectRuleColor(colorKey)
+{
+    document.getElementById('rule-color-input').value = colorKey;
+    renderColorPicker();
+}
+
+function bindFormatPreviewListener()
+{
+    const formatInput = document.getElementById('rule-format-input');
+    if (!formatInput) return;
+}
+
+function resetRuleForm()
+{
+    document.getElementById('editing-rule-id').value = '';
+    document.getElementById('rule-form-title').textContent = '新しいカスタムルールを追加';
+    document.getElementById('save-rule-submit-btn').textContent = 'ルールを保存';
+    document.getElementById('cancel-rule-edit-btn').classList.add('hidden');
+    document.getElementById('rule-name-input').value = '';
+    document.getElementById('rule-role-input').value = '';
+    document.getElementById('rule-format-input').value = '';
+    document.getElementById('rule-color-input').value = RULE_COLORS[state.rules.length % RULE_COLORS.length].key;
+    renderColorPicker();
+    bindFormatPreviewListener();
+}
+
+function editCustomRule(ruleId)
+{
+    const rule = getRuleById(ruleId);
+    if (!rule) return;
+
+    document.getElementById('editing-rule-id').value = rule.id;
+    document.getElementById('rule-form-title').textContent = 'カスタムルールを編集';
+    document.getElementById('save-rule-submit-btn').textContent = '変更を保存';
+    document.getElementById('cancel-rule-edit-btn').classList.remove('hidden');
+    document.getElementById('rule-name-input').value = rule.name || '';
+    document.getElementById('rule-role-input').value = rule.role || '';
+    document.getElementById('rule-format-input').value = rule.format || '';
+    document.getElementById('rule-color-input').value = rule.color || 'indigo';
+
+    renderColorPicker();
+    bindFormatPreviewListener();
+}
+
+function saveCustomRule(event)
+{
+    event.preventDefault();
+
+    const editingId = document.getElementById('editing-rule-id').value.trim();
+    const rawName = document.getElementById('rule-name-input').value.trim();
+    const rawRole = document.getElementById('rule-role-input').value.trim();
+    const rawFormat = document.getElementById('rule-format-input').value.trim();
+    const color = document.getElementById('rule-color-input').value || 'indigo';
+
+    const finalRole = rawRole || DEFAULT_ROLE;
+    const finalFormat = rawFormat || DEFAULT_FORMAT;
+    const finalName = rawName || (finalRole.length > 16 ? finalRole.slice(0, 16) + '…' : finalRole);
+
+    if (editingId)
+    {
+        const existing = state.rules.find(r => r.id === editingId);
+        if (existing)
+        {
+            existing.name = finalName;
+            existing.role = finalRole;
+            existing.format = finalFormat;
+            existing.color = color;
+        }
+        showToast('カスタムルールを更新しました。', 'success');
+    } else {
+        state.rules.push(
+            {
+                id: generateId('rule'),
+                name: finalName,
+                role: finalRole,
+                format: finalFormat,
+                color
+            }
+        );
+        showToast('カスタムルールを追加しました。', 'success');
+    }
+
+    saveRulesToStorage();
+    resetRuleForm();
+    renderRuleListInModal();
+    renderRuleSelects();
+    renderRuleBadge();
+}
+
+function duplicatePresetRule(ruleId)
+{
+    const presetRule = getRuleById(ruleId);
+    if (!presetRule) return;
+
+    const baseRole = (presetRule.role && presetRule.role.trim()) || DEFAULT_ROLE;
+    const baseFormat = (presetRule.format && presetRule.format.trim()) || DEFAULT_FORMAT;
+    const baseName = presetRule.name || 'プリセットルール';
+
+    const duplicatedRule = {
+        id: generateId('rule'),
+        name: `${baseName}（コピー）`,
+        role: baseRole,
+        format: baseFormat,
+        color: presetRule.color || 'indigo',
+        isPreset: false
+    };
+
+    state.rules.push(duplicatedRule);
+    saveRulesToStorage();
+    renderRuleListInModal();
+    renderRuleSelects();
+    renderRuleBadge();
+    showToast(`「${baseName}」をカスタムルールとして複製しました。`, 'success');
+}
+
+/* ============================================================================
+    * 描画処理（スレッド一覧・ヘッダー・対話タイムライン・下部コントロール）
+    * ============================================================================ */
+function renderAll()
+{
+    renderThreadList();
+    renderHeader();
+    renderRuleBadge();
+    renderRuleSelects();
+    renderTurnControls();
+    renderMessages();
+}
+
+function renderThreadList()
+{
+    const listEl = document.getElementById('thread-list');
+    if (!listEl) return;
+
+    if (state.threads.length === 0)
+    {
+        listEl.innerHTML = `<p class="text-xs text-slate-400 text-center py-6">スレッドがありません</p>`;
+        return;
+    }
+
+    listEl.innerHTML = state.threads.map(
+        (thread) => {
+            const isActive = thread.id === state.activeThreadId;
+            const lastMsg = thread.messages[thread.messages.length - 1];
+            const preview = lastMsg ? lastMsg.content : 'まだメッセージはありません';
+
+            return `
+                <div onclick="selectThread('${escapeHtml(thread.id)}')" class="group relative rounded-xl p-3 cursor-pointer transition border ${
+                    isActive
+                        ? 'bg-indigo-50/90 dark:bg-indigo-950/50 border-indigo-200 dark:border-indigo-800 text-slate-900 dark:text-white shadow-2xs'
+                        : 'bg-transparent hover:bg-slate-100 dark:hover:bg-slate-800/60 border-transparent text-slate-700 dark:text-slate-300'
+                }">
+                    <div class="flex items-start justify-between gap-2">
+                        <div class="min-w-0 flex-1">
+                            <div class="text-xs font-bold truncate">${escapeHtml(thread.title)}</div>
+                            <div class="text-[11px] text-slate-500 dark:text-slate-400 truncate mt-0.5">${escapeHtml(preview)}</div>
+                        </div>
+                        <button type="button" onclick="deleteThread('${escapeHtml(thread.id)}', event)" title="削除" class="opacity-70 lg:opacity-0 group-hover:opacity-100 p-1 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/60 transition shrink-0">
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+            `;
+        }
+    ).join('');
+}
+
+function renderHeader()
+{
+    const titleEl = document.getElementById('current-thread-title');
+    const metaEl = document.getElementById('current-thread-meta');
+    const thread = getActiveThread();
+
+    if (!thread)
+    {
+        if (titleEl) titleEl.textContent = 'スレッド未選択';
+        if (metaEl) metaEl.textContent = 'メッセージ 0件';
+        return;
+    }
+
+    if (titleEl) titleEl.textContent = thread.title;
+    if (metaEl) metaEl.textContent = `メッセージ ${thread.messages.length}件`;
+}
+
+function renderRuleBadge()
+{
+    const badgeEl = document.getElementById('rule-count-badge');
+
+    if (badgeEl)
+    {
+        badgeEl.textContent = String(PRESET_RULES.length);
+    }
+}
+
+function isPresetRule(rule)
+{
+    if (!rule) return false;
+    if (rule.isPreset === true) return true;
+    if (typeof rule.id === 'string' && rule.id.startsWith('rule-preset-')) return true;
+    return PRESET_RULES.some(
+        (preset) => preset.id === rule.id || (preset.name === rule.name && preset.role === rule.role && preset.format === rule.format)
+    );
+}
+
+function buildRuleCardHtml(rule, tagLabel = '', isPresetCard = false)
+{
+    const color = getColorScheme(rule.color);
+    const roleText = (rule.role && rule.role.trim()) || DEFAULT_ROLE;
+    const formatText = (rule.format && rule.format.trim()) || DEFAULT_FORMAT;
+
+    const actionButtonsHtml = isPresetCard
+        ? `
+            <button type="button" onclick="duplicatePresetRule('${escapeHtml(rule.id)}')" class="py-1.5 px-3 rounded-lg bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-200 dark:border-indigo-800 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 text-xs font-semibold transition flex items-center gap-1">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/>
+                </svg>
+                <span>複製</span>
+            </button>
+        `
+        : `
+            <button type="button" onclick="editCustomRule('${escapeHtml(rule.id)}')" class="py-1.5 px-2.5 rounded-lg border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-medium transition">編集</button>
+            <button type="button" onclick="deleteCustomRule('${escapeHtml(rule.id)}')" class="py-1.5 px-2.5 rounded-lg border border-rose-200 dark:border-rose-900 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/60 text-xs font-medium transition">削除</button>
+        `;
+
+    return `
+        <div class="p-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 ${color.border} flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="space-y-1 min-w-0">
+                <div class="flex items-center gap-2 flex-wrap">
+                    <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold border ${color.badge}">
+                        <span class="w-2 h-2 rounded-full" style="background-color: ${color.hex};"></span>
+                        ${escapeHtml(rule.name)}
+                    </span>
+                    ${tagLabel ? `<span class="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">${escapeHtml(tagLabel)}</span>` : ''}
+                    <span class="text-[11px] text-slate-500 dark:text-slate-400">色：${escapeHtml(color.label)}</span>
+                </div>
+                <p class="text-xs text-slate-700 dark:text-slate-300"><span class="font-semibold">役割：</span>${escapeHtml(roleText)}</p>
+                <p class="text-xs text-slate-600 dark:text-slate-400"><span class="font-semibold">口調：</span>${escapeHtml(formatText)}</p>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0 self-end sm:self-center">
+                ${actionButtonsHtml}
+            </div>
+        </div>
+    `;
+}
+
+function renderRuleListInModal()
+{
+    const presetListEl = document.getElementById('preset-rule-list');
+    const customListEl = document.getElementById('custom-rule-list');
+    const presetBadgeEl = document.getElementById('preset-rule-count-badge');
+    const customBadgeEl = document.getElementById('custom-user-rule-count-badge');
+
+    const presetRules = PRESET_RULES;
+    const customRules = state.rules.filter(r => !isPresetRule(r));
+
+    if (presetBadgeEl) presetBadgeEl.textContent = String(presetRules.length);
+    if (customBadgeEl) customBadgeEl.textContent = String(customRules.length);
+
+    if (presetListEl)
+    {
+        presetListEl.innerHTML = presetRules.map(rule => buildRuleCardHtml(rule, 'プリセット', true)).join('');
+    }
+
+    if (customListEl)
+    {
+        if (customRules.length === 0)
+        {
+            customListEl.innerHTML = `<div class="text-center py-4 text-xs text-slate-400 border border-dashed border-slate-300 dark:border-slate-700 rounded-xl">独自作成したカスタムルールはありません。プリセットルールの「複製」または上のフォームから追加してください。</div>`;
+        } else {
+            customListEl.innerHTML = customRules.map(rule => buildRuleCardHtml(rule, 'カスタム', false)).join('');
+        }
+    }
+}
+
+function renderRuleSelects()
+{
+    const availableRules = getAllAvailableRules();
+    const nextTurnSelect = document.getElementById('next-turn-rule-select');
+    if (nextTurnSelect)
+    {
+        if (availableRules.length === 0)
+        {
+            nextTurnSelect.innerHTML = `<option value="">（カスタムルール未登録）</option>`;
+        } else {
+            const prevVal = nextTurnSelect.value;
+            nextTurnSelect.innerHTML = [
+                `<option value="">-- カスタムルールを選択してください --</option>`,
+                ...availableRules.map(
+                    (r) => {
+                        const kindPrefix = isPresetRule(r) ? '[プリセット]' : '[カスタム]';
+                        return `<option value="${escapeHtml(r.id)}">${escapeHtml(`${kindPrefix} ${r.name}`)}</option>`;
+                    }
+                )
+            ].join('');
+
+            if (prevVal && availableRules.some(r => r.id === prevVal))
+            {
+                nextTurnSelect.value = prevVal;
+            } else {
+                nextTurnSelect.value = '';
+            }
+        }
+    }
+    updateSelectedRulePreview();
+}
+
+function updateSelectedRulePreview()
+{
+    const select = document.getElementById('next-turn-rule-select');
+    const dot = document.getElementById('selected-rule-dot');
+    const generateAiBtn = document.getElementById('generate-ai-btn');
+    if (!select || !dot) return;
+
+    const selectedRule = select.value ? getRuleById(select.value) : null;
+    if (selectedRule)
+    {
+        const color = getColorScheme(selectedRule.color);
+        dot.style.backgroundColor = color.hex;
+        if (generateAiBtn) generateAiBtn.disabled = state.isGenerating;
+    } else {
+        dot.style.backgroundColor = '#94a3b8';
+        if (generateAiBtn) generateAiBtn.disabled = true;
+    }
+}
+
+function renderTurnControls()
+{
+    const thread = getActiveThread();
+    const hasUser = hasUserMessageInThread(thread);
+
+    const btnUser = document.getElementById('mode-btn-user');
+    const btnRule = document.getElementById('mode-btn-rule');
+    const hintEl = document.getElementById('turn-mode-hint');
+    const userPanel = document.getElementById('user-input-panel');
+    const rulePanel = document.getElementById('rule-trigger-panel');
+    const sendUserBtn = document.getElementById('send-user-btn');
+    const generateAiBtn = document.getElementById('generate-ai-btn');
+    const textarea = document.getElementById('user-input-textarea');
+
+    if (!hasUser)
+    {
+        state.turnMode = 'user';
+    }
+
+    const activeClasses = 'bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 shadow-2xs';
+    const inactiveClasses = 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200';
+
+    if (btnUser)
+    {
+        btnUser.className = `py-1.5 px-3 rounded-lg font-medium transition flex items-center gap-1.5 ${
+            state.turnMode === 'user' ? activeClasses : inactiveClasses
+        }`;
+    }
+
+    if (btnRule)
+    {
+        btnRule.disabled = !hasUser;
+        btnRule.className = `py-1.5 px-3 rounded-lg font-medium transition flex items-center gap-1.5 ${
+            !hasUser
+                ? 'opacity-40 cursor-not-allowed text-slate-400'
+                : (state.turnMode === 'rule' ? activeClasses : inactiveClasses)
+        }`;
+    }
+
+    if (hintEl)
+    {
+        if (!hasUser)
+        {
+            hintEl.textContent = '初回はユーザー入力から開始します';
+        } else if (state.turnMode === 'user') {
+            hintEl.textContent = 'あなたが新しい発言・介入を入力します';
+        } else {
+            hintEl.textContent = '選択したカスタムルールのAI同士が対話を続けます';
+        }
+    }
+
+    if (userPanel && rulePanel)
+    {
+        if (state.turnMode === 'user')
+        {
+            userPanel.classList.remove('hidden');
+            userPanel.classList.add('flex');
+            rulePanel.classList.add('hidden');
+            rulePanel.classList.remove('flex');
+        } else {
+            userPanel.classList.add('hidden');
+            userPanel.classList.remove('flex');
+            rulePanel.classList.remove('hidden');
+            rulePanel.classList.add('flex');
+        }
+    }
+
+    if (sendUserBtn) sendUserBtn.disabled = state.isGenerating;
+    if (generateAiBtn)
+    {
+        const selectEl = document.getElementById('next-turn-rule-select');
+        const hasSelectedRule = Boolean(selectEl && selectEl.value && getRuleById(selectEl.value));
+        generateAiBtn.disabled = state.isGenerating || getAllAvailableRules().length === 0 || !hasSelectedRule;
+    }
+    if (textarea) textarea.disabled = state.isGenerating;
+}
+
+function renderMessages()
+{
+    const container = document.getElementById('chat-messages');
+    const thread = getActiveThread();
+    if (!container || !thread) return;
+
+    if (thread.messages.length === 0)
+    {
+        container.innerHTML = `
+            <div class="max-w-2xl mx-auto my-12 text-center space-y-3 px-4">
+                <div class="w-12 h-12 mx-auto rounded-2xl bg-indigo-100 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-400 flex items-center justify-center font-bold text-lg">
+                    AI
+                </div>
+                <h3 class="text-base font-bold">AI同士の対話を始めましょう</h3>
+                <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 leading-relaxed">初回は下の入力欄から<strong>ユーザー入力</strong>でテーマを送信してください。<br>
+                    送信後は自動でAIへ回らず、<strong>カスタムルール</strong>を選択して実行したときだけAIが応答します。</p>
+            </div>
+        `;
+        return;
+    }
+
+    container.innerHTML = thread.messages.map(
+        (msg) => {
+            const isSpeaking = state.speakingMessageId === msg.id;
+
+            if (msg.sender === 'user')
+            {
+                // ユーザーメッセージ（下部メニュー：編集／音声出力／削除）
+                return `
+                    <div class="max-w-4xl mx-auto flex justify-end">
+                        <div class="max-w-[88%] sm:max-w-[75%] space-y-1.5">
+                            <div class="flex items-center justify-end gap-2 px-1">
+                                <span class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">ユーザー</span>
+                            </div>
+                            <div class="rounded-2xl rounded-tr-sm bg-indigo-600 text-white px-4 py-3 shadow-sm text-sm leading-relaxed whitespace-pre-wrap break-words">${escapeHtml(msg.content)}</div>
+                            <!-- ユーザー下部メニュー：編集／音声出力／削除 -->
+                            <div class="flex items-center justify-end gap-1.5 px-1">
+                                <button type="button" onclick="openEditMessageModal('${escapeHtml(msg.id)}')" class="py-1 px-2.5 rounded-lg text-[11px] font-medium bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition flex items-center gap-1">
+                                    <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
+                                    </svg>
+                                    <span>編集</span>
+                                </button>
+                                <button type="button" onclick="speakMessage('${escapeHtml(msg.id)}')" class="py-1 px-2.5 rounded-lg text-[11px] font-medium border transition flex items-center gap-1 ${
+                                    isSpeaking
+                                        ? 'bg-rose-50 dark:bg-rose-950/60 border-rose-300 dark:border-rose-700 text-rose-600 dark:text-rose-400'
+                                        : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
+                                }">
+                                    <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"/>
+                                    </svg>
+                                    <span>${isSpeaking ? '停止中' : '音声出力'}</span>
+                                </button>
+                                <button type="button" onclick="deleteMessage('${escapeHtml(msg.id)}')" ${state.isGenerating ? 'disabled' : ''} class="py-1 px-2.5 rounded-lg text-[11px] font-medium bg-white dark:bg-slate-900 border border-rose-200 dark:border-rose-900 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/60 disabled:opacity-40 transition flex items-center gap-1">
+                                    <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+                                    </svg>
+                                    <span>削除</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            } else {
+                // AIメッセージ（色分け＋marked.js Markdown描画＋下部メニュー：再生成／カスタムルールを変更／音声出力／削除）
+                const color = getColorScheme(msg.ruleColor);
+                const ruleName = msg.ruleName || 'カスタムルール';
+                const ruleRole = msg.ruleRole || DEFAULT_ROLE;
+                const ruleFormat = msg.ruleFormat || '分かりやすく自然な口調';
+
+                const bodyHtml = msg.isLoading
+                    ? `<div class="flex items-center gap-2 text-slate-500 dark:text-slate-400 text-sm py-1">
+                            <span class="w-2 h-2 rounded-full animate-bounce" style="background-color: ${color.hex}; animation-delay: 0ms;"></span>
+                            <span class="w-2 h-2 rounded-full animate-bounce" style="background-color: ${color.hex}; animation-delay: 150ms;"></span>
+                            <span class="w-2 h-2 rounded-full animate-bounce" style="background-color: ${color.hex}; animation-delay: 300ms;"></span>
+                            <span class="text-xs ml-1">AIが応答を生成中...</span>
+                        </div>`
+                    : `<div class="text-sm markdown-body break-words">${renderMarkdownHtml(msg.content)}</div>`;
+
+                return `
+                    <div class="max-w-4xl mx-auto flex justify-start">
+                        <div class="max-w-[92%] sm:max-w-[82%] space-y-1.5 w-full sm:w-auto">
+                            <!-- ルール識別ヘッダー -->
+                            <div class="flex items-center gap-2 flex-wrap px-1">
+                                <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold border ${color.badge}">
+                                    <span class="w-2 h-2 rounded-full" style="background-color: ${color.hex};"></span>
+                                    ${escapeHtml(ruleName)}
+                                </span>
+                                <span class="text-[11px] text-slate-500 dark:text-slate-400 truncate max-w-xs" title="役割：${escapeHtml(ruleRole)}／口調：${escapeHtml(ruleFormat)}">役割：${escapeHtml(ruleRole)}</span>
+                            </div>
+
+                            <!-- AI吹き出し -->
+                            <div class="rounded-2xl rounded-tl-sm border px-4 py-3 shadow-2xs ${color.bubble} ${color.border}">
+                                ${bodyHtml}
+                            </div>
+
+                            <!-- AI下部メニュー：再生成／カスタムルールを変更／音声出力／削除 -->
+                            <div class="flex items-center flex-wrap gap-1.5 px-1">
+                                <button type="button" onclick="regenerateAIMessage('${escapeHtml(msg.id)}')" ${msg.isLoading || state.isGenerating ? 'disabled' : ''} class="py-1 px-2.5 rounded-lg text-[11px] font-medium bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-40 transition flex items-center gap-1">
+                                    <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+                                    </svg>
+                                    <span>再生成</span>
+                                </button>
+                                <button type="button" onclick="openChangeRuleModal('${escapeHtml(msg.id)}')" ${msg.isLoading || state.isGenerating ? 'disabled' : ''} class="py-1 px-2.5 rounded-lg text-[11px] font-medium bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-40 transition flex items-center gap-1">
+                                    <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z"/>
+                                    </svg>
+                                    <span>カスタムルールを変更</span>
+                                </button>
+                                <button type="button" onclick="speakMessage('${escapeHtml(msg.id)}')" ${msg.isLoading ? 'disabled' : ''} class="py-1 px-2.5 rounded-lg text-[11px] font-medium border disabled:opacity-40 transition flex items-center gap-1 ${
+                                    isSpeaking
+                                        ? 'bg-rose-50 dark:bg-rose-950/60 border-rose-300 dark:border-rose-700 text-rose-600 dark:text-rose-400'
+                                        : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
+                                }">
+                                    <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"/>
+                                    </svg>
+                                    <span>${isSpeaking ? '停止中' : '音声出力'}</span>
+                                </button>
+                                <button type="button" onclick="deleteMessage('${escapeHtml(msg.id)}')" ${msg.isLoading || state.isGenerating ? 'disabled' : ''} class="py-1 px-2.5 rounded-lg text-[11px] font-medium bg-white dark:bg-slate-900 border border-rose-200 dark:border-rose-900 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/60 disabled:opacity-40 transition flex items-center gap-1">
+                                    <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+                                    </svg>
+                                    <span>削除</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }
+        }
+    ).join('');
+}
+
+function scrollToBottom()
+{
+    const container = document.getElementById('chat-messages');
+    if (!container) return;
+    requestAnimationFrame(
+        () => {
+            container.scrollTop = container.scrollHeight;
+        }
+    );
+}
+
+// Ctrl+Enter送信（Enter単体で改行）
+document.addEventListener('keydown',
+    (e) => {
+        if (e.target && e.target.id === 'user-input-textarea')
+        {
+            if (e.key === 'Enter' && e.ctrlKey && !e.isComposing)
+            {
+                e.preventDefault();
+                handleSendUserInput();
+            }
+        }
+    }
+);
+
+window.addEventListener('DOMContentLoaded', initApp);
+</script>
+</body>
+</html>
