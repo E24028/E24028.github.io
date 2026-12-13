@@ -1502,7 +1502,7 @@ function openChangeRuleModal(messageId)
         (r) => {
             const selected = r.id === msg.ruleId ? 'selected' : '';
             const kindPrefix = isPresetRule(r) ? '[プリセット]' : '[カスタム]';
-            return `<option value="${escapeHtml(r.id)}" ${selected}>${escapeHtml(${kindPrefix} ${r.name}`)}</option>`;
+            return `<option value="${escapeHtml(r.id)}" ${selected}>${escapeHtml(`${kindPrefix} ${r.name}`)}</option>`;
         }
     ).join('');
 
