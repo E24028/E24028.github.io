@@ -1833,7 +1833,7 @@ function renderRuleBadge()
 
     if (badgeEl)
     {
-        badgeEl.textContent = String(PRESET_RULES.length);
+        badgeEl.textContent = String(state.rules.filter(r => !isPresetRule(r)).length);
     }
 }
 
