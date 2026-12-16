@@ -1,6 +1,6 @@
 let js = {
-    version: 'v4.1',
-    lastModified: '2026/11/20 17:20'
+    version: 'v4.2',
+    lastModified: '2026/12/16 19:45'
 };
 
 let DocAPI_1 = 'https://script.google.com/macros/s/AKfycbw9HNyXA1v8FhPQHQulED5OqrUTuiUTymUeKde_-H-0A4UPfTCtcHvm6Csvj6JqjVP7/exec?docId=';
@@ -239,7 +239,7 @@ function setParams2(...args)
                     let [key, value] = pair;
                     searchParams.set(key, value);
                 } else {
-                    throw new Error(`正しくない値です: ${JSON.stringify(pair)}`);
+                    throw new Error(`正しくない値です: ${JSON.stringify(args)}`);
                 }
             }
         );
@@ -689,7 +689,7 @@ setProperty(String, 'HEXtoRGB',
             return { red: decodedR, green: decodedG, blue: decodedB, alpha: decodedA };
         } else {
             let alpha = (decodedA / 255 * 100).toFixed(1);
-            return `rgba(${decodedR}, ${decodedG}, ${decodedB}, ${alpha} %)`;
+            return `rgba(${decodedR}, ${decodedG}, ${decodedB}, ${alpha}%)`;
         }
     }
 );
@@ -879,8 +879,6 @@ setProperty(Array, 'setToStorage',
 
 setProperty(Array, 'setToParams',
     function() {
-        let searchParams = new URLSearchParams(location.search);
-
         // [key, value] でも [{key1: value1}, {key2: value2}, ...] でも叩ける設計ｗｗｗ
         if (Array.isArray(this[0]))
         {
@@ -889,7 +887,7 @@ setProperty(Array, 'setToParams',
                     if (Array.isArray(pair) && pair.length === 2)
                     {
                         let [key, value] = pair;
-                        searchParams.set(key, autoJSON(value));
+                        setParams2([key, autoJSON(value)]);
                     } else {
                         throw new Error(`正しくない値です: ${JSON.stringify(pair)}`);
                     }
@@ -897,9 +895,9 @@ setProperty(Array, 'setToParams',
             );
         } else if (typeof this[0] === 'string' && this.length === 2) {
             let [key, value] = this;
-            searchParams.set(key, autoJSON(value));
+            setParams2([key, autoJSON(value)]);
         } else {
-            throw new Error(`正しくない値です: ${JSON.stringify(pair)}`);
+            throw new Error(`正しくない値です: ${JSON.stringify(this)}`);
         }
 
         return location.href;
@@ -908,17 +906,11 @@ setProperty(Array, 'setToParams',
 
 setProperty(Object, 'setToParams',
     function() {
-        let searchParams = new URLSearchParams(location.search);
-
         Object.entries(this).forEach(
             ([key, value]) => {
-                searchParams.set(key, value);
+                setParams2([key, value]);
             }
         );
-
-        // 新しいURLを作成し、履歴を更新
-        let newURL = location.pathname + '?' + searchParams.toString() + location.hash;
-        history.replaceState(null, '', newURL);
 
         return location.href;
     }
