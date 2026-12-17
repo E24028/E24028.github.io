@@ -20,7 +20,8 @@
 *, *::before, *::after
 {
     box-sizing: border-box;
-    transition: background-color 0.25s ease, color 0.25s ease, border-color 0.25s ease, opacity 0.25s ease, transform 0.2s ease;
+    /* transition: background-color 0.25s ease, color 0.25s ease, border-color 0.25s ease, opacity 0.25s ease, transform 0.2s ease; */
+    transition: all 0.3s ease !important;
 }
 
 html, body
@@ -46,8 +47,8 @@ html, body
     position: sticky;
     top: 0;
     z-index: 30;
-    border-bottom: 1px solid rgba(30, 41, 59, 0.9);
-    background-color: rgba(15, 23, 42, 0.85);
+    border-bottom: 1px solid rgba(30, 41, 59, 90%);
+    background-color: rgba(15, 23, 42, 85%);
     backdrop-filter: blur(12px);
 }
 
@@ -80,7 +81,7 @@ html, body
     align-items: center;
     justify-content: center;
     color: #ffffff;
-    box-shadow: 0 10px 15px -3px rgba(99, 102, 241, 0.25);
+    box-shadow: 0 10px 15px -3px rgba(99, 102, 241, 25%);
 }
 
 .brand-title
@@ -112,8 +113,8 @@ html, body
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    background-color: rgba(30, 41, 59, 0.92);
-    border: 1px solid rgba(51, 65, 85, 0.85);
+    background-color: rgba(30, 41, 59, 92%);
+    border: 1px solid rgba(51, 65, 85, 85%);
     border-radius: 12px;
     padding: 6px 12px;
 }
@@ -152,7 +153,7 @@ html, body
     font-size: 13px;
     font-weight: 600;
     cursor: pointer;
-    transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+    /* transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.1s ease; */
     border: 1px solid transparent;
     color: #f1f5f9;
     text-decoration: none;
@@ -181,7 +182,7 @@ html, body
     padding: 8px 16px;
     background: linear-gradient(90deg, #6366f1, #9333ea);
     color: #ffffff;
-    box-shadow: 0 6px 14px -4px rgba(99, 102, 241, 0.4);
+    box-shadow: 0 6px 14px -4px rgba(99, 102, 241, 40%);
 }
 
 .btn-primary:hover
@@ -196,7 +197,7 @@ html, body
     font-size: 12px;
     font-weight: 500;
     background-color: #1e293b;
-    border: 1px solid rgba(51, 65, 85, 0.75);
+    border: 1px solid rgba(51, 65, 85, 75%);
     color: #cbd5e1;
 }
 
@@ -208,15 +209,15 @@ html, body
 
 .btn-danger-sm:hover
 {
-    background-color: rgba(76, 5, 25, 0.65);
-    border-color: rgba(159, 18, 57, 0.65);
+    background-color: rgba(76, 5, 25, 65%);
+    border-color: rgba(159, 18, 57, 65%);
     color: #fda4af;
 }
 
 .btn-emerald
 {
     padding: 6px 12px;
-    background-color: rgba(5, 150, 105, 0.92);
+    background-color: rgba(5, 150, 105, 92%);
     color: #ffffff;
 }
 
@@ -228,7 +229,7 @@ html, body
 .btn-sky
 {
     padding: 6px 12px;
-    background-color: rgba(2, 132, 199, 0.92);
+    background-color: rgba(2, 132, 199, 92%);
     color: #ffffff;
 }
 
@@ -284,10 +285,10 @@ html, body
 {
     display: flex;
     flex-direction: column;
-    background-color: rgba(15, 23, 42, 0.92);
+    background-color: rgba(15, 23, 42, 92%);
     border: 1px solid #1e293b;
     border-radius: 16px;
-    box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.35);
+    box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 35%);
     overflow: hidden;
     min-height: 420px;
 }
@@ -367,7 +368,7 @@ html, body
     width: 100%;
     height: 100%;
     padding: 18px 20px;
-    background-color: rgba(2, 6, 23, 0.72);
+    background-color: rgba(2, 6, 23, 72%);
     color: #f1f5f9;
     border: 0;
     font-size: 14px;
@@ -384,8 +385,8 @@ html, body
 .panel-footer
 {
     padding: 10px 16px;
-    background-color: rgba(15, 23, 42, 0.96);
-    border-top: 1px solid rgba(30, 41, 59, 0.85);
+    background-color: rgba(15, 23, 42, 96%);
+    border-top: 1px solid rgba(30, 41, 59, 85%);
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -409,8 +410,8 @@ html, body
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    background-color: rgba(30, 41, 59, 0.92);
-    border: 1px solid rgba(51, 65, 85, 0.85);
+    background-color: rgba(30, 41, 59, 92%);
+    border: 1px solid rgba(51, 65, 85, 85%);
     border-radius: 8px;
     padding: 4px 10px;
     color: #cbd5e1;
@@ -433,15 +434,15 @@ html, body
     flex: 1;
     overflow: auto;
     padding: 18px 20px;
-    background-color: rgba(2, 6, 23, 0.52);
+    background-color: rgba(2, 6, 23, 52%);
 }
 
 .preview-canvas-wrapper
 {
     border-radius: 12px;
-    border: 1px solid rgba(203, 213, 225, 0.8);
-    box-shadow: inset 0 2px 4px 0 rgba(0, 0, 0, 0.15);
-    transition: background-color 0.25s ease, color 0.25s ease;
+    border: 1px solid rgba(203, 213, 225, 80%);
+    box-shadow: inset 0 2px 4px 0 rgba(0, 0, 0, 15%);
+    /* transition: background-color 0.25s ease, color 0.25s ease; */
 }
 
 .rich-ready-badge
@@ -549,7 +550,7 @@ body::-moz-selection, body ::-moz-selection
     align-items: center;
     justify-content: center;
     padding: 16px;
-    background-color: rgba(2, 6, 23, 0.82);
+    background-color: rgba(2, 6, 23, 82%);
     backdrop-filter: blur(4px);
 }
 
@@ -561,9 +562,9 @@ body::-moz-selection, body ::-moz-selection
 .modal-card
 {
     background-color: #0f172a;
-    border: 1px solid rgba(51, 65, 85, 0.92);
+    border: 1px solid rgba(51, 65, 85, 92%);
     border-radius: 16px;
-    box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.65);
+    box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 65%);
     width: 100%;
     max-width: 1024px;
     max-height: 90vh;
@@ -637,7 +638,7 @@ body::-moz-selection, body ::-moz-selection
 .modal-filter-bar
 {
     padding: 12px 20px;
-    background-color: rgba(2, 6, 23, 0.62);
+    background-color: rgba(2, 6, 23, 62%);
     border-bottom: 1px solid #1e293b;
     display: flex;
     flex-wrap: wrap;
@@ -654,7 +655,7 @@ body::-moz-selection, body ::-moz-selection
     align-items: center;
     gap: 8px;
     background-color: #0f172a;
-    border: 1px solid rgba(51, 65, 85, 0.85);
+    border: 1px solid rgba(51, 65, 85, 85%);
     border-radius: 12px;
     padding: 0 12px;
 }
@@ -693,7 +694,7 @@ body::-moz-selection, body ::-moz-selection
     display: flex;
     flex-direction: column;
     gap: 12px;
-    background-color: rgba(2, 6, 23, 0.42);
+    background-color: rgba(2, 6, 23, 42%);
 }
 
 /* カスタムCSSルールモーダル内の行・コントロール装飾 */
@@ -707,7 +708,7 @@ body::-moz-selection, body ::-moz-selection
 
 .rule-row-card
 {
-    background-color: rgba(15, 23, 42, 0.95);
+    background-color: rgba(15, 23, 42, 95%);
     border: 1px solid #1e293b;
     border-radius: 12px;
     padding: 14px 16px;
@@ -715,13 +716,13 @@ body::-moz-selection, body ::-moz-selection
     grid-template-columns: 1fr;
     gap: 14px;
     align-items: center;
-    transition: border-color 0.15s ease, background-color 0.15s ease;
+    /* transition: border-color 0.15s ease, background-color 0.15s ease; */
 }
 
 .rule-row-card:hover
 {
     border-color: #475569;
-    background-color: rgba(30, 41, 59, 0.55);
+    background-color: rgba(30, 41, 59, 55%);
 }
 
 @media (min-width: 1024px)
@@ -780,7 +781,7 @@ body::-moz-selection, body ::-moz-selection
 {
     padding: 8px 12px;
     border-radius: 8px;
-    border: 1px solid rgba(51, 65, 85, 0.85);
+    border: 1px solid rgba(51, 65, 85, 85%);
     overflow: hidden;
     min-height: 34px;
     display: flex;
@@ -810,8 +811,8 @@ body::-moz-selection, body ::-moz-selection
     flex-wrap: wrap;
     align-items: center;
     gap: 6px;
-    background-color: rgba(30, 41, 59, 0.9);
-    border: 1px solid rgba(71, 85, 105, 0.75);
+    background-color: rgba(30, 41, 59, 90%);
+    border: 1px solid rgba(71, 85, 105, 75%);
     border-radius: 8px;
     padding: 6px 10px;
     color: #e2e8f0;
@@ -910,7 +911,7 @@ label.rule-control-chip
     pointer-events: none;
     opacity: 0;
     transform: translateY(8px);
-    transition: opacity 0.2s ease, transform 0.2s ease;
+    /* transition: opacity 0.2s ease, transform 0.2s ease; */
     max-width: 380px;
 }
 
@@ -929,7 +930,7 @@ label.rule-control-chip
     color: #ffffff;
     font-size: 13px;
     font-weight: 500;
-    box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.45);
+    box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 45%);
     display: flex;
     align-items: center;
     gap: 10px;
@@ -959,19 +960,19 @@ label.rule-control-chip
 
 ::-webkit-scrollbar-track
 {
-    background: rgba(15, 23, 42, 0.35);
+    background: rgba(15, 23, 42, 35%);
     border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb
 {
-    background: rgba(100, 116, 139, 0.5);
+    background: rgba(100, 116, 139, 50%);
     border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover
 {
-    background: rgba(148, 163, 184, 0.75);
+    background: rgba(148, 163, 184, 75%);
 }
 </style>
 
@@ -1025,13 +1026,13 @@ label.rule-control-chip
                     <span class="material-icons-round">content_copy</span>
                     <span>書式付きコピー</span>
                 </button>
-                <button id="copyPrePlainBtn" type="button" class="btn btn-secondary" title="pre要素のプレーンテキストをコピー">
+                <button id="copyPrePlainBtn" type="button" class="btn btn-secondary" title="プレーンテキストをコピー">
                     <span class="material-icons-round">article</span>
                     <span>preテキストコピー</span>
                 </button>
-                <button id="downloadPreTextBtn" type="button" class="btn btn-secondary" title="pre要素のプレーンテキストをファイル保存">
+                <button id="downloadPreTextBtn" type="button" class="btn btn-secondary" title="HTMLをエクスポート">
                     <span class="material-icons-round">description</span>
-                    <span>テキスト保存</span>
+                    <span>HTMLをエクスポート</span>
                 </button>
                 <button id="exportPngBtn" type="button" class="btn btn-emerald" title="ハイライトプレビューをPNG画像としてダウンロード">
                     <span class="material-icons-round">image</span>
@@ -1408,8 +1409,8 @@ function hexToRgba(hex, alpha = 1)
         b = parseInt(clean.slice(4, 6), 16);
     }
 
-    const clampedAlpha = Math.max(0, Math.min(1, Number(alpha)));
-    return `rgba(${r}, ${g}, ${b}, ${clampedAlpha})`;
+    const clampedAlpha = Math.max(0, Math.min(1, Number(alpha))) * 100;
+    return `rgba(${r}, ${g}, ${b}, ${clampedAlpha}%)`;
 }
 
 // トースト通知表示
@@ -1445,12 +1446,15 @@ function showToast(message, type = 'success')
     );
 }
 
-// 状態を localStorage へ保存（javascript.js の setToStorage を活用）
+// 状態を localStorage へ保存（入力テキスト・言語・カスタム色・ルールをJSON保存）
 function saveStateToStorage()
 {
     try
     {
+        const codeInput = getEl('codeInput');
         const payload = {
+            version: 2,
+            code: codeInput ? codeInput.value : (state.code || ''),
             language: state.language,
             previewBg: state.previewBg,
             previewText: state.previewText,
@@ -1486,6 +1490,7 @@ function loadStateFromStorage()
         const parsed = (typeof raw.parseJSON === 'function') ? raw.parseJSON() : JSON.parse(raw);
         if (!parsed || typeof parsed !== 'object') return;
 
+        if (typeof parsed.code === 'string') state.code = parsed.code;
         if (parsed.language) state.language = parsed.language;
         if (parsed.previewBg) state.previewBg = parsed.previewBg;
         if (parsed.previewText) state.previewText = parsed.previewText;
@@ -1611,6 +1616,9 @@ function updatePreview()
         const lines = codeText.length === 0 ? 0 : codeText.split('\n').length;
         charCountDisplay.textContent = `${codeText.length} 文字 / ${lines} 行`;
     }
+
+    state.code = codeText;
+    saveStateToStorage();
 }
 
 /**
@@ -1705,8 +1713,7 @@ function exportHighlightedPng()
         };
 
         const baseComputed = window.getComputedStyle(prismCodeOutput);
-        walkDomForRuns(
-            prismCodeOutput,
+        walkDomForRuns(prismCodeOutput,
             {
                 color: baseComputed.color || state.previewText || DEFAULT_PREVIEW_TEXT,
                 fontWeight: baseComputed.fontWeight || '400',
@@ -1728,8 +1735,7 @@ function exportHighlightedPng()
             }
         );
 
-        const tempHolder = document.body.addElem(
-            'div',
+        const tempHolder = document.body.addElem('div',
             {
                 style: {
                     position: 'fixed',
@@ -1741,13 +1747,13 @@ function exportHighlightedPng()
             }
         );
 
-        const measureCanvas = tempHolder.addElem(
-            'canvas',
+        const measureCanvas = tempHolder.addElem('canvas',
             {
                 width: 100,
                 height: 100
             }
         );
+
         const measureCtx = measureCanvas.getContext('2d');
         if (!measureCtx)
         {
@@ -1809,7 +1815,7 @@ function exportHighlightedPng()
                         const metrics = ctx.measureText(run.text);
                         const runWidth = metrics.width;
 
-                        if (run.bgColor && run.bgColor !== 'transparent' && run.bgColor !== 'rgba(0, 0, 0, 0)')
+                        if (run.bgColor && run.bgColor !== 'transparent' && run.bgColor !== 'rgba(0, 0, 0, 0)' && run.bgColor !== 'rgba(0, 0, 0, 0%)' && run.bgColor !== '#000000ff')
                         {
                             ctx.fillStyle = run.bgColor;
                             ctx.fillRect(cursorX, cursorY, runWidth, lineHeight);
@@ -1835,8 +1841,7 @@ function exportHighlightedPng()
                 }
 
                 const pngUrl = URL.createObjectURL(pngBlob);
-                const linkEl = document.body.addElem(
-                    'a',
+                const linkEl = document.body.addElem('a',
                     {
                         href: pngUrl,
                         download: 'highlighted-code.png'
@@ -1877,8 +1882,8 @@ function downloadPrePlainTextFile()
         const ext = extMap[state.language] || 'txt';
         const blob = new Blob([plainText], { type: 'text/plain;charset=utf-8' });
         const url = URL.createObjectURL(blob);
-        const linkEl = document.body.addElem(
-            'a', {
+        const linkEl = document.body.addElem('a',
+            {
                 href: url,
                 download: `highlighted-code.${ext}`
             }
@@ -1917,8 +1922,8 @@ function copyPlainTextToClipboard(text, successMessage = 'クリップボード�
                 }
             ).catch(
                 () => {
-                    const tempArea = document.body.addElem(
-                        'textarea', {
+                    const tempArea = document.body.addElem('textarea',
+                        {
                             value: strValue,
                             style: {
                                 position: 'fixed',
@@ -1936,8 +1941,8 @@ function copyPlainTextToClipboard(text, successMessage = 'クリップボード�
             return;
         }
 
-        const fallbackArea = document.body.addElem(
-            'textarea', {
+        const fallbackArea = document.body.addElem('textarea',
+            {
                 value: strValue,
                 style: {
                     position: 'fixed',
@@ -1985,8 +1990,8 @@ function copyRichFormattedCode()
             }
         }
 
-        const tempContainer = document.body.addElem(
-            'div', {
+        const tempContainer = document.body.addElem('div',
+            {
                 style: {
                     position: 'fixed',
                     left: '-99999px',
@@ -1997,8 +2002,8 @@ function copyRichFormattedCode()
             }
         );
 
-        const preClone = tempContainer.addElem(
-            'pre', {
+        const preClone = tempContainer.addElem('pre',
+            {
                 style: {
                     backgroundColor: state.previewBg || DEFAULT_PREVIEW_BG,
                     color: state.previewText || DEFAULT_PREVIEW_TEXT,
@@ -2014,8 +2019,8 @@ function copyRichFormattedCode()
             }
         );
 
-        const codeClone = preClone.addElem(
-            'code', {
+        const codeClone = preClone.addElem('code',
+            {
                 style: {
                     fontFamily: 'monospace',
                     fontSize: '14px',
@@ -2054,7 +2059,7 @@ function copyRichFormattedCode()
                 el.style.textShadow = 'none';
 
                 const bg = computedSource.backgroundColor;
-                if (bg && bg !== 'transparent' && bg !== 'rgba(0, 0, 0, 0)')
+                if (bg && bg !== 'transparent' && bg !== 'rgba(0, 0, 0, 0)' && bg !== 'rgba(0, 0, 0, 0%)' && bg !== '#000000ff')
                 {
                     el.style.backgroundColor = bg;
                     el.style.borderRadius = '3px';
@@ -2115,9 +2120,7 @@ function buildRulesJsonString()
             previewBg: state.previewBg,
             previewText: state.previewText,
             rules: state.rules
-        },
-        null,
-        4
+        }, null, 4
     );
 }
 
@@ -2131,8 +2134,8 @@ function exportRulesToJsonFile()
         const jsonStr = buildRulesJsonString();
         const blob = new Blob([jsonStr], { type: 'application/json;charset=utf-8' });
         const url = URL.createObjectURL(blob);
-        const linkEl = document.body.addElem(
-            'a', {
+        const linkEl = document.body.addElem('a',
+            {
                 href: url,
                 download: 'highlight-rules.json'
             }
@@ -2227,8 +2230,8 @@ function renderTokenRulesModal(filterQuery = '')
 
     if (matchedSelectors.length === 0)
     {
-        listContainer.addElem(
-            'div', {
+        listContainer.addElem('div',
+            {
                 className: 'rule-empty-state',
                 textContent: '一致するトークンルールが見つかりませんでした。'
             }
@@ -2247,16 +2250,16 @@ function renderTokenRulesModal(filterQuery = '')
             const leftCol = rowCard.addElem('div', { className: 'rule-selector-col' });
             const headerRow = leftCol.addElem('div', { className: 'rule-selector-header' });
 
-            headerRow.addElem(
-                'span', {
+            headerRow.addElem('span',
+                {
                     className: 'rule-selector-name code-font',
                     textContent: selector,
                     title: selector
                 }
             );
 
-            headerRow.addElem(
-                'button', {
+            headerRow.addElem('button',
+                {
                     type: 'button',
                     className: 'rule-reset-single-btn',
                     textContent: 'リセット',
@@ -2264,8 +2267,8 @@ function renderTokenRulesModal(filterQuery = '')
                 }
             );
 
-            const sampleBox = leftCol.addElem(
-                'div', {
+            const sampleBox = leftCol.addElem('div',
+                {
                     className: 'rule-sample-box',
                     style: {
                         backgroundColor: state.previewBg || DEFAULT_PREVIEW_BG
@@ -2273,8 +2276,8 @@ function renderTokenRulesModal(filterQuery = '')
                 }
             );
 
-            const sampleText = sampleBox.addElem(
-                'span', {
+            const sampleText = sampleBox.addElem('span',
+                {
                     className: 'rule-sample-text code-font',
                     textContent: `Sample ${selector.replace(/^\.token\./, '')}`
                 }
@@ -2305,8 +2308,8 @@ function renderTokenRulesModal(filterQuery = '')
             // 1. 文字色
             const colorChip = rightCol.addElem('label', { className: 'rule-control-chip' });
             colorChip.addElem('span', { textContent: '文字色' });
-            const colorInput = colorChip.addElem(
-                'input', {
+            const colorInput = colorChip.addElem('input',
+                {
                     type: 'color',
                     className: 'rule-color-input',
                     value: rule.color || '#000000',
@@ -2322,14 +2325,14 @@ function renderTokenRulesModal(filterQuery = '')
             // 2. 文字透明度
             const opacityChip = rightCol.addElem('div', { className: 'rule-control-chip' });
             const opacityPct = Math.round((rule.opacity ?? 1) * 100);
-            const opacityLabel = opacityChip.addElem(
-                'span', {
+            const opacityLabel = opacityChip.addElem('span',
+                {
                     className: 'rule-opacity-label',
                     textContent: `透明度 ${opacityPct}%`
                 }
             );
-            const opacityRange = opacityChip.addElem(
-                'input', {
+            const opacityRange = opacityChip.addElem('input',
+                {
                     type: 'range',
                     min: '0',
                     max: '100',
@@ -2349,8 +2352,8 @@ function renderTokenRulesModal(filterQuery = '')
             // 3. 太さ
             const weightChip = rightCol.addElem('label', { className: 'rule-control-chip' });
             weightChip.addElem('span', { textContent: '太さ' });
-            const weightSelect = weightChip.addElem(
-                'select', {
+            const weightSelect = weightChip.addElem('select',
+                {
                     className: 'rule-weight-select',
                     onchange: (e) => {
                         rule.fontWeight = e.target.value;
@@ -2361,8 +2364,8 @@ function renderTokenRulesModal(filterQuery = '')
             );
             ['100', '200', '300', '400', '500', '600', '700', '800', '900'].forEach(
                 (w) => {
-                    weightSelect.addElem(
-                        'option', {
+                    weightSelect.addElem('option',
+                        {
                             value: w,
                             textContent: w
                         }
@@ -2397,8 +2400,8 @@ function renderTokenRulesModal(filterQuery = '')
             bgCheck.checked = Boolean(rule.bgEnabled);
             bgEnableLabel.addElem('span', { textContent: '背景' });
 
-            const bgColorInput = bgChip.addElem(
-                'input', {
+            const bgColorInput = bgChip.addElem('input',
+                {
                     type: 'color',
                     className: 'rule-color-input',
                     value: rule.backgroundColor || '#ffffff',
@@ -2414,14 +2417,14 @@ function renderTokenRulesModal(filterQuery = '')
             bgColorInput.value = rule.backgroundColor || '#ffffff';
 
             const bgAlphaPct = Math.round((rule.bgOpacity ?? 0.5) * 100);
-            const bgAlphaLabel = bgChip.addElem(
-                'span', {
+            const bgAlphaLabel = bgChip.addElem('span',
+                {
                     textContent: `${bgAlphaPct}%`,
                     style: { minWidth: '34px', fontVariantNumeric: 'tabular-nums' }
                 }
             );
-            const bgAlphaRange = bgChip.addElem(
-                'input', {
+            const bgAlphaRange = bgChip.addElem('input',
+            {
                     type: 'range',
                     min: '0',
                     max: '100',
@@ -2440,8 +2443,8 @@ function renderTokenRulesModal(filterQuery = '')
 
             // 5. 斜体
             const italicChip = rightCol.addElem('label', { className: 'rule-control-chip' });
-            const italicCheck = italicChip.addElem(
-                'input', {
+            const italicCheck = italicChip.addElem('input',
+                {
                     type: 'checkbox',
                     className: 'rule-checkbox',
                     onchange: (e) => {
@@ -2710,9 +2713,9 @@ window.addEventListener('DOMContentLoaded',
         if (languageSelect) languageSelect.value = state.language;
         if (previewBgColor) previewBgColor.value = state.previewBg;
         if (previewTextColor) previewTextColor.value = state.previewText;
-        if (codeInput && !codeInput.value)
+        if (codeInput)
         {
-            codeInput.value = SAMPLE_CODE;
+            codeInput.value = (typeof state.code === 'string' && state.code.length > 0) ? state.code : SAMPLE_CODE;
         }
 
         bindEvents();
