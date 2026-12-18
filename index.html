@@ -84,7 +84,15 @@ span
 #adBtn1, #adBtn2
 {
     font-size: 30px;
-    margin: auto calc(5% - 25px);
+    width: 10%;
+    cursor: pointer;
+    margin: auto 0px;
+}
+
+.adBtnInner
+{
+    font-size: 30px;
+    margin: 0px calc(50% - 25px);
 }
 
 #ads
@@ -102,7 +110,7 @@ span
     background-color: #cccccc;
 }
 
-#ads-text
+#ads-text, #ads-small
 {
     margin: 0px;
     white-space: pre-wrap;
@@ -131,19 +139,23 @@ button
     <span>ズーム：</span>
     <span id="zoom">-</span>
     <span>%</span>
-    <button id="button" onclick="toggleSidebar(true)">サイドパネルを開く</button>
+    <button id="button" onclick="toggleSideBar(true)">サイドパネルを開く</button>
     <label for="checkBox">ダウンロード機能</label>
     <input id="checkBox" type="checkbox" oninput="attr()">
 </div>
 <div class="container">
     <div id="LeftBox" style="width: 100%;">
         <div id="adBox">
-            <div id="adBtn1" onclick="setAds(-1)">〈</div>
+            <div id="adBtn1" onclick="setAds(-1)">
+                <div class="adBtnInner">〈</div>
+            </div>
             <div id="ads" onclick="openInNew('漢字「書き」攻略/')">
                 <small id="ads-small">広告 ･ 漢字「書き」攻略</small>
                 <div id="ads-text">漢字の『書き取り』を自動認識！漢字学習の効率を高めよう！インストールも可能！</div>
             </div>
-            <div id="adBtn2" onclick="setAds(1)">〉</div>
+            <div id="adBtn2" onclick="setAds(1)">
+                <div class="adBtnInner">〉</div>
+            </div>
         </div>
         <a href="/highlight_editor.html">ハイライトエディター</a>
         <p></p>
@@ -472,9 +484,15 @@ button
 
 <script src="https://e24028.github.io/javascript.js"></script>
 <script>
-let left = document.getElementById('LeftBox');
-let right = document.getElementById('RightBox');
+let body = q('body');
+let LeftBox = document.getElementById('LeftBox');
+let RightBox = document.getElementById('RightBox');
 let button = document.getElementById('button');
+let colorMode = s('colorMode');
+let CSS = s('CSS');
+let zoom = s('zoom');
+let zoomSlider = s('zoomSlider');
+let checkBox = s('checkBox');
 
 function windowHistory(s)
 {
@@ -483,9 +501,6 @@ function windowHistory(s)
 
 function toggleColor(dark)
 {
-    let body = q('body');
-    let colorMode = s('colorMode');
-    let CSS = s('CSS');
     body.style.backgroundColor = dark ? 'rgb(0, 0, 0)' : 'rgb(255, 255, 255)';
     body.style.color = dark ? 'rgb(255, 255, 255)' : 'rgb(0, 0, 0)';
     CSS.href = dark ? '/dark codepre.css' : '/codepre.css';
@@ -499,18 +514,13 @@ function toggleColor(dark)
 
 function Zoom()
 {
-    let zoomSlider = s('zoomSlider');
-    let Zoom = s('zoom');
-    let LeftBox = s('LeftBox');
     LeftBox.style.zoom = zoomSlider.value + '%';
-    Zoom.innerText = zoomSlider.value;
+    zoom.innerText = zoomSlider.value;
     setParams2(['zoom', zoomSlider.value]);
 }
 
 function loadURL()
 {
-    let zoomSlider = s('zoomSlider');
-    let checkBox = s('checkBox');
     zoomSlider.value = getParams2('zoom') || 70;
     checkBox.checked = (getParams2('ダウンロード') === 'true');
     toggleSidebar(getParams2('sideBar') === 'open');
@@ -519,13 +529,14 @@ function loadURL()
     Zoom();
 }
 
-function toggleSidebar(isOpen)
+function toggleSideBar(isOpen)
 {
-    left.style.width = isOpen ? '60%' : '100%';
-    right.style.width = isOpen ? '40%' : '0%';
+    LeftBox.style.width = isOpen ? '60%' : '100%';
+    RightBox.style.width = isOpen ? '40%' : '0%';
     button.disabled = false;
     button.innerText = isOpen ? 'サイドパネルを閉じる' : 'サイドパネルを開く';
-    right.style.display = isOpen ? '' : 'none';
+    button.setAttribute('onclick', `toggleSideBar(${!isOpen})`);
+    RightBox.style.display = isOpen ? '' : 'none';
 
     setParams2(
         ['sideBar', (isOpen ? 'open' : 'close')]
@@ -585,7 +596,7 @@ function setAds(index)
         },
         {
             title: '暗記シートエディター',
-            text: '指定の形式でテキストを入力すると、問題を重複なくPDFにマークアップ！AI校正機能付き！',
+            text: '指定の形式でテキストを入力すると、重複なく問題をPDF形式にマークアップ！AI校正機能付き！',
             url: 'anki_sheet_editor/'
         }
     ];
@@ -595,14 +606,14 @@ function setAds(index)
     let adsText = s('ads-text');
     let adsSmall = s('ads-small');
     let ads = s('ads');
-    let adsBtn1 = s('adsBtn1');
-    let adsBtn2 = s('adsBtn2');
+    let adBtn1 = s('adBtn1');
+    let adBtn2 = s('adBtn2');
 
-    adsText.innerText = `広告 ･ ${adsEntry.title}`;
-    adsSmall.innerText = adsEntry.text;
+    adsSmall.innerText = `広告 ･ ${adsEntry.title}`;
+    adsText.innerText = adsEntry.text;
     ads.setAttribute('onclick', `openInNew('${adsEntry.url}')`);
-    adsBtn1.setAttribute('onclick', `setAds(${fixedIndex - 1})`);
-    adsBtn2.setAttribute('onclick', `setAds(${fixedIndex + 1})`);
+    adBtn1.setAttribute('onclick', `setAds(${fixedIndex - 1})`);
+    adBtn2.setAttribute('onclick', `setAds(${fixedIndex + 1})`);
 }
 
 function openInNew(urlText)
