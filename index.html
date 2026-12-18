@@ -88,6 +88,7 @@ span
     cursor: pointer;
     padding: 0px;
     border: 0px;
+    border-radius: 8px;
     background-color: transparent;
 }
 
@@ -153,8 +154,8 @@ button
                 <div class="adBtnInner">〈</div>
             </button>
             <div id="ads" onclick="openInNew('漢字「書き」攻略/')" tabindex="0">
-                <small id="ads-small">広告 ･ 漢字「書き」攻略</small>
-                <div id="ads-text">漢字の『書き取り』を自動認識！漢字学習の効率を高めよう！インストールも可能！</div>
+                <small id="ads-small">広告読み込み中...</small>
+                <div id="ads-text">広告読み込み中...</div>
             </div>
             <button id="adBtn2" onclick="setAds(1)">
                 <div class="adBtnInner">〉</div>
@@ -529,7 +530,7 @@ function loadURL()
     checkBox.checked = (getParams2('ダウンロード') === 'true');
     toggleSideBar(getParams2('sideBar') === 'open');
     toggleColor(getParams2('dark') === 'true');
-    setAds(Number(getParams2('adsId')) || 0);
+    setAds((Number(getParams2('adsId')) || 1) - 1);
     attr();
     Zoom();
 }
@@ -614,13 +615,13 @@ function setAds(index)
     let adBtn1 = s('adBtn1');
     let adBtn2 = s('adBtn2');
 
-    adsSmall.innerText = `広告 ･ ${adsEntry.title}（${fixedIndex + 1} / ${adsArr.length}）`;
+    adsSmall.innerText = `広告（${fixedIndex + 1} / ${adsArr.length}）･ ${adsEntry.title}`;
     adsText.innerText = adsEntry.text;
     ads.setAttribute('onclick', `openInNew('${adsEntry.url}')`);
     adBtn1.setAttribute('onclick', `setAds(${fixedIndex - 1})`);
     adBtn2.setAttribute('onclick', `setAds(${fixedIndex + 1})`);
 
-    setParams2(['adsId', fixedIndex]);
+    setParams2(['adsId', fixedIndex + 1]);
 }
 
 function openInNew(urlText)
