@@ -526,22 +526,26 @@ function Zoom()
 
 function loadURL()
 {
-    zoomSlider.value = getParams2('zoom') || 70;
     checkBox.checked = (getParams2('ダウンロード') === 'true');
+    zoomSlider.value = getParams2('zoom') || 70;
+    Zoom();
+
     toggleSideBar(getParams2('sideBar') === 'open');
     toggleColor(getParams2('dark') === 'true');
     setAds((Number(getParams2('adsId')) || 1) - 1);
+
     attr();
-    Zoom();
 }
 
 function toggleSideBar(isOpen)
 {
     LeftBox.style.width = isOpen ? '60%' : '100%';
     RightBox.style.width = isOpen ? '40%' : '0%';
+
     button.disabled = false;
     button.innerText = isOpen ? 'サイドパネルを閉じる' : 'サイドパネルを開く';
     button.setAttribute('onclick', `toggleSideBar(${!isOpen})`);
+
     RightBox.style.display = isOpen ? '' : 'none';
 
     setParams2(
@@ -551,8 +555,6 @@ function toggleSideBar(isOpen)
 
 function attr()
 {
-    let checkBox = s('checkBox');
-
     if (checkBox.checked)
     {
         if (confirm('ダウンロード機能をオンにしますか？'))
@@ -609,9 +611,9 @@ function setAds(index)
 
     let fixedIndex = (index + adsArr.length) % adsArr.length;
     let adsEntry = adsArr[fixedIndex];
+    let ads = s('ads');
     let adsText = s('ads-text');
     let adsSmall = s('ads-small');
-    let ads = s('ads');
     let adBtn1 = s('adBtn1');
     let adBtn2 = s('adBtn2');
 
@@ -626,7 +628,7 @@ function setAds(index)
 
 function openInNew(urlText)
 {
-    open(`https://e24028.github.io/${urlText}/`, 'blank');
+    open(`https://e24028.github.io/${urlText}`, 'blank');
 }
 </script>
 </body>
