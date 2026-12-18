@@ -20,6 +20,11 @@ body, html
     height: 100%;
 }
 
+*
+{
+    transition: all 0.3s ease !important;
+}
+
 .container
 {
     display: flex;
@@ -70,7 +75,40 @@ span
     padding: 0px 40px;
 }
 
-[download]:focus::after, [download]:hover::after
+#adBox
+{
+    display: flex;
+    width: 100%;
+}
+
+#adBtn1, #adBtn2
+{
+    font-size: 30px;
+    margin: auto calc(5% - 25px);
+}
+
+#ads
+{
+    background-color: #eeeeee;
+    width: calc(90% - 40px);
+    padding: 20px;
+    border: 1px solid black;
+    border-radius: 8px;
+    cursor: pointer;
+}
+
+#ads:hover
+{
+    background-color: #cccccc;
+}
+
+#ads-text
+{
+    margin: 0px;
+    white-space: pre-wrap;
+}
+
+a[download]:focus::after, a[download]:hover::after
 {
     content: "";
     background-image: url("/ダウンロードボタン（丸枠付き）.svg");
@@ -90,18 +128,22 @@ button
 <body onload="loadURL()">
 <div>
     <input type="range" oninput="Zoom()" id="zoomSlider" min="50" max="150" value step="5">
-    <span>ズーム:</span>
+    <span>ズーム：</span>
     <span id="zoom">-</span>
     <span>%</span>
-    <button id="button" onclick="sideBar()">サイドバーを開く</button>
+    <button id="button" onclick="toggleSidebar(true)">サイドパネルを開く</button>
     <label for="checkBox">ダウンロード機能</label>
     <input id="checkBox" type="checkbox" oninput="attr()">
 </div>
 <div class="container">
     <div id="LeftBox" style="width: 100%;">
-        <div style="background-color: #eeeeee; width: 80%; padding: 20px; border: 1px solid black; border-radius: 8px; margin-left: 8%; cursor: pointer;" onclick="window.open('https://e24028.github.io/漢字「書き」攻略/', 'blank')">
-            <small>広告 ･ 漢字「書き」攻略</small>
-            <p style="margin: 0px;">漢字の『書き取り』を自動認識！漢字学習の効率を高めよう！インストールも可能！</p>
+        <div id="adBox">
+            <div id="adBtn1" onclick="setAds(-1)">〈</div>
+            <div id="ads" onclick="openInNew('漢字「書き」攻略/')">
+                <small id="ads-small">広告 ･ 漢字「書き」攻略</small>
+                <div id="ads-text">漢字の『書き取り』を自動認識！漢字学習の効率を高めよう！インストールも可能！</div>
+            </div>
+            <div id="adBtn2" onclick="setAds(1)">〉</div>
         </div>
         <a href="/highlight_editor.html">ハイライトエディター</a>
         <p></p>
@@ -386,13 +428,17 @@ button
         <p></p>
         <a href="/README.md">README.md</a>
         <p></p>
-        <a href="https://shizukani-cp.github.io/">[外部リンク・友達のサイト]https://shizukani-cp.github.io</a>
+        <a href="https://shizukani-cp.github.io/">[外部リンク・友達のサイト] https://shizukani-cp.github.io</a>
         <p></p>
-        <a href="https://sites.google.com/shibaurafzk.com/chuuichioka">[外部リンク・公式]Google サイト</a>
+        <!--<a href="https://sites.google.com/shibaurafzk.com/chuuichioka">[外部リンク・公式] Google サイト</a>
+        <p></p>-->
+        <a href="https://scratch.mit.edu/users/E24028">[外部リンク・公式] Scratch</a>
         <p></p>
-        <a href="https://scratch.mit.edu/users/E24028">[外部リンク・公式]Scratch</a>
+        <a href="https://drive.google.com/drive/folders/1lORDLlpDqBD5nbH0IGqGFwf-kFgn0KFG">[外部リンク・公式] Geminiとの会話 - Googleドライブ</a>
         <p></p>
-        <a href="https://github.com/E24028/E24028.github.io">編集リンクを開く</a>
+        <a href="https://drive.google.com/drive/folders/1_ZJl3ctbm0jCVqrEfVMZ8P6_VObYaj_x">[外部リンク・公式] Gemini Gems - Googleドライブ</a>
+        <p></p>
+        <a href="https://github.com/E24028/E24028.github.io">[外部リンク・公式] このページを編集</a>
         <p></p>
         <a href="/index.html">index.html</a>
         <p></p>
@@ -424,189 +470,77 @@ button
     </div>
 </div>
 
-<script src="https://E24028.github.io/javascript.js"></script>
+<script src="https://e24028.github.io/javascript.js"></script>
 <script>
-const left = document.getElementById('LeftBox');
-const right = document.getElementById('RightBox');
-const button = document.getElementById('button');
+let left = document.getElementById('LeftBox');
+let right = document.getElementById('RightBox');
+let button = document.getElementById('button');
 
 function windowHistory(s)
 {
     window.history.go(s);
 }
 
-function darkMode()
+function toggleColor(dark)
 {
-    const body = document.querySelector('body');
-    const colorMode = document.getElementById('colorMode');
-    const CSS = document.getElementById('CSS');
-    body.style.backgroundColor = 'rgb(0, 0, 0)';
-    body.style.color = 'rgb(255, 255, 255)';
-    CSS.href = '/dark codepre.css';
-    colorMode.onclick = lightMode;
-    colorMode.innerText = "ライトモードに切り替え";
-    setParams2(['dark', 'true']);
-}
+    let body = q('body');
+    let colorMode = s('colorMode');
+    let CSS = s('CSS');
+    body.style.backgroundColor = dark ? 'rgb(0, 0, 0)' : 'rgb(255, 255, 255)';
+    body.style.color = dark ? 'rgb(255, 255, 255)' : 'rgb(0, 0, 0)';
+    CSS.href = dark ? '/dark codepre.css' : '/codepre.css';
+    colorMode.setAttribute('onclick', `toggleColor(${!dark})`);
+    colorMode.innerText = dark ? 'ライトモードに切り替え' : 'ダークモードに切り替え';
 
-function lightMode()
-{
-    const body = document.querySelector('body');
-    const colorMode = document.getElementById('colorMode');
-    const CSS = document.getElementById('CSS');
-    body.style.backgroundColor = 'rgb(255, 255, 255)';
-    body.style.color = 'rgb(0, 0, 0)';
-    CSS.href = '/codepre.css';
-    colorMode.onclick = darkMode;
-    colorMode.innerText = "ダークモードに切り替え";
-    setParams2(['dark', 'false']);
+    setParams2(
+        ['dark', (dark ? 'true' : 'false')]
+    );
 }
 
 function Zoom()
 {
-    var zoomSlider = document.getElementById('zoomSlider');
-    var Zoom = document.getElementById('zoom');
-    var LeftBox = document.getElementById('LeftBox');
+    let zoomSlider = s('zoomSlider');
+    let Zoom = s('zoom');
+    let LeftBox = s('LeftBox');
     LeftBox.style.zoom = zoomSlider.value + '%';
     Zoom.innerText = zoomSlider.value;
-
     setParams2(['zoom', zoomSlider.value]);
 }
 
 function loadURL()
 {
-    var zoomSlider = document.getElementById('zoomSlider');
-
-    let checkBox = document.getElementById('checkBox');
-
-    if (getParams2('sideBar') === 'open')
-    {
-        OPEN();
-    } else {
-        CLOSE();
-    }
-
-    if (getParams2('zoom'))
-    {
-        zoomSlider.value = getParams2('zoom');
-    } else {
-        zoomSlider.value = 70;
-    }
-
-    if (getParams2('dark') === 'true')
-    {
-        darkMode();
-    } else{
-        lightMode();
-    }
-
-    if (getParams2('ダウンロード') === 'true')
-    {
-        checkBox.checked = true;
-    } else {
-        checkBox.checked = false;
-    }
+    let zoomSlider = s('zoomSlider');
+    let checkBox = s('checkBox');
+    zoomSlider.value = getParams2('zoom') || 70;
+    checkBox.checked = (getParams2('ダウンロード') === 'true');
+    toggleSidebar(getParams2('sideBar') === 'open');
+    toggleColor(getParams2('dark') === 'true');
     attr();
-
     Zoom();
 }
 
-function sideBar()
+function toggleSidebar(isOpen)
 {
-    var leftWidth = returnLeft();
+    left.style.width = isOpen ? '60%' : '100%';
+    right.style.width = isOpen ? '40%' : '0%';
+    button.disabled = false;
+    button.innerText = isOpen ? 'サイドパネルを閉じる' : 'サイドパネルを開く';
+    right.style.display = isOpen ? '' : 'none';
 
-    var rightWidth = returnRight();
-
-    if (rightWidth === 0)
-    {
-        OPEN();
-    } else {
-        CLOSE();
-    }
-}
-
-function returnLeft()
-{
-    return Number(
-        left.style.width.replace(/%/g, '')
+    setParams2(
+        ['sideBar', (isOpen ? 'open' : 'close')]
     );
-}
-
-function returnRight()
-{
-    return Number(
-        right.style.width.replace(/%/g, '')
-    );
-}
-
-function OPEN()
-{
-    var leftWidth = returnLeft();
-
-    var rightWidth = returnRight();
-
-    if (rightWidth != 40)
-    {
-        leftWidth--;
-        rightWidth++;
-
-        left.style.width = leftWidth + '%';
-        right.style.width = rightWidth + '%';
-
-        setTimeout(OPEN, 10);
-
-        button.disabled = true;
-
-        right.style.display = '';
-    } else {
-        button.disabled = false;
-
-        button.innerText = 'サイドバーを閉じる';
-
-        setParams2(['sideBar', 'open']);
-
-        right.style.display = '';
-    }
-}
-
-function CLOSE()
-{
-    var leftWidth = returnLeft();
-
-    var rightWidth = returnRight();
-
-    if (rightWidth != 0)
-    {
-        leftWidth++;
-        rightWidth--;
-
-        left.style.width = leftWidth + '%';
-        right.style.width = rightWidth + '%';
-
-        setTimeout(CLOSE, 10);
-
-        button.disabled = true;
-
-        right.style.display = '';
-    } else {
-        button.disabled = false;
-
-        button.innerText = 'サイドバーを開く';
-
-        setParams2(['sideBar', 'close']);
-
-        right.style.display = 'none';
-    }
 }
 
 function attr()
 {
-    let checkBox = document.getElementById('checkBox');
+    let checkBox = s('checkBox');
 
     if (checkBox.checked)
     {
         if (confirm('ダウンロード機能をオンにしますか？'))
         {
-            document.querySelectorAll('a').forEach(
+            qAll('a').forEach(
                 (element) => {
                     element.setAttribute('download', '');
                 }
@@ -614,14 +548,14 @@ function attr()
         } else {
             checkBox.checked = false;
 
-            document.querySelectorAll('a').forEach(
+            qAll('a').forEach(
                 (element) => {
                     element.removeAttribute('download');
                 }
             );
         }
     } else {
-        document.querySelectorAll('a').forEach(
+        qAll('a').forEach(
             (element) => {
                 element.removeAttribute('download');
             }
@@ -629,6 +563,51 @@ function attr()
     }
 
     setParams2(['ダウンロード', checkBox.checked]);
+}
+
+function setAds(index)
+{
+    let adsArr = [
+        {
+            title: '漢字「書き」攻略',
+            text: '漢字の『書き取り』を自動認識！漢字学習の効率を高めよう！インストールも可能！',
+            url: '漢字「書き」攻略/'
+        },
+        {
+            title: 'AI対話スタジオ',
+            text: '役割や口調をいくつか設定して、そのAI同士の対話を楽しもう！',
+            url: 'AI対話スタジオ.html'
+        },
+        {
+            title: 'AIクイズスタジオ',
+            text: '出題範囲を指定するとAIが問題を自動生成、解き終わったら自動採点！記述対策も完結！',
+            url: 'ai_quiz_studio/'
+        },
+        {
+            title: '暗記シートエディター',
+            text: '指定の形式でテキストを入力すると、問題を重複なくPDFにマークアップ！AI校正機能付き！',
+            url: 'anki_sheet_editor/'
+        }
+    ];
+
+    let fixedIndex = (index + adsArr.length) % adsArr.length;
+    let adsEntry = adsArr[fixedIndex];
+    let adsText = s('ads-text');
+    let adsSmall = s('ads-small');
+    let ads = s('ads');
+    let adsBtn1 = s('adsBtn1');
+    let adsBtn2 = s('adsBtn2');
+
+    adsText.innerText = `広告 ･ ${adsEntry.title}`;
+    adsSmall.innerText = adsEntry.text;
+    ads.setAttribute('onclick', `openInNew('${adsEntry.url}')`);
+    adsBtn1.setAttribute('onclick', `setAds(${fixedIndex - 1})`);
+    adsBtn2.setAttribute('onclick', `setAds(${fixedIndex + 1})`);
+}
+
+function openInNew(urlText)
+{
+    open(`https://e24028.github.io/${urlText}/`, 'blank');
 }
 </script>
 </body>
