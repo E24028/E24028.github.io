@@ -86,13 +86,16 @@ span
     font-size: 30px;
     width: 10%;
     cursor: pointer;
-    margin: auto 0px;
+    padding: 0px;
+    border: 0px;
+    background-color: transparent;
 }
 
 .adBtnInner
 {
     font-size: 30px;
-    margin: 0px calc(50% - 25px);
+    margin: auto calc(50% - 15px);
+    user-select: none;
 }
 
 #ads
@@ -107,7 +110,7 @@ span
 
 #ads:hover
 {
-    background-color: #cccccc;
+    background-color: #dddddd;
 }
 
 #ads-text, #ads-small
@@ -146,17 +149,18 @@ button
 <div class="container">
     <div id="LeftBox" style="width: 100%;">
         <div id="adBox">
-            <div id="adBtn1" onclick="setAds(-1)">
+            <button id="adBtn1" onclick="setAds(-1)">
                 <div class="adBtnInner">〈</div>
-            </div>
-            <div id="ads" onclick="openInNew('漢字「書き」攻略/')">
+            </button>
+            <div id="ads" onclick="openInNew('漢字「書き」攻略/')" tabindex="0">
                 <small id="ads-small">広告 ･ 漢字「書き」攻略</small>
                 <div id="ads-text">漢字の『書き取り』を自動認識！漢字学習の効率を高めよう！インストールも可能！</div>
             </div>
-            <div id="adBtn2" onclick="setAds(1)">
+            <button id="adBtn2" onclick="setAds(1)">
                 <div class="adBtnInner">〉</div>
-            </div>
+            </button>
         </div>
+        <p></p>
         <a href="/highlight_editor.html">ハイライトエディター</a>
         <p></p>
         <a href="/AI対話スタジオ.html">AI対話スタジオ</a>
@@ -523,8 +527,9 @@ function loadURL()
 {
     zoomSlider.value = getParams2('zoom') || 70;
     checkBox.checked = (getParams2('ダウンロード') === 'true');
-    toggleSidebar(getParams2('sideBar') === 'open');
+    toggleSideBar(getParams2('sideBar') === 'open');
     toggleColor(getParams2('dark') === 'true');
+    setAds(Number(getParams2('adsId')) || 0);
     attr();
     Zoom();
 }
@@ -609,11 +614,13 @@ function setAds(index)
     let adBtn1 = s('adBtn1');
     let adBtn2 = s('adBtn2');
 
-    adsSmall.innerText = `広告 ･ ${adsEntry.title}`;
+    adsSmall.innerText = `広告 ･ ${adsEntry.title}（${fixedIndex + 1} / ${adsArr.length}）`;
     adsText.innerText = adsEntry.text;
     ads.setAttribute('onclick', `openInNew('${adsEntry.url}')`);
     adBtn1.setAttribute('onclick', `setAds(${fixedIndex - 1})`);
     adBtn2.setAttribute('onclick', `setAds(${fixedIndex + 1})`);
+
+    setParams2(['adsId', fixedIndex]);
 }
 
 function openInNew(urlText)
