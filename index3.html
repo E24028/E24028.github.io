@@ -1,0 +1,1272 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link id="CSS" rel="stylesheet" href="/codepre.css"></link>
+
+<!--GSC-->
+<meta name="google-site-verification" content="d402d4f0ea3eb7b5">
+
+<!--CSSの埋め込み-->
+<link rel="stylesheet" href="https://e24028.github.io/カラーピッカー実験用.css"></link>
+
+<link rel="icon" type="image/svg+xml" href="https://github.githubassets.com/favicons/favicon.svg" data-base-href="https://github.githubassets.com/favicons/favicon">
+<title>E24028.github.io/index3.html</title>
+<style>
+/* ライトテーマ変数 */
+html:not([dark])
+{
+    --bg: #f4f6fb;
+    --surface: rgba(255, 255, 255, 88%);
+    --surface-solid: #ffffff;
+    --surface-hover: #f0f4ff;
+    --panel-bg: #eef2f9;
+    --border: rgba(15, 23, 42, 12%);
+    --border-strong: rgba(15, 23, 42, 24%);
+    --color: #0f172a;
+    --muted: #475569;
+    --accent: #2563eb;
+    --accent-2: #7c3aed;
+    --accent-glow: rgba(37, 99, 235, 18%);
+    --success: #10b981;
+    --button-border: #cbd5e1;
+    --button-bg: #ffffff;
+    --button-hover-border: #2563eb;
+    --button-hover-bg: #eff6ff;
+    --a-color: #1d4ed8;
+    --a-visited-color: #6d28d9;
+    --shadow: 0 10px 30px -12px rgba(15, 23, 42, 14%);
+    --grid-line: rgba(37, 99, 235, 6%);
+}
+
+/* ダークテーマ変数 */
+html[dark]
+{
+    --bg: #070b14;
+    --surface: rgba(15, 23, 42, 78%);
+    --surface-solid: #0f172a;
+    --surface-hover: rgba(30, 41, 59, 92%);
+    --panel-bg: #0b1220;
+    --border: rgba(148, 163, 184, 16%);
+    --border-strong: rgba(148, 163, 184, 32%);
+    --color: #f8fafc;
+    --muted: #94a3b8;
+    --accent: #38bdf8;
+    --accent-2: #a78bfa;
+    --accent-glow: rgba(56, 189, 248, 22%);
+    --success: #34d399;
+    --button-border: #334155;
+    --button-bg: #0f172a;
+    --button-hover-border: #38bdf8;
+    --button-hover-bg: #1e293b;
+    --a-color: #7dd3fc;
+    --a-visited-color: #c4b5fd;
+    --shadow: 0 14px 36px -12px rgba(0, 0, 0, 65%);
+    --grid-line: rgba(56, 189, 248, 6%);
+}
+
+*
+{
+    box-sizing: border-box;
+    transition: background-color 0.25s ease, border-color 0.25s ease, color 0.2s ease, transform 0.2s ease, box-shadow 0.25s ease;
+}
+
+html, body
+{
+    margin: 0;
+    width: 100%;
+    height: 100%;
+    color: var(--color);
+    background-color: var(--bg);
+    background-image: radial-gradient(circle at 12% 8%, var(--accent-glow), transparent 42%),
+        radial-gradient(circle at 88% 18%, rgba(124, 58, 237, 12%), transparent 45%),
+        linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+        linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
+    background-size: 100% 100%, 100% 100%, 36px 36px, 36px 36px;
+    font-family: "Inter", "Hiragino Sans", "Meiryo", system-ui, -apple-system, sans-serif;
+    overflow: hidden;
+}
+
+/* トップコントロールバー */
+.topbar
+{
+    height: 64px;
+    padding: 0 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    background: var(--surface);
+    backdrop-filter: blur(14px);
+    border-bottom: 1px solid var(--border);
+    position: sticky;
+    top: 0;
+    z-index: 30;
+}
+
+.brand
+{
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: fit-content;
+}
+
+.brand-badge
+{
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    display: grid;
+    place-items: center;
+    color: #ffffff;
+    font-weight: 800;
+    font-size: 15px;
+    box-shadow: 0 6px 18px var(--accent-glow);
+}
+
+.brand-title
+{
+    font-size: 16px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+}
+
+.brand-count
+{
+    font-size: 12px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: var(--panel-bg);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    font-weight: 600;
+}
+
+.toolbar
+{
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.control-pill
+{
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 12px;
+    border-radius: 999px;
+    background: var(--panel-bg);
+    border: 1px solid var(--border);
+    font-size: 13px;
+    color: var(--color);
+}
+
+.control-pill input[type="range"]
+{
+    width: 92px;
+    accent-color: var(--accent);
+    cursor: pointer;
+}
+
+.control-pill input[type="checkbox"]
+{
+    width: 16px;
+    height: 16px;
+    accent-color: var(--accent);
+    cursor: pointer;
+}
+
+.control-pill label
+{
+    cursor: pointer;
+    user-select: none;
+}
+
+button
+{
+    color: var(--color);
+    background-color: var(--button-bg);
+    border: 1px solid var(--button-border);
+    border-radius: 10px;
+    cursor: pointer;
+    font-family: inherit;
+}
+
+button:hover
+{
+    background-color: var(--button-hover-bg);
+    border-color: var(--button-hover-border);
+}
+
+.tool-btn
+{
+    padding: 8px 13px;
+    font-size: 13px;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+/* メインレイアウト */
+.container
+{
+    display: flex;
+    height: calc(100% - 64px);
+    width: 100%;
+}
+
+#LeftBox
+{
+    overflow-y: auto;
+    padding: 22px 26px 48px;
+    height: 100%;
+    --ui-zoom: 1;
+}
+
+.content-scaler
+{
+    transform: scale(var(--ui-zoom));
+    transform-origin: top left;
+    width: calc(100% / var(--ui-zoom));
+}
+
+#RightBox
+{
+    background-color: var(--panel-bg);
+    border-left: 1px solid var(--border-strong);
+    overflow-y: auto;
+    padding: 18px;
+    height: 100%;
+}
+
+/* 広告バナー */
+#adBox
+{
+    display: flex;
+    align-items: stretch;
+    gap: 10px;
+    margin-bottom: 22px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 10px;
+    box-shadow: var(--shadow);
+    backdrop-filter: blur(12px);
+}
+
+#adBtn1, #adBtn2
+{
+    width: 48px;
+    min-width: 48px;
+    border-radius: 12px;
+    background: var(--panel-bg);
+    border: 1px solid var(--border);
+    display: grid;
+    place-items: center;
+    padding: 0;
+}
+
+.adBtnInner
+{
+    font-size: 20px;
+    font-weight: 700;
+    user-select: none;
+    line-height: 1;
+}
+
+#ads
+{
+    flex: 1;
+    padding: 12px 18px;
+    border-radius: 12px;
+    cursor: pointer;
+    text-align: left;
+    background: linear-gradient(120deg, rgba(37, 99, 235, 10%), rgba(124, 58, 237, 10%));
+    border: 1px solid transparent;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+#ads:hover
+{
+    border-color: var(--accent);
+    transform: translateY(-1px);
+}
+
+#ads-small
+{
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--accent);
+    letter-spacing: 0.04em;
+}
+
+#ads-text
+{
+    font-size: 14px;
+    color: var(--color);
+    line-height: 1.5;
+    white-space: pre-wrap;
+}
+
+/* 検索＆カテゴリフィルター */
+.filter-bar
+{
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin-bottom: 24px;
+}
+
+.search-wrap
+{
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+
+.search-input
+{
+    width: 100%;
+    padding: 13px 44px 13px 16px;
+    border-radius: 14px;
+    border: 1px solid var(--border-strong);
+    background: var(--surface-solid);
+    color: var(--color);
+    font-size: 15px;
+    outline: none;
+    box-shadow: var(--shadow);
+}
+
+.search-input:focus
+{
+    border-color: var(--accent);
+    box-shadow: 0 0 0 4px var(--accent-glow);
+}
+
+.search-clear
+{
+    position: absolute;
+    right: 10px;
+    padding: 5px 10px;
+    font-size: 12px;
+    border-radius: 8px;
+}
+
+.chip-row
+{
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.chip
+{
+    padding: 6px 14px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 600;
+    background: var(--surface-solid);
+    border: 1px solid var(--border);
+    color: var(--muted);
+}
+
+.chip.active
+{
+    background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    color: #ffffff;
+    border-color: transparent;
+    box-shadow: 0 6px 16px var(--accent-glow);
+}
+
+/* セクション＆カードグリッド */
+.section
+{
+    margin-bottom: 28px;
+}
+
+.section-header
+{
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 12px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--border);
+}
+
+.section-title
+{
+    font-size: 16px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.section-count
+{
+    font-size: 12px;
+    color: var(--muted);
+    background: var(--panel-bg);
+    padding: 2px 9px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+}
+
+.card-grid
+{
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+    gap: 12px;
+}
+
+.link-card
+{
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 15px 16px;
+    border-radius: 14px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    text-decoration: none;
+    color: var(--color);
+    box-shadow: var(--shadow);
+    overflow: hidden;
+}
+
+.link-card::before
+{
+    content: "";
+    position: absolute;
+    inset: 0 0 auto 0;
+    height: 3px;
+    background: linear-gradient(90deg, var(--accent), var(--accent-2));
+    opacity: 0;
+    transition: opacity 0.25s ease;
+}
+
+.link-card:hover
+{
+    transform: translateY(-3px);
+    border-color: var(--accent);
+    background: var(--surface-hover);
+}
+
+.link-card:hover::before
+{
+    opacity: 1;
+}
+
+.link-card:visited .card-title
+{
+    color: var(--a-visited-color);
+}
+
+.card-top
+{
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.card-title
+{
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--a-color);
+    line-height: 1.35;
+    word-break: break-word;
+}
+
+.card-ext
+{
+    font-size: 11px;
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: 6px;
+    background: var(--panel-bg);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    white-space: nowrap;
+}
+
+.card-href
+{
+    font-size: 12px;
+    color: var(--muted);
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* ダウンロードホバーアイコン維持 */
+a[download]:focus::after, a[download]:hover::after
+{
+    content: "⬇ DL";
+    position: absolute;
+    right: 12px;
+    bottom: 12px;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 3px 8px;
+    border-radius: 999px;
+    background: var(--success);
+    color: #052e16;
+}
+
+/* フッター操作パネル */
+.footer-actions
+{
+    margin-top: 32px;
+    padding: 20px;
+    border-radius: 16px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+}
+
+.footer-label
+{
+    font-size: 15px;
+    font-weight: 700;
+    margin-right: 4px;
+}
+
+.action-btn
+{
+    padding: 10px 18px;
+    font-size: 14px;
+    font-weight: 700;
+    border-radius: 11px;
+    background: linear-gradient(135deg, rgba(16, 185, 129, 20%), rgba(56, 189, 248, 20%));
+    border: 1px solid var(--border-strong);
+}
+
+.action-btn.primary
+{
+    background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    color: #ffffff;
+    border-color: transparent;
+}
+
+/* トースト通知（alert/confirm代替） */
+.toast-container
+{
+    position: fixed;
+    right: 20px;
+    bottom: 20px;
+    z-index: 999;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    max-width: 380px;
+}
+
+.toast
+{
+    background: var(--surface-solid);
+    border: 1px solid var(--border-strong);
+    border-left: 4px solid var(--accent);
+    border-radius: 12px;
+    padding: 12px 14px;
+    box-shadow: var(--shadow);
+    font-size: 13px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.toast-actions
+{
+    display: flex;
+    gap: 6px;
+}
+
+.toast-btn
+{
+    padding: 4px 10px;
+    font-size: 12px;
+    font-weight: 700;
+    border-radius: 8px;
+}
+
+.empty-state
+{
+    text-align: center;
+    padding: 48px 20px;
+    color: var(--muted);
+    background: var(--surface);
+    border: 1px dashed var(--border-strong);
+    border-radius: 16px;
+}
+
+@media (max-width: 820px)
+{
+    .topbar
+    {
+        height: auto;
+        padding: 12px 14px;
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .container
+    {
+        height: calc(100% - 118px);
+        flex-direction: column;
+    }
+
+    #LeftBox, #RightBox
+    {
+        width: 100% !important;
+        height: auto;
+        flex: 1;
+    }
+}
+</style>
+</head>
+<body onload="loadURL()">
+<header class="topbar">
+    <div class="brand">
+        <div class="brand-badge">E</div>
+        <div class="brand-title">E24028.github.io</div>
+        <div class="brand-count" id="totalCount">0 items</div>
+    </div>
+
+    <div class="toolbar">
+        <div class="control-pill">
+            <input type="range" oninput="Zoom()" id="zoomSlider" min="50" max="150" value="100" step="5">
+            <span>ズーム：</span>
+            <span id="zoom">-</span>
+            <span>%</span>
+        </div>
+
+        <div class="control-pill">
+            <input id="checkBox" type="checkbox" oninput="attr()">
+            <label for="checkBox">ダウンロード機能</label>
+        </div>
+
+        <button id="button" class="tool-btn" onclick="toggleSideBar(true)">サイドパネルを開く</button>
+        <button id="colorMode" class="tool-btn" onclick="toggleColor(true)">ダークモードに切り替え</button>
+    </div>
+</header>
+
+<div class="container">
+    <div id="LeftBox" style="width: 100%;">
+        <div class="content-scaler">
+            <div id="adBox">
+                <button id="adBtn1" onclick="setAds(-1)" aria-label="前の広告">
+                    <div class="adBtnInner">〈</div>
+                </button>
+                <button id="ads">
+                    <small id="ads-small">広告読み込み中...</small>
+                    <div id="ads-text">広告読み込み中...</div>
+                </button>
+                <button id="adBtn2" onclick="setAds(1)" aria-label="次の広告">
+                    <div class="adBtnInner">〉</div>
+                </button>
+            </div>
+
+            <div class="filter-bar">
+                <div class="search-wrap">
+                    <input id="searchInput" class="search-input" type="search" placeholder="ページ名・ファイル名・パスで検索（例：エディター、クイズ、.svg、/）..." oninput="renderIndex()">
+                    <button class="search-clear" onclick="clearSearch()">クリア</button>
+                </div>
+                <div class="chip-row" id="categoryChips"></div>
+            </div>
+
+            <main id="indexContainer"></main>
+
+            <div class="footer-actions">
+                <span class="footer-label">ウィンドウ履歴の操作：</span>
+                <button class="action-btn" onclick="windowHistory(-1)">戻る</button>
+                <button class="action-btn" onclick="windowHistory(1)">次へ</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="RightBox" style="width: 0%; display: none;">
+        <script
+            src="https://giscus.app/client.js"
+            data-repo="E24028/E24028.github.io"
+            data-repo-id="R_kgDOPzb9aQ"
+            data-category="Announcements"
+            data-category-id="DIC_kwDOPzb9ac4CvypU"
+            data-mapping="pathname"
+            data-strict="0"
+            data-reactions-enabled="1"
+            data-emit-metadata="0"
+            data-input-position="bottom"
+            data-theme="light"
+            data-lang="ja"
+            crossorigin="anonymous"
+            async>
+        </script>
+    </div>
+</div>
+
+<div class="toast-container" id="toastContainer" aria-live="polite"></div>
+
+<script src="https://e24028.github.io/javascript.js"></script>
+<script>
+let root = q('html');
+let LeftBox = document.getElementById('LeftBox');
+let RightBox = document.getElementById('RightBox');
+let button = document.getElementById('button');
+let colorMode = s('colorMode');
+let CSS = s('CSS');
+let zoom = s('zoom');
+let zoomSlider = s('zoomSlider');
+let checkBox = s('checkBox');
+let activeCategory = 'すべて';
+let downloadConfirmed = false;
+
+// ページインデックスデータ（カテゴリ分類付き）
+const INDEX_DATA = [
+    // AI・ワークスペース
+    { category: 'AI・ワークスペース', href: '/highlight_editor.html', title: 'ハイライトエディター' },
+    { category: 'AI・ワークスペース', href: '/AI対話スタジオ.html', title: 'AI対話スタジオ' },
+    { category: 'AI・ワークスペース', href: '/gemini_chat_app/', title: 'Geminiチャットアプリ' },
+    { category: 'AI・ワークスペース', href: '/ai_quiz_studio/', title: 'AIクイズスタジオ' },
+    { category: 'AI・ワークスペース', href: '/localStorage/', title: 'localStorageエディター' },
+    { category: 'AI・ワークスペース', href: '/anki_sheet_editor/', title: '暗記シートエディター' },
+    { category: 'AI・ワークスペース', href: '/ai_quiz_master.html', title: 'AIクイズマスター' },
+    { category: 'AI・ワークスペース', href: '/SmartWorkspace/', title: 'Smart Workspace' },
+    { category: 'AI・ワークスペース', href: '/クイズAIポータル.html', title: 'クイズAIポータル' },
+    { category: 'AI・ワークスペース', href: '/みんなのコメント欄/', title: 'みんなのコメント欄' },
+    { category: 'AI・ワークスペース', href: '/チャットアプリ2.html', title: 'チャットアプリ2' },
+    { category: 'AI・ワークスペース', href: '/Gmail送信.html', title: 'Gmail送信' },
+
+    // ゲーム・実験
+    { category: 'ゲーム・実験', href: '/サイコロ2つで素数.html', title: 'サイコロ2つで素数.html' },
+    { category: 'ゲーム・実験', href: '/New!! The FPS!.html', title: 'New!! The FPS!.html' },
+    { category: 'ゲーム・実験', href: '/HYPER FPS!!!.html', title: 'HYPER FPS' },
+    { category: 'ゲーム・実験', href: '/bed wars.html', title: 'BED WARS' },
+    { category: 'ゲーム・実験', href: '/HTML版マインクラフト.html', title: 'HTML版マインクラフト' },
+    { category: 'ゲーム・実験', href: '/minecraft_js_edition.html', title: 'JavaScript版 minecraft' },
+    { category: 'ゲーム・実験', href: '/テトリス.html', title: 'TETRIS' },
+    { category: 'ゲーム・実験', href: '/The 2D Platformer.html', title: 'The 2D Platformer' },
+    { category: 'ゲーム・実験', href: '/素因数分解ゲームs.html', title: '素因数分解ゲームs' },
+    { category: 'ゲーム・実験', href: '/数学系RPGゲーム.html', title: '数学系RPGゲーム' },
+    { category: 'ゲーム・実験', href: '/ハードル走.html', title: 'ハードル走' },
+    { category: 'ゲーム・実験', href: '/神経衰弱.html', title: '神経衰弱ゲーム' },
+    { category: 'ゲーム・実験', href: '/ビンゴ.html', title: 'ビンゴ' },
+    { category: 'ゲーム・実験', href: '/素因数分解ゲーム Gemini.html', title: '素因数分解ゲーム Gemini' },
+    { category: 'ゲーム・実験', href: '/素因数分解ゲーム Gemini2.html', title: '素因数分解ゲーム Gemini2' },
+    { category: 'ゲーム・実験', href: '/恐竜ゲーム.html', title: '恐竜ゲーム' },
+    { category: 'ゲーム・実験', href: '/f××k cliker.html', title: 'f××k clicker.html' },
+    { category: 'ゲーム・実験', href: '/なにもないよーーー.html', title: 'なにもないよーーー' },
+
+    // 学習・漢字・数学
+    { category: '学習・漢字・数学', href: '/てんこ盛り対策ソフト.html', title: 'てんこ盛り対策ソフト' },
+    { category: '学習・漢字・数学', href: '/てんこ盛り総合対策ソフト.html', title: 'てんこ盛り総合対策ソフト' },
+    { category: '学習・漢字・数学', href: '/漢字コンクール対策ソフト.html', title: '漢字コンクール対策ソフト' },
+    { category: '学習・漢字・数学', href: '/漢字コンクールデータベース.js', title: '漢字コンクールデータベース' },
+    { category: '学習・漢字・数学', href: '/漢字「書き」攻略/', title: '漢字「書き」攻略' },
+    { category: '学習・漢字・数学', href: '/都道府県クイズ.html', title: '都道府県クイズ' },
+    { category: '学習・漢字・数学', href: '/漢字書き取り練習2.html', title: '漢字書き取り練習2' },
+    { category: '学習・漢字・数学', href: '/漢字書き取り練習.html', title: '漢字書き取り練習' },
+    { category: '学習・漢字・数学', href: '/漢字書き取り練習データベース.js', title: '漢字書き取り練習データベース' },
+    { category: '学習・漢字・数学', href: '/漢字通知スクリプト.html', title: '漢字通知スクリプト' },
+    { category: '学習・漢字・数学', href: '/素因数分解.html', title: '素因数分解' },
+    { category: '学習・漢字・数学', href: '/フィボナッチ数列実験.html', title: 'フィボナッチ数列実験' },
+    { category: '学習・漢字・数学', href: '/円周率暗記ソフト.html', title: '円周率暗記ソフト' },
+    { category: '学習・漢字・数学', href: '/単位系.html', title: '単位系.html' },
+    { category: '学習・漢字・数学', href: '/数式エディター.html', title: '数式エディター' },
+    { category: '学習・漢字・数学', href: '/電卓1.html', title: '電卓1' },
+
+    // エディター・スタジオ・ツール
+    { category: 'エディター・スタジオ・ツール', href: '/HTMLエディター.html', title: 'HTMLエディター.html' },
+    { category: 'エディター・スタジオ・ツール', href: '/canvas_studio_ultra.html', title: 'canvas_studio_ultra.html' },
+    { category: 'エディター・スタジオ・ツール', href: '/App Studio_v3.html', title: 'App Studio_v3' },
+    { category: 'エディター・スタジオ・ツール', href: '/App Studio_v2.html', title: 'App Studio_v2' },
+    { category: 'エディター・スタジオ・ツール', href: '/3d_svg_studio.html', title: '3d_svg_studio' },
+    { category: 'エディター・スタジオ・ツール', href: '/markdown.html', title: 'markdownパーサー' },
+    { category: 'エディター・スタジオ・ツール', href: '/URLパラメータ2.html', title: 'URLパラメータ2' },
+    { category: 'エディター・スタジオ・ツール', href: '/リアルタイム HTML メーカー.html', title: 'リアルタイム HTML メーカー' },
+    { category: 'エディター・スタジオ・ツール', href: '/ダウンローダー.html', title: 'ダウンローダー' },
+    { category: 'エディター・スタジオ・ツール', href: '/リアルタイム ZIP エディター.html', title: 'リアルタイム ZIP エディター' },
+    { category: 'エディター・スタジオ・ツール', href: '/ひらがなAAジェネレーター.html', title: 'ひらがなAAジェネレーター' },
+    { category: 'エディター・スタジオ・ツール', href: '/URL エンコーダー%26デコーダー.html', title: 'URL エンコーダー&デコーダー' },
+    { category: 'エディター・スタジオ・ツール', href: '/テキストエディター2 Gemini2.html', title: 'テキストエディター2 Gemini2' },
+    { category: 'エディター・スタジオ・ツール', href: '/テキストエディター2.html', title: 'テキストエディター2' },
+    { category: 'エディター・スタジオ・ツール', href: '/Rubyエディタgemini.html', title: 'Rubyエディタgemini' },
+    { category: 'エディター・スタジオ・ツール', href: '/アナグラム生成.html', title: 'アナグラム生成' },
+    { category: 'エディター・スタジオ・ツール', href: '/文字列の順番を逆にする.html', title: '文字列の順番を逆にする' },
+    { category: 'エディター・スタジオ・ツール', href: '/構文ハイライトGemini.html', title: '構文ハイライトGemini' },
+    { category: 'エディター・スタジオ・ツール', href: '/暗号化.html', title: '暗号化' },
+    { category: 'エディター・スタジオ・ツール', href: '/JapaneseScript変換機.html', title: 'JapaneseScript変換機' },
+    { category: 'エディター・スタジオ・ツール', href: '/置き換え.html', title: '置き換え' },
+    { category: 'エディター・スタジオ・ツール', href: '/置き換え2.html', title: '置き換え2' },
+    { category: 'エディター・スタジオ・ツール', href: '/文字列処理.html', title: '文字列処理' },
+    { category: 'エディター・スタジオ・ツール', href: '/文字列処理 Gemini.html', title: '文字列処理 Gemini' },
+    { category: 'エディター・スタジオ・ツール', href: '/文字列処理 Gemini2.html', title: '文字列処理 Gemini2' },
+    { category: 'エディター・スタジオ・ツール', href: '/乱数生成機能.html', title: '乱数生成機能' },
+    { category: 'エディター・スタジオ・ツール', href: '/フォント変更ツール.html', title: 'フォント変更ツール' },
+    { category: 'エディター・スタジオ・ツール', href: '/上書き保存（Gemini版）.html', title: '上書き保存（Gemini版）' },
+    { category: 'エディター・スタジオ・ツール', href: '/開発者ブログ2.html', title: '開発者ブログ' },
+    { category: 'エディター・スタジオ・ツール', href: '/ブログエンジン.js', title: 'ブログエンジン' },
+
+    // 路線図・SVG・メディア
+    { category: '路線図・SVG・メディア', href: '/北中・横上線.svg', title: '北中・横上線' },
+    { category: '路線図・SVG・メディア', href: '/北中・横上線2.svg', title: '北中・横上線（中根リニア空港特快）' },
+    { category: '路線図・SVG・メディア', href: '/北中・横上線3.html', title: '北中・横上線3' },
+    { category: '路線図・SVG・メディア', href: '/ビデオ実験.html', title: 'ビデオ実験' },
+    { category: '路線図・SVG・メディア', href: '/ぼかし実験.html', title: 'ぼかし実験' },
+    { category: '路線図・SVG・メディア', href: '/タブ文字.svg', title: 'タブ文字.svg' },
+    { category: '路線図・SVG・メディア', href: '/半角スペース.svg', title: '半角スペース.svg' },
+    { category: '路線図・SVG・メディア', href: '/ダウンロードボタン（丸枠付き）.svg', title: 'ダウンロードボタン（丸枠付き）' },
+    { category: '路線図・SVG・メディア', href: '/ダウンロードボタン.svg', title: 'ダウンロードボタン' },
+    { category: '路線図・SVG・メディア', href: '/Goggle.svg', title: 'Goggle.svg' },
+    { category: '路線図・SVG・メディア', href: '/共有マーク.svg', title: '共有マーク.svg' },
+    { category: '路線図・SVG・メディア', href: '/検索マーク.svg', title: '検索マーク' },
+    { category: '路線図・SVG・メディア', href: '/1文字削除ボタン.svg', title: '1文字削除ボタン.svg' },
+    { category: '路線図・SVG・メディア', href: '/1文字削除ボタン逆.svg', title: '1文字削除ボタン逆.svg' },
+    { category: '路線図・SVG・メディア', href: '/Scratch Blocks.html', title: 'scratchblocks.html' },
+    { category: '路線図・SVG・メディア', href: '/html表示.html', title: 'HTML表示' },
+    { category: '路線図・SVG・メディア', href: '/テキスト表示.html', title: 'テキスト表示' },
+
+    // 検索・ブラウザ・UI実験
+    { category: '検索・ブラウザ・UI実験', href: '/Goggle検索.html', title: 'Goggle検索' },
+    { category: '検索・ブラウザ・UI実験', href: '/GoggleSearch-404error.html', title: 'Goggle検索404エラー' },
+    { category: '検索・ブラウザ・UI実験', href: '/かな入力実験.html', title: 'かな入力実験' },
+    { category: '検索・ブラウザ・UI実験', href: '/2分割画面.html', title: '2分割画面' },
+    { category: '検索・ブラウザ・UI実験', href: '/充電取得.html', title: '充電取得.html' },
+    { category: '検索・ブラウザ・UI実験', href: '/駅コード.html', title: '駅コード.html' },
+    { category: '検索・ブラウザ・UI実験', href: '/4分割埋め込み実験.html', title: '4分割埋め込み実験' },
+    { category: '検索・ブラウザ・UI実験', href: '/4分割擬似全画面エディタ.html', title: '4分割擬似全画面エディタ' },
+    { category: '検索・ブラウザ・UI実験', href: '/ハイライト実験.html', title: 'ハイライト実験' },
+    { category: '検索・ブラウザ・UI実験', href: '/通知の送信 ver 3.0.0.html', title: '通知の送信 ver 3.0.0' },
+    { category: '検索・ブラウザ・UI実験', href: '/検索.html', title: '検索' },
+    { category: '検索・ブラウザ・UI実験', href: '/検索システム.html', title: '検索システム' },
+    { category: '検索・ブラウザ・UI実験', href: '/エラー404.html', title: 'エラー404' },
+    { category: '検索・ブラウザ・UI実験', href: '/キーボード入力.html', title: 'キーボード入力' },
+    { category: '検索・ブラウザ・UI実験', href: '/キーボード取得.html', title: 'キーボード取得' },
+    { category: '検索・ブラウザ・UI実験', href: '/カラーパラメーター試験用.html', title: 'カラーパラメーター試験用' },
+    { category: '検索・ブラウザ・UI実験', href: '/カラーピッカー実験.html', title: 'カラーピッカー実験' },
+    { category: '検索・ブラウザ・UI実験', href: '/URL を開く.html', title: 'URL を開く' },
+    { category: '検索・ブラウザ・UI実験', href: '/Classi 検索.html', title: 'Classi検索' },
+    { category: '検索・ブラウザ・UI実験', href: '/Scratch ユーザー名検索.html', title: 'Scratch ユーザー名検索' },
+    { category: '検索・ブラウザ・UI実験', href: '/Scratch 作品・スタジオ検索.html', title: 'Scratch 作品・スタジオ検索' },
+    { category: '検索・ブラウザ・UI実験', href: '/Google 検索.html', title: 'Google検索' },
+    { category: '検索・ブラウザ・UI実験', href: '/Google 翻訳.html', title: 'Google翻訳' },
+    { category: '検索・ブラウザ・UI実験', href: '/URLパラメーター試験用.html', title: 'URLパラメーター試験用' },
+    { category: '検索・ブラウザ・UI実験', href: '/規制.html', title: '規制' },
+    { category: '検索・ブラウザ・UI実験', href: '/規制2.html', title: '規制2' },
+    { category: '検索・ブラウザ・UI実験', href: '/実験用.html', title: '実験用' },
+    { category: '検索・ブラウザ・UI実験', href: '/window.history.html', title: 'window.history.html' },
+    { category: '検索・ブラウザ・UI実験', href: '/全画面表示実験.html', title: '全画面表示実験' },
+    { category: '検索・ブラウザ・UI実験', href: '/カーソルの形.html', title: 'カーソルの形' },
+    { category: '検索・ブラウザ・UI実験', href: '/カラーモード実験.html', title: 'カラーモード実験' },
+    { category: '検索・ブラウザ・UI実験', href: '/ダークモード適用.html', title: 'ダークモード適用.html' },
+    { category: '検索・ブラウザ・UI実験', href: '/コメント.html', title: 'コメント' },
+    { category: '検索・ブラウザ・UI実験', href: '/title.html', title: 'title.html' },
+
+    // ライブラリ・CSS・システム
+    { category: 'ライブラリ・CSS・システム', href: '/javascript.js', title: 'javascript.js（統合JS）' },
+    { category: 'ライブラリ・CSS・システム', href: '/common.css', title: 'common.css' },
+    { category: 'ライブラリ・CSS・システム', href: '/JapaneseScript.js', title: 'JapaneseScript' },
+    { category: 'ライブラリ・CSS・システム', href: '/URL操作.js', title: 'URL操作' },
+    { category: 'ライブラリ・CSS・システム', href: '/clipboard.js', title: 'クリップボード' },
+    { category: 'ライブラリ・CSS・システム', href: '/静カニクリッカーチート.js', title: '静カニクリッカーチート.js' },
+    { category: 'ライブラリ・CSS・システム', href: '/Random.js', title: 'Random.js' },
+    { category: 'ライブラリ・CSS・システム', href: '/Google 翻訳データベース.js', title: 'Google 翻訳データベース' },
+    { category: 'ライブラリ・CSS・システム', href: '/sitemap.xml', title: 'sitemap.xml' },
+    { category: 'ライブラリ・CSS・システム', href: '/カラーピッカー実験用.css', title: 'カラーピッカー実験用.css' },
+    { category: 'ライブラリ・CSS・システム', href: '/codepre.css', title: 'codepre.css' },
+    { category: 'ライブラリ・CSS・システム', href: '/dark codepre.css', title: 'codepre.css(ダークモード版)' },
+    { category: 'ライブラリ・CSS・システム', href: '/README.md', title: 'README.md' },
+    { category: 'ライブラリ・CSS・システム', href: '/Update.html', title: 'Update.html' },
+    { category: 'ライブラリ・CSS・システム', href: '/index.html', title: 'index.html' },
+    { category: 'ライブラリ・CSS・システム', href: '/index2.html', title: 'index2.html' },
+
+    // 外部リンク・公式
+    { category: '外部リンク・公式', href: 'https://shizukani-cp.github.io/', title: '[外部リンク・友達のサイト] https://shizukani-cp.github.io', external: true },
+    { category: '外部リンク・公式', href: 'https://scratch.mit.edu/users/E24028', title: '[外部リンク・公式] Scratch', external: true },
+    { category: '外部リンク・公式', href: 'https://drive.google.com/drive/folders/1lORDLlpDqBD5nbH0IGqGFwf-kFgn0KFG', title: '[外部リンク・公式] Geminiとの会話 - Googleドライブ', external: true },
+    { category: '外部リンク・公式', href: 'https://drive.google.com/drive/folders/1_ZJl3ctbm0jCVqrEfVMZ8P6_VObYaj_x', title: '[外部リンク・公式] Gemini Gems - Googleドライブ', external: true },
+    { category: '外部リンク・公式', href: 'https://github.com/E24028/E24028.github.io', title: '[外部リンク・公式] このページを編集', external: true }
+];
+
+function showToast(message, options = {})
+{
+    const container = s('toastContainer');
+    const toast = document.createElement('div');
+    toast.className = 'toast';
+
+    const text = document.createElement('span');
+    text.textContent = message;
+    toast.appendChild(text);
+
+    if (options.onConfirm)
+    {
+        const actions = document.createElement('div');
+        actions.className = 'toast-actions';
+
+        const okBtn = document.createElement('button');
+        okBtn.className = 'toast-btn';
+        okBtn.textContent = options.confirmText || '有効にする';
+        okBtn.onclick = () => {
+            options.onConfirm();
+            toast.remove();
+        };
+
+        const cancelBtn = document.createElement('button');
+        cancelBtn.className = 'toast-btn';
+        cancelBtn.textContent = 'キャンセル';
+        cancelBtn.onclick = () => {
+            if (options.onCancel)
+            {
+                options.onCancel();
+            }
+            toast.remove();
+        };
+
+        actions.appendChild(okBtn);
+        actions.appendChild(cancelBtn);
+        toast.appendChild(actions);
+    }
+
+    container.appendChild(toast);
+
+    if (!options.persistent)
+    {
+        setTimeout(
+            () => {
+                toast.remove();
+            }, 3200
+        );
+    }
+}
+
+function getExtensionBadge(href)
+{
+    if (href.startsWith('http'))
+    {
+        return 'EXT';
+    }
+
+    if (href.endsWith('/'))
+    {
+        return 'DIR';
+    }
+
+    const clean = href.split('?')[0];
+    const dot = clean.lastIndexOf('.');
+
+    if (dot === -1)
+    {
+        return 'LINK';
+    }
+    return clean.slice(dot + 1).toUpperCase();
+}
+
+function buildCategoryChips()
+{
+    const chipRow = s('categoryChips');
+    const categories = ['すべて', ...new Set(INDEX_DATA.map(item => item.category))];
+    chipRow.innerHTML = '';
+
+    categories.forEach(
+        (category) => {
+            const btn = document.createElement('button');
+            btn.className = 'chip' + (category === activeCategory ? ' active' : '');
+            btn.textContent = category;
+            btn.onclick = () => {
+                activeCategory = category;
+                buildCategoryChips();
+                renderIndex();
+            };
+            chipRow.appendChild(btn);
+        }
+    );
+}
+
+function renderIndex()
+{
+    const query = (s('searchInput')?.value || '').trim().toLowerCase();
+    const container = s('indexContainer');
+
+    const filtered = INDEX_DATA.filter(
+        (item) => {
+            const matchCategory = (activeCategory === 'すべて') || (item.category === activeCategory);
+            const matchQuery = !query ||
+                item.title.toLowerCase().includes(query) ||
+                item.href.toLowerCase().includes(query) ||
+                item.category.toLowerCase().includes(query);
+            return matchCategory && matchQuery;
+        }
+    );
+
+    s('totalCount').textContent = `${filtered.length} / ${INDEX_DATA.length} items`;
+
+    if (filtered.length === 0)
+    {
+        container.innerHTML = '<div class="empty-state">条件に一致するページが見つかりませんでした。</div>';
+        return;
+    }
+
+    const grouped = new Map();
+    filtered.forEach(
+        (item) => {
+            if (!grouped.has(item.category))
+            {
+                grouped.set(item.category, []);
+            }
+            grouped.get(item.category).push(item);
+        }
+    );
+
+    container.innerHTML = '';
+
+    grouped.forEach(
+        (items, category) => {
+            const section = document.createElement('section');
+            section.className = 'section';
+
+            const header = document.createElement('div');
+            header.className = 'section-header';
+            header.innerHTML = `<div class="section-title">${category}</div><span class="section-count">${items.length}</span>`;
+            section.appendChild(header);
+
+            const grid = document.createElement('div');
+            grid.className = 'card-grid';
+
+            items.forEach(
+                (item) => {
+                    const a = document.createElement('a');
+                    a.className = 'link-card';
+                    a.href = item.href;
+
+                    if (item.external)
+                    {
+                        a.target = '_blank';
+                        a.rel = 'noopener noreferrer';
+                    }
+
+                    const top = document.createElement('div');
+                    top.className = 'card-top';
+
+                    const title = document.createElement('div');
+                    title.className = 'card-title';
+                    title.textContent = item.title;
+
+                    const badge = document.createElement('span');
+                    badge.className = 'card-ext';
+                    badge.textContent = getExtensionBadge(item.href);
+
+                    top.appendChild(title);
+                    top.appendChild(badge);
+
+                    const hrefText = document.createElement('div');
+                    hrefText.className = 'card-href';
+                    hrefText.textContent = item.href;
+
+                    a.appendChild(top);
+                    a.appendChild(hrefText);
+                    grid.appendChild(a);
+                }
+            );
+
+            section.appendChild(grid);
+            container.appendChild(section);
+        }
+    );
+
+    applyDownloadAttrToLinks(checkBox.checked && (downloadConfirmed || getParams2('ダウンロード') === 'true'));
+}
+
+function clearSearch()
+{
+    const input = s('searchInput');
+    input.value = '';
+    input.focus();
+    renderIndex();
+}
+
+function windowHistory(step)
+{
+    try
+    {
+        window.history.go(step);
+    } catch (e) {
+        showToast('履歴の移動に失敗しました。');
+    }
+}
+
+function toggleColor(dark)
+{
+    root.toggleAttribute('dark', dark);
+    CSS.href = dark ? '/dark codepre.css' : '/codepre.css';
+    colorMode.setAttribute('onclick', `toggleColor(${!dark})`);
+    colorMode.innerHTML = dark ? 'ライトモードに切り替え' : 'ダークモードに切り替え';
+
+    setParams2(['dark', (dark ? 'true' : 'false')]);
+}
+
+function Zoom()
+{
+    const value = Number(zoomSlider.value) || 100;
+    LeftBox.style.setProperty('--ui-zoom', String(value / 100));
+    zoom.innerText = value;
+    setParams2(['zoom', value]);
+}
+
+function loadURL()
+{
+    const shouldDownload = (getParams2('ダウンロード') === 'true');
+    downloadConfirmed = shouldDownload;
+    checkBox.checked = shouldDownload;
+
+    zoomSlider.value = getParams2('zoom') || 100;
+    Zoom();
+
+    buildCategoryChips();
+    renderIndex();
+
+    toggleSideBar(getParams2('sideBar') === 'open');
+    toggleColor(getParams2('dark') === 'true');
+    setAds((Number(getParams2('adsId')) || 1) - 1);
+}
+
+function toggleSideBar(isOpen)
+{
+    LeftBox.style.width = isOpen ? '60%' : '100%';
+    RightBox.style.width = isOpen ? '40%' : '0%';
+
+    button.disabled = false;
+    button.innerText = isOpen ? 'サイドパネルを閉じる' : 'サイドパネルを開く';
+    button.setAttribute('onclick', `toggleSideBar(${!isOpen})`);
+
+    RightBox.style.display = isOpen ? '' : 'none';
+
+    setParams2(['sideBar', (isOpen ? 'open' : 'close')]);
+}
+
+function applyDownloadAttrToLinks(enabled)
+{
+    qAll('a').forEach(
+        (element) => {
+            if (enabled)
+            {
+                element.setAttribute('download', '');
+            } else {
+                element.removeAttribute('download');
+            }
+        }
+    );
+}
+
+function attr()
+{
+    if (checkBox.checked)
+    {
+        if (!downloadConfirmed)
+        {
+            checkBox.checked = false;
+            showToast('ダウンロード機能をオンにしますか？',
+                {
+                    persistent: true,
+                    confirmText: 'オンにする',
+                    onConfirm: () => {
+                        downloadConfirmed = true;
+                        checkBox.checked = true;
+                        applyDownloadAttrToLinks(true);
+                        setParams2(['ダウンロード', 'true']);
+                        showToast('ダウンロード機能を有効にしました。');
+                    },
+                    onCancel: () => {
+                        downloadConfirmed = false;
+                        applyDownloadAttrToLinks(false);
+                        setParams2(['ダウンロード', 'false']);
+                    }
+                }
+            );
+            return;
+        }
+
+        applyDownloadAttrToLinks(true);
+    } else {
+        downloadConfirmed = false;
+        applyDownloadAttrToLinks(false);
+    }
+
+    setParams2(['ダウンロード', checkBox.checked]);
+}
+
+function setAds(index)
+{
+    let adsArr = [
+        {
+            title: 'Smart Workspace',
+            text: 'チャット、かけ算暗算、クイズに、共有管理機能つきのメモ帳も統合！今すぐログイン！インストールも可能！',
+            url: 'SmartWorkspace/'
+        },
+        {
+            title: '漢字「書き」攻略',
+            text: '実施級やお気に入りから問題を選択、漢字を手書きして自動認識！漢字学習の効率を高めよう！インストールも可能！',
+            url: '漢字「書き」攻略/'
+        },
+        {
+            title: 'AI対話スタジオ',
+            text: 'AIに役割と口調をそれぞれ設定して、AI同士の対話を楽しもう！',
+            url: 'AI対話スタジオ.html'
+        },
+        {
+            title: 'AIクイズスタジオ',
+            text: '出題範囲と問題形式から問題を自動生成、記述は自動採点！暗記シートから読み込み、インストールも可能！',
+            url: 'ai_quiz_studio/'
+        },
+        {
+            title: '暗記シートエディター',
+            text: 'テキストを入力、AIで暗記シートを生成！正解を隠して、ワークシートにも！インストールも可能！',
+            url: 'anki_sheet_editor/'
+        },
+        {
+            title: 'localStorageエディター',
+            text: '散らかったlocalStorageを、フォルダの操作感で一気に整理！インストールも可能！',
+            url: 'localStorage/'
+        }
+    ];
+
+    let fixedIndex = (index + adsArr.length) % adsArr.length;
+    let adsEntry = adsArr[fixedIndex];
+    let ads = s('ads');
+    let adsText = s('ads-text');
+    let adsSmall = s('ads-small');
+    let adBtn1 = s('adBtn1');
+    let adBtn2 = s('adBtn2');
+
+    adsSmall.innerText = `広告（${fixedIndex + 1} / ${adsArr.length}）･ ${adsEntry.title}`;
+    adsText.innerText = adsEntry.text;
+    ads.setAttribute('onclick', `openInNew('${adsEntry.url}')`);
+    adBtn1.setAttribute('onclick', `setAds(${fixedIndex - 1})`);
+    adBtn2.setAttribute('onclick', `setAds(${fixedIndex + 1})`);
+
+    setParams2(['adsId', fixedIndex + 1]);
+}
+
+function openInNew(urlText)
+{
+    open(`https://e24028.github.io/${urlText}`, '_blank');
+}
+</script>
+</body>
+</html>
