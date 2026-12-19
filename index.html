@@ -171,7 +171,7 @@ a[download]:focus::after, a[download]:hover::after
     margin-left: 60px;
 }
 
-#selector, #inserter, #replacer
+#modalArea
 {
     width: 100%;
     height: 100%;
@@ -188,11 +188,16 @@ a[download]:focus::after, a[download]:hover::after
     height: 300px;
     border: 5px solid rgb(127, 127, 127);
     border-radius: 20px;
-    margin: calc(50vh - 212px) calc(50vw - 288px);
+    margin: calc(50vh - 212px) calc(50vw - 290px);
     background-color: white;
     color: black;
     overflow: auto;
     text-align: center;
+}
+
+.inners span
+{
+    font-size: 16px;
 }
 </style>
 </head>
@@ -553,7 +558,11 @@ a[download]:focus::after, a[download]:hover::after
     <div class="inners">
         <h1>ページを更新しますか？</h1>
         <div>
-            <span>ページの最新版が検出されました。キャッシュを更新しますか？</span>
+            <span>ページの最新版が検出されました。</span>
+            <p></p>
+            <span>バージョン：v4.3</span>
+            <p></p>
+            <span>キャッシュを更新しますか？</span>
         </div>
         <p>
             <button onclick="closeModal(true)">更新</button>
