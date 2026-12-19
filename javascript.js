@@ -1,6 +1,6 @@
 let js = {
-    version: 'v4.2',
-    lastModified: '2026/12/16 19:45'
+    version: 'v4.3',
+    lastModified: '2026/12/19 17:10'
 };
 
 let DocAPI_1 = 'https://script.google.com/macros/s/AKfycbw9HNyXA1v8FhPQHQulED5OqrUTuiUTymUeKde_-H-0A4UPfTCtcHvm6Csvj6JqjVP7/exec?docId=';
@@ -9,7 +9,7 @@ let GroqAPI = 'https://script.google.com/macros/s/AKfycbxf8EyQ2GAhNC5gqlssmqBd-f
 let defaultDocId = decodeURIComponent('%31%33%63%33%31%30%5F%63%6A%69%35%67%53%70%33%30%65%58%30%2D%4B%71%32%68%43%43%53%52%64%52%4F%64%59%6A%61%76%65%5A%68%46%59%4C%44%45');
 
 // エンコードされない文字列
-let myMap = {
+let encodeMap = {
     '!' : '%21',
     '\'' : '%27',
     '(' : '%28',
@@ -109,13 +109,13 @@ async function saveDoc(payload, secondAPI = false, docId = false)
     return payload;
 }
 
-async function askAI(system, text)
+async function askAI(system, text, aiModel)
 {
     // POSTで送信するパラメータを設定
     let params = new URLSearchParams();
     params.append("systemText", (system || '不明'));
     params.append("userInput", (text || '不明'));
-    params.append("aiModel", 'openai/gpt-oss-120b');
+    params.append("aiModel", (aiModel || 'openai/gpt-oss-120b'));
 
     try
     {
@@ -165,6 +165,22 @@ function s(id)
 
 function toggle(target, ifTrue = true, ifFalse = false)
 {
+    // 関数にも対応
+    if (typeof ifTrue === 'function' && typeof ifFalse === 'function')
+    {
+        return (target ? ifTrue() : ifFalse());
+    }
+
+    if (typeof ifTrue === 'function')
+    {
+        return (target ? ifTrue() : ifFalse);
+    }
+
+    if (typeof ifFalse === 'function')
+    {
+        return (target ? ifTrue : ifFalse());
+    }
+
     return (target ? ifTrue : ifFalse);
 }
 
@@ -224,14 +240,14 @@ function setParams2(...args)
 
     if (args.length === 1 && typeof args[0] === 'object' && !Array.isArray(args[0]) && args[0] !== null)
     {
-        // 引数がオブジェクト形式の場合: setParams({ key1: 'val1', key2: 'val2', ... })
+        // 引数がオブジェクト形式の場合：setParams({ key1: 'val1', key2: 'val2', ... })
         Object.entries(args[0]).forEach(
             ([key, value]) => {
                 searchParams.set(key, value);
             }
         );
     } else {
-        // 引数が配列形式の場合: setParams(['key1', 'val1'], ['key2', 'val2'], ...)
+        // 引数が配列形式の場合：setParams(['key1', 'val1'], ['key2', 'val2'], ...)
         args.forEach(
             (pair) => {
                 if (Array.isArray(pair) && pair.length === 2)
@@ -239,11 +255,28 @@ function setParams2(...args)
                     let [key, value] = pair;
                     searchParams.set(key, value);
                 } else {
-                    throw new Error(`正しくない値です: ${JSON.stringify(args)}`);
+                    throw new Error(`正しくない値です：${JSON.stringify(args)}`);
                 }
             }
         );
     }
+
+    // 新しいURLを作成し、履歴を更新
+    let newURL = location.pathname + '?' + searchParams.toString() + location.hash;
+    history.replaceState(null, '', newURL);
+
+    return location.href;
+}
+
+function removeParams(...keys)
+{
+    let searchParams = new URLSearchParams(location.search);
+
+    keys.forEach(
+        (key) => {
+            searchParams.delete(key);
+        }
+    );
 
     // 新しいURLを作成し、履歴を更新
     let newURL = location.pathname + '?' + searchParams.toString() + location.hash;
@@ -467,10 +500,10 @@ function setFrame(iFrame, html)
 
 setProperty(String, 'encode',
     function() {
-        // 全ての文字を myMap に基づいて置換、なければ encodeURIComponent
+        // 全ての文字を encodeMap に基づいて置換、なければ encodeURIComponent
         return Array.from(this).map(
             char => {
-                return myMap.searchKey(char) || encodeURIComponent(char);
+                return encodeMap.searchKey(char) || encodeURIComponent(char);
             }
         ).join('');
     }
@@ -517,7 +550,7 @@ setProperty(String, 'parseBraille',
 
 setProperty(String, 'reverse',
     function() {
-        return this.split('').reverse().join('');
+        return Array.from(this).reverse().join('');
     }
 );
 
@@ -561,8 +594,8 @@ setProperty(String, 'replaceToURL',
 setProperty(String, 'clipboard',
     function() {
         // 一時的な textarea 要素を作成
-        let textarea = document.body.addElem(
-            'textarea', {
+        let textarea = document.body.addElem('textarea',
+            {
                 value: this.toString(),
                 style: {
                     position: 'fixed',
@@ -589,10 +622,10 @@ setProperty(String, 'clipboard',
 );
 
 setProperty(String, 'trimCenter',
-    function(before, after = before) {
+    function(before, after = before, center = '...') {
         if (this.length > (before + after))
         {
-            return this.slice(0, before) + '...' + this.slice(-after);
+            return this.slice(0, before) + center + this.slice(-after);
         } else {
             return this.toString();
         }
@@ -817,7 +850,7 @@ setProperty(Array, 'getRandomElem',
             result.push(this[index]);
         }
 
-        return result.newSort();
+        return result; // .newSort();
     }
 );
 
@@ -870,7 +903,7 @@ setProperty(Array, 'setToStorage',
             let [key, value] = this;
             localStorage.setItem(key, autoJSON(value));
         } else {
-            throw new Error(`正しくない値です: ${JSON.stringify(pair)}`);
+            throw new Error(`正しくない値です：${JSON.stringify(pair)}`);
         }
 
         return localStorage;
@@ -889,7 +922,7 @@ setProperty(Array, 'setToParams',
                         let [key, value] = pair;
                         setParams2([key, autoJSON(value)]);
                     } else {
-                        throw new Error(`正しくない値です: ${JSON.stringify(pair)}`);
+                        throw new Error(`正しくない値です：${JSON.stringify(pair)}`);
                     }
                 }
             );
@@ -897,7 +930,7 @@ setProperty(Array, 'setToParams',
             let [key, value] = this;
             setParams2([key, autoJSON(value)]);
         } else {
-            throw new Error(`正しくない値です: ${JSON.stringify(this)}`);
+            throw new Error(`正しくない値です：${JSON.stringify(this)}`);
         }
 
         return location.href;
@@ -1139,14 +1172,14 @@ setProperty(URL, 'setParams2',
 
         if (args.length === 1 && typeof args[0] === 'object' && !Array.isArray(args[0]) && args[0] !== null)
         {
-            // 引数がオブジェクト形式の場合: setParams({ key1: 'val1', key2: 'val2', ... })
+            // 引数がオブジェクト形式の場合：setParams({ key1: 'val1', key2: 'val2', ... })
             Object.entries(args[0]).forEach(
                 ([key, value]) => {
                     searchParams.set(key, value);
                 }
             );
         } else {
-            // 引数が配列形式の場合: setParams(['key1', 'val1'], ['key2', 'val2'], ...)
+            // 引数が配列形式の場合：setParams(['key1', 'val1'], ['key2', 'val2'], ...)
             args.forEach(
                 (pair) => {
                     if (Array.isArray(pair) && pair.length === 2)
@@ -1154,7 +1187,7 @@ setProperty(URL, 'setParams2',
                         let [key, value] = pair;
                         searchParams.set(key, value);
                     } else {
-                        throw new Error(`正しくない値です: ${JSON.stringify(pair)}`);
+                        throw new Error(`正しくない値です：${JSON.stringify(pair)}`);
                     }
                 }
             );
@@ -1184,7 +1217,7 @@ setProperty(URL, 'setHash',
 );
 
 setProperty(HTMLElement, 'addElem',
-    function(tagName, optionObj, isNs = false, nsURL = 'http://www.w3.org/2000/svg') {
+    function(tagName, optionObj = {}, isNs = false, nsURL = 'http://www.w3.org/2000/svg') {
         let elem = toggle(
             isNs,
             document.createElementNS(nsURL, tagName),
@@ -1206,13 +1239,13 @@ setProperty(HTMLElement, 'setProperty',
             ([key, value]) => {
                 if (key === 'style' && typeof value === 'object')
                 {
-                    // style オブジェクトの場合 (例: { color: 'red', fontSize: '14px' })
+                    // style オブジェクトの場合 (例：{ color: 'red', fontSize: '14px' })
                     Object.assign(this.style, value);
                 } else if (key === 'dataset' && typeof value === 'object') {
-                    // dataset オブジェクトの場合 (例: { id: '123' })
+                    // dataset オブジェクトの場合 (例：{ id: '123' })
                     Object.assign(this.dataset, value);
                 } else if (key.startsWith('on') && typeof value === 'function') {
-                    // イベントハンドラの場合 (例: onclick: () => {})
+                    // イベントハンドラの場合 (例：onclick: () => {})
                     this.addEventListener(key.slice(2).toLowerCase(), value);
                 } else if (['innerText', 'innerHTML', 'textContent', 'className', 'id', 'value'].indexOf(key) !== -1) {
                     // 直接プロパティー (innerText, className, id など)
@@ -1506,7 +1539,6 @@ class Line
     {
         let [x1, y1] = this.p1;
         let [x2, y2] = this.p2;
-
         let xDiff = x2 - x1;
         let yDiff = y2 - y1;
 
@@ -1517,7 +1549,6 @@ class Line
     {
         let [x1, y1] = this.p1;
         let [x2, y2] = this.p2;
-
         let xPos = (x1 + x2) / 2;
         let yPos = (y1 + y2) / 2;
 
@@ -1532,13 +1563,30 @@ class Line
         // y軸に平行な直線（x = [一定]）の場合
         if (x1 === x2)
         {
-            return "y軸に平行な直線のため、傾きとy切片を定義できません。";
+            throw new Error("y軸に平行な直線のため、傾きとy切片を定義できません。");
         }
 
         let a = (y2 - y1) / (x2 - x1);
         let b = y1 - a * x1;
 
         return new Formula(0, a, b, this.customName);
+    }
+
+    get分点(num1 = 0, num2 = 0)
+    {
+        let [x1, y1] = this.p1;
+        let [x2, y2] = this.p2;
+
+        if (num1 + num2 === 0)
+        {
+            throw new Error("0除算エラー");
+        }
+
+        let percent = num1 / (num1 + num2);
+        let xDiff = x2 - x1;
+        let yDiff = y2 - y1;
+        let x = x1 + (xDiff * percent);
+        let y = y1 + (yDiff * percent);
     }
 }
 
@@ -1563,8 +1611,10 @@ class Angle
         let [x2, y2] = this.p2;
 
         // center から p1, p2 へのベクトルを計算
-        let v1x = x1 - xd, v1y = y1 - yd;
-        let v2x = x2 - xd, v2y = y2 - yd;
+        let v1x = x1 - xd;
+        let v1y = y1 - yd;
+        let v2x = x2 - xd;
+        let v2y = y2 - yd;
 
         // ベクトルの角度差（度数法）を即座に計算
         let diffDeg = (Math.atan2(v2y, v2x) - Math.atan2(v1y, v1x)) * (180 / Math.PI);
@@ -1588,7 +1638,7 @@ class Triangle
         return `三角形[[${this.p1}], [${this.p2}], [${this.p3}]]`;
     }
 
-    get垂心()
+    isLine()
     {
         let [x1, y1] = this.p1;
         let [x2, y2] = this.p2;
@@ -1597,18 +1647,29 @@ class Triangle
         // 3点が同一直線上にあるか判定（外積 = 0）
         let area2 = x1 * (y2 - y3) + x2 * (y3 - y1) + x3 * (y1 - y2);
 
-        if (Math.abs(area2) < 1e-9)
+        return (Math.abs(area2) < 1e-9);
+    }
+
+    get垂心()
+    {
+        let [x1, y1] = this.p1;
+        let [x2, y2] = this.p2;
+        let [x3, y3] = this.p3;
+
+        if (isLine)
         {
-            return undefined;
+            throw new Error("直線です。");
         }
 
-        // AからBCへの垂線: (x3 - x2)(x - x1) + (y3 - y2)(y - y1) = 0
-        // BからCAへの垂線: (x1 - x3)(x - x2) + (y1 - y3)(y - y2) = 0
-        let a1 = x3 - x2, b1 = y3 - y2, c1 = a1 * x1 + b1 * y1;
-        let a2 = x1 - x3, b2 = y1 - y3, c2 = a2 * x2 + b2 * y2;
-
+        // AからBCへの垂線：(x3 - x2)(x - x1) + (y3 - y2)(y - y1) = 0
+        // BからCAへの垂線：(x1 - x3)(x - x2) + (y1 - y3)(y - y2) = 0
+        let a1 = x3 - x2;
+        let b1 = y3 - y2;
+        let c1 = a1 * x1 + b1 * y1;
+        let a2 = x1 - x3;
+        let b2 = y1 - y3;
+        let c2 = a2 * x2 + b2 * y2;
         let det = a1 * b2 - a2 * b1;
-
         let xPos = (c1 * b2 - c2 * b1) / det;
         let yPos = (a1 * c2 - a2 * c1) / det;
 
@@ -1621,18 +1682,58 @@ class Triangle
         let [x2, y2] = this.p2;
         let [x3, y3] = this.p3;
 
-        // 3点が同一直線上にあるか判定（外積 = 0）
-        let area2 = x1 * (y2 - y3) + x2 * (y3 - y1) + x3 * (y1 - y2);
-
-        if (Math.abs(area2) < 1e-9)
+        if (isLine)
         {
-            return undefined;
+            throw new Error("直線です。");
         }
 
         let xPos = (x1 + x2 + x3) / 3;
         let yPos = (y1 + y2 + y3) / 3;
 
         return new Point(xPos, yPos, 'O');
+    }
+
+    getAll角()
+    {
+        return [
+            new Angle(this.p1, this.p2, this.p3),
+            new Angle(this.p2, this.p1, this.p3),
+            new Angle(this.p1, this.p3, this.p2)
+        ];
+    }
+
+    getAll辺()
+    {
+        return [
+            new Line(this.p1, this.p2),
+            new Line(this.p2, this.p3),
+            new Line(this.p3, this.p1)
+        ];
+    }
+
+    getAll点()
+    {
+        return [this.p1, this.p2, this.p3];
+    }
+
+    get面積()
+    {
+        let [L1, L2, L3] = this.getAll辺().map((line) => line.get長さ());
+
+        if (isLine)
+        {
+            throw new Error("直線です。");
+        }
+
+        // P2とP3を結ぶ線分を底辺に、高さを求める
+        if (L2 === 0 || L1 + L3 <= L2 || L1 + L2 <= L3 || L2 + L3 <= L1)
+        {
+            return 0;
+        }
+
+        let x = (L1 * L1 - L3 * L3 + L2 * L2) / (2 * L2);
+        let h = Math.sqrt(Math.max(0, L1 * L1 - x * x));
+        return (L2 * h) / 2;
     }
 }
 
@@ -1652,21 +1753,31 @@ class Formula
 
         if (this.x2 !== 0)
         {
-            if (this.x2 === 1) arr.push("x²");
-            else if (this.x2 === -1) arr.push("-x²");
-            else arr.push(`${this.x2}x²`);
+            if (this.x2 === 1)
+            {
+                arr.push("x²");
+            } else if (this.x2 === -1) {
+                arr.push("-x²");
+            } else {
+                arr.push(`${this.x2}x²`);
+            }
         }
 
         if (this.x !== 0)
         {
-            if (this.x === 1) arr.push("x");
-            else if (this.x === -1) arr.push("-x");
-            else arr.push(`${this.x}x`);
+            if (this.x === 1)
+            {
+                arr.push("x");
+            } else if (this.x === -1) {
+                arr.push("-x");
+            } else {
+                arr.push(`${this.x}x`);
+            }
         }
 
         if (this.num !== 0 || arr.length === 0)
         {
-            arr.push(`${this.num}`);
+            arr.push(this.num);
         }
 
         let nameFormat = this.customName ? `${this.customName}: ` : '';
@@ -1675,4 +1786,4 @@ class Formula
 }
 
 let 作業平面 = new Space();
-console.log(`javascript.js [${js.version}] が読み込まれました！`);
+console.log(`javascript.js（${js.version}）が読み込まれました！`);
