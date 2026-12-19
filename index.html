@@ -39,7 +39,7 @@ html[dark]
     --a-visited-color: #AF76E5;
 }
 
-body
+body, #app
 {
     margin: 0px;
     width: 100%;
@@ -738,7 +738,7 @@ function loadVersion()
     }
 }
 
-function closeModal(boolean)
+async function closeModal(boolean)
 {
     app.removeAttribute('inert');
     modalArea.style.display = 'none';
