@@ -12,12 +12,64 @@
 <link rel="icon" type="image/svg+xml" href="https://github.githubassets.com/favicons/favicon.svg" data-base-href="https://github.githubassets.com/favicons/favicon">
 <title>E24028.github.io</title>
 <style>
-body, html
+html:not([dark])
 {
-    background-color: rgb(255, 255, 255);
-    color: rgb(0, 0, 0);
-    margin: 0px;
+    width: 100%;
     height: 100%;
+    --bg: #ffffff;
+    --color: #000000;
+    --button-border: #767676;
+    --button-bg: #EFEFEF;
+    --button-hover-border: #4F4F4F;
+    --button-hover-bg: #E5E5E5;
+    --a-color: #0000EE;
+}
+
+html[dark]
+{
+    width: 100%;
+    height: 100%;
+    --bg: #000000;
+    --color: #ffffff;
+    --button-border: #8A8A8A;
+    --button-bg: #0F0F0F;
+    --button-hover-border: #B0B0B0;
+    --button-hover-bg: #1A1A1A;
+    --a-color: #0F0FFF;
+    --a-visited-color: #AF76E5;
+}
+
+body
+{
+    margin: 0px;
+    width: 100%;
+    height: 100%;
+    color: var(--color);
+    background-color: var(--bg);
+    overflow: auto;
+}
+
+button
+{
+    color: var(--color);
+    background-color: var(--button-bg);
+    border: 1px solid var(--button-border);
+    border-radius: 2px;
+    cursor: pointer;
+}
+
+button:hover
+{
+    background-color: var(--button-hover-bg);
+    border: 1px solid var(--button-hover-border);
+}
+
+a
+{
+    color: var(--a-color);
+    cursor: pointer;
+    text-decoration: underline;
+    font-size: 2em;
 }
 
 *
@@ -48,21 +100,15 @@ body, html
     zoom: 100%;
 }
 
-a
-{
-    color: rgb(0, 0, 255);
-    font-size: 2em;
-}
-
 .button
 {
     height: 45px;
     width: 200px;
     font-size: 30px;
-    border: 2px solid black;
+    border: 2px solid black !important;
     border-radius: 5px;
-    background-color: rgb(127, 255, 127);
-    color: rgb(0, 0, 0);
+    background-color: rgb(127, 255, 127) !important;
+    color: rgb(0, 0, 0) !important;
 }
 
 span
@@ -101,17 +147,11 @@ span
 
 #ads
 {
-    background-color: #eeeeee;
     width: calc(90% - 40px);
     padding: 20px;
-    border: 1px solid black;
     border-radius: 8px;
     cursor: pointer;
-}
-
-#ads:hover
-{
-    background-color: #dddddd;
+    text-align: start;
 }
 
 #ads-text, #ads-small
@@ -129,11 +169,6 @@ a[download]:focus::after, a[download]:hover::after
     height: 180px;
     display: inline-block;
     margin-left: 60px;
-}
-
-button
-{
-    cursor: pointer;
 }
 </style>
 </head>
@@ -153,10 +188,10 @@ button
             <button id="adBtn1" onclick="setAds(-1)">
                 <div class="adBtnInner">〈</div>
             </button>
-            <div id="ads" onclick="openInNew('漢字「書き」攻略/')" tabindex="0">
+            <button id="ads" onclick="openInNew('漢字「書き」攻略/')">
                 <small id="ads-small">広告読み込み中...</small>
                 <div id="ads-text">広告読み込み中...</div>
-            </div>
+            </button>
             <button id="adBtn2" onclick="setAds(1)">
                 <div class="adBtnInner">〉</div>
             </button>
@@ -465,7 +500,7 @@ button
         <button class="button" onclick="windowHistory(1)">次へ</button>
         <button class="button" onclick="windowHistory(-1)">戻る</button>
         <p></p>
-        <button id="colorMode" class="button" onclick="darkMode()" style="width: 500px;">ダークモードに切り替え</button>
+        <button id="colorMode" class="button" onclick="toggleColor(true)" style="width: 500px;">ダークモードに切り替え</button>
     </div>
     <div id="RightBox" style="width: 0%; display: none;">
         <script
@@ -489,7 +524,7 @@ button
 
 <script src="https://e24028.github.io/javascript.js"></script>
 <script>
-let body = q('body');
+let root = q('html');
 let LeftBox = document.getElementById('LeftBox');
 let RightBox = document.getElementById('RightBox');
 let button = document.getElementById('button');
@@ -506,8 +541,7 @@ function windowHistory(s)
 
 function toggleColor(dark)
 {
-    body.style.backgroundColor = dark ? 'rgb(0, 0, 0)' : 'rgb(255, 255, 255)';
-    body.style.color = dark ? 'rgb(255, 255, 255)' : 'rgb(0, 0, 0)';
+    root.toggleAttribute('dark', dark);
     CSS.href = dark ? '/dark codepre.css' : '/codepre.css';
     colorMode.setAttribute('onclick', `toggleColor(${!dark})`);
     colorMode.innerText = dark ? 'ライトモードに切り替え' : 'ダークモードに切り替え';
