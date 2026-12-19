@@ -1,4 +1,3 @@
-let CACHE_NAME = 'storage-editor-v1';
 let URLS_TO_CACHE = [
   '/localStorage/',
   '/localStorage/index.html',
@@ -8,48 +7,82 @@ let URLS_TO_CACHE = [
   '/javascript.js'
 ];
 
-// インストール時にキャッシュを保存
+let CACHE_PREFIX = 'storage-editor-';
+let CACHE_NAME = 'storage-editor-v2';
+let directory = 'localStorage';
+
+// インストール時：新キャッシュへ保存
 self.addEventListener('install',
   (event) => {
     event.waitUntil(
       caches.open(CACHE_NAME).then(
-          (cache) => {
-            return cache.addAll(URLS_TO_CACHE);
-        }
+        (cache) => cache.addAll(URLS_TO_CACHE)
       )
     );
+    self.skipWaiting();
   }
 );
 
-// リクエスト時にキャッシュを返す（ネットワークファーストまたはキャッシュファースト）
-self.addEventListener('fetch',
-  (event) => {
-    event.respondWith(
-      caches.match(event.request).then(
-        (response) => {
-          return response || fetch(event.request);
-        }
-      )
-    );
-  }
-);
-
-// 古いキャッシュの削除
+// 有効化時：関連キャッシュを現行以外すべて削除
 self.addEventListener('activate',
   (event) => {
     event.waitUntil(
       caches.keys().then(
-        (cacheNames) => {
-          return Promise.all(
-            cacheNames.map(
+        (cacheNames) => Promise.all(
+          cacheNames.filter(
+            (name) => name.startsWith(CACHE_PREFIX) && name !== CACHE_NAME
+          ).map(
+            (name) => caches.delete(name)
+          )
+        )
+      ).then(
+        () => self.clients.claim()
+      )
+    );
+  }
+);
+
+// フェッチ時：ネットワークファースト（失敗時のみキャッシュへフォールバック）
+self.addEventListener('fetch',
+  (event) => {
+    let { request } = event;
+
+    // GET以外・別オリジンはSWで奪わない
+    if (request.method !== 'GET') return;
+    let url = new URL(request.url);
+    if (url.origin !== self.location.origin) return;
+
+    // service-worker.js 自体はSWキャッシュを通さない
+    if (url.pathname === `/${directory}/service-worker.js`) return;
+
+    event.respondWith(
+      fetch(request).then(
+        (networkResponse) => {
+          // 正常レスポンスのみクローンして現行キャッシュを更新
+          if (networkResponse && networkResponse.status === 200 && networkResponse.type === 'basic')
+          {
+            const responseClone = networkResponse.clone();
+            caches.open(CACHE_NAME).then(
               (cache) => {
-                if (cache !== CACHE_NAME && cache.startsWith('storage-editor-'))
-                {
-                  return caches.delete(cache);
-                }
+                cache.put(request, responseClone);
               }
-            )
-          );
+            );
+          }
+          return networkResponse;
+        }
+      ).catch(
+        async () => {
+          // オフライン／通信断時のみキャッシュから返す
+          const cached = await caches.match(request);
+          if (cached) return cached;
+
+          // 画面遷移（HTML）なら index.html にフォールバック
+          if (request.mode === 'navigate')
+          {
+            return caches.match(`/${directory}/index.html`);
+          }
+
+          throw new Error('キャッシュが作動してないｗ');
         }
       )
     );
