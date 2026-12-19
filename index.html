@@ -170,371 +170,423 @@ a[download]:focus::after, a[download]:hover::after
     display: inline-block;
     margin-left: 60px;
 }
+
+#selector, #inserter, #replacer
+{
+    width: 100%;
+    height: 100%;
+    top: 0px;
+    left: 0px;
+    position: absolute;
+    background-color: rgba(0, 0, 0, 40%);
+}
+
+.inners
+{
+    zoom: 120%;
+    width: 450px;
+    height: 300px;
+    border: 5px solid rgb(127, 127, 127);
+    border-radius: 20px;
+    margin: calc(50vh - 212px) calc(50vw - 288px);
+    background-color: white;
+    color: black;
+    overflow: auto;
+    text-align: center;
+}
 </style>
 </head>
 <body onload="loadURL()">
-<div>
-    <input type="range" oninput="Zoom()" id="zoomSlider" min="50" max="150" value step="5">
-    <span>ズーム：</span>
-    <span id="zoom">-</span>
-    <span>%</span>
-    <button id="button" onclick="toggleSideBar(true)">サイドパネルを開く</button>
-    <label for="checkBox">ダウンロード機能</label>
-    <input id="checkBox" type="checkbox" oninput="attr()">
-</div>
-<div class="container">
-    <div id="LeftBox" style="width: 100%;">
-        <div id="adBox">
-            <button id="adBtn1" onclick="setAds(-1)">
-                <div class="adBtnInner">〈</div>
-            </button>
-            <button id="ads">
-                <small id="ads-small">広告読み込み中...</small>
-                <div id="ads-text">広告読み込み中...</div>
-            </button>
-            <button id="adBtn2" onclick="setAds(1)">
-                <div class="adBtnInner">〉</div>
-            </button>
-        </div>
-        <p></p>
-        <a href="/highlight_editor.html">ハイライトエディター</a>
-        <p></p>
-        <a href="/AI対話スタジオ.html">AI対話スタジオ</a>
-        <p></p>
-        <a href="/gemini_chat_app/">Geminiチャットアプリ</a>
-        <p></p>
-        <a href="/ai_quiz_studio/">AIクイズスタジオ</a>
-        <p></p>
-        <a href="/localStorage/">localStorageエディター</a>
-        <p></p>
-        <a href="/anki_sheet_editor/">暗記シートエディター</a>
-        <p></p>
-        <a href="/ai_quiz_master.html">AIクイズマスター</a>
-        <p></p>
-        <a href="/SmartWorkspace/">Smart Workspace</a>
-        <p></p>
-        <a href="/javascript.js">javascript.js（統合JS）</a>
-        <p></p>
-        <a href="/北中・横上線.svg">北中・横上線</a>
-        <p></p>
-        <a href="/北中・横上線2.svg">北中・横上線（中根リニア空港特快）</a>
-        <p></p>
-        <a href="/北中・横上線3.html">北中・横上線3</a>
-        <p></p>
-        <a href="/HTMLエディター.html">HTMLエディター.html</a>
-        <p></p>
-        <a href="/canvas_studio_ultra.html">canvas_studio_ultra.html</a>
-        <p></p>
-        <a href="/サイコロ2つで素数.html">サイコロ2つで素数.html</a>
-        <p></p>
-        <a href="/New!! The FPS!.html">New!! The FPS!.html</a>
-        <p></p>
-        <a href="/HYPER FPS!!!.html">HYPER FPS</a>
-        <p></p>
-        <a href="/bed wars.html">BED WARS</a>
-        <p></p>
-        <a href="/HTML版マインクラフト.html">HTML版マインクラフト</a>
-        <p></p>
-        <a href="/minecraft_js_edition.html">JavaScript版 minecraft</a>
-        <p></p>
-        <a href="/テトリス.html">TETRIS</a>
-        <p></p>
-        <a href="/The 2D Platformer.html">The 2D Platformer</a>
-        <p></p>
-        <a href="/App Studio_v3.html">App Studio_v3</a>
-        <p></p>
-        <a href="/App Studio_v2.html">App Studio_v2</a>
-        <p></p>
-        <a href="/なにもないよーーー.html">なにもないよーーー</a>
-        <p></p>
-        <a href="/3d_svg_studio.html">3d_svg_studio</a>
-        <p></p>
-        <a href="/ビデオ実験.html">ビデオ実験</a>
-        <p></p>
-        <a href="/markdown.html">markdownパーサー</a>
-        <p></p>
-        <a href="/URLパラメータ2.html">URLパラメータ2</a>
-        <p></p>
-        <a href="/リアルタイム HTML メーカー.html">リアルタイム HTML メーカー</a>
-        <p></p>
-        <span id="Spacer"></span>
-        <a href="/ダウンローダー.html">ダウンローダー</a>
-        <p></p>
-        <a href="/リアルタイム ZIP エディター.html">リアルタイム ZIP エディター</a>
-        <p></p>
-        <a href="/素因数分解ゲームs.html">素因数分解ゲームs</a>
-        <p></p>
-        <a href="/素因数分解.html">素因数分解</a>
-        <p></p>
-        <a href="/Update.html">Update.html</a>
-        <p></p>
-        <a href="/電卓1.html">電卓1</a>
-        <p></p>
-        <a href="/フィボナッチ数列実験.html">フィボナッチ数列実験</a>
-        <p></p>
-        <a href="/数学系RPGゲーム.html">数学系RPGゲーム</a>
-        <p></p>
-        <a href="/ぼかし実験.html">ぼかし実験</a>
-        <p></p>
-        <a href="/ひらがなAAジェネレーター.html">ひらがなAAジェネレーター</a>
-        <p></p>
-        <a href="/Goggle検索.html">Goggle検索</a>
-        <p></p>
-        <a href="/GoggleSearch-404error.html">Goggle検索404エラー</a>
-        <p></p>
-        <a href="/みんなのコメント欄/">みんなのコメント欄</a>
-        <p></p>
-        <a href="/common.css">common.css</a>
-        <p></p>
-        <a href="/かな入力実験.html">かな入力実験</a>
-        <p></p>
-        <a href="/チャットアプリ2.html">チャットアプリ2</a>
-        <p></p>
-        <a href="/クイズAIポータル.html">クイズAIポータル</a>
-        <p></p>
-        <a href="/2分割画面.html">2分割画面</a>
-        <p></p>
-        <a href="/ハードル走.html">ハードル走</a>
-        <p></p>
-        <a href="/神経衰弱.html">神経衰弱ゲーム</a>
-        <p></p>
-        <a href="/ビンゴ.html">ビンゴ</a>
-        <p></p>
-        <a href="/開発者ブログ2.html">開発者ブログ</a>
-        <p></p>
-        <a href="/ブログエンジン.js">ブログエンジン</a>
-        <p></p>
-        <a href="/Gmail送信.html">Gmail送信</a>
-        <p></p>
-        <a href="/てんこ盛り対策ソフト.html">てんこ盛り対策ソフト</a>
-        <p></p>
-        <a href="/てんこ盛り総合対策ソフト.html">てんこ盛り総合対策ソフト</a>
-        <p></p>
-        <a href="/漢字コンクール対策ソフト.html">漢字コンクール対策ソフト</a>
-        <p></p>
-        <a href="/漢字コンクールデータベース.js">漢字コンクールデータベース</a>
-        <p></p>
-        <a href="/漢字「書き」攻略/">漢字「書き」攻略</a>
-        <p></p>
-        <a href="/URL エンコーダー%26デコーダー.html">URL エンコーダー&デコーダー</a>
-        <p></p>
-        <a href="/充電取得.html">充電取得.html</a>
-        <p></p>
-        <a href="/テキストエディター2 Gemini2.html">テキストエディター2 Gemini2</a>
-        <p></p>
-        <a href="/テキストエディター2.html">テキストエディター2</a>
-        <p></p>
-        <a href="/タブ文字.svg">タブ文字.svg</a>
-        <p></p>
-        <a href="/半角スペース.svg">半角スペース.svg</a>
-        <p></p>
-        <a href="/ダウンロードボタン（丸枠付き）.svg">ダウンロードボタン（丸枠付き）</a>
-        <p></p>
-        <a href="/ダウンロードボタン.svg">ダウンロードボタン</a>
-        <p></p>
-        <a href="/駅コード.html">駅コード.html</a>
-        <p></p>
-        <a href="/4分割埋め込み実験.html">4分割埋め込み実験</a>
-        <p></p>
-        <a href="/4分割擬似全画面エディタ.html">4分割擬似全画面エディタ</a>
-        <p></p>
-        <a href="/ハイライト実験.html">ハイライト実験</a>
-        <p></p>
-        <a href="/Rubyエディタgemini.html">Rubyエディタgemini</a>
-        <p></p>
-        <a href="/Goggle.svg">Goggle.svg</a>
-        <p></p>
-        <a href="/共有マーク.svg">共有マーク.svg</a>
-        <p></p>
-        <a href="/都道府県クイズ.html">都道府県クイズ</a>
-        <p></p>
-        <a href="/漢字書き取り練習2.html">漢字書き取り練習2</a>
-        <p></p>
-        <a href="/漢字書き取り練習.html">漢字書き取り練習</a>
-        <p></p>
-        <a href="/漢字書き取り練習データベース.js">漢字書き取り練習データベース</a>
-        <p></p>
-        <a href="/漢字通知スクリプト.html">漢字通知スクリプト</a>
-        <p></p>
-        <a href="/通知の送信 ver 3.0.0.html">通知の送信 ver 3.0.0</a>
-        <p></p>
-        <a href="/アナグラム生成.html">アナグラム生成</a>
-        <p></p>
-        <a href="/文字列の順番を逆にする.html">文字列の順番を逆にする</a>
-        <p></p>
-        <a href="/検索.html">検索</a>
-        <p></p>
-        <a href="/検索システム.html">検索システム</a>
-        <p></p>
-        <a href="/構文ハイライトGemini.html">構文ハイライトGemini</a>
-        <p></p>
-        <a href="/暗号化.html">暗号化</a>
-        <p></p>
-        <a href="/素因数分解ゲーム Gemini.html">素因数分解ゲーム Gemini</a>
-        <p></p>
-        <a href="/素因数分解ゲーム Gemini2.html">素因数分解ゲーム Gemini2</a>
-        <p></p>
-        <a href="/JapaneseScript.js">JapaneseScript</a>
-        <p></p>
-        <a href="/JapaneseScript変換機.html">JapaneseScript変換機</a>
-        <p></p>
-        <a href="/置き換え.html">置き換え</a>
-        <p></p>
-        <a href="/置き換え2.html">置き換え2</a>
-        <p></p>
-        <a href="/エラー404.html">エラー404</a>
-        <p></p>
-        <a href="/検索マーク.svg">検索マーク</a>
-        <p></p>
-        <a href="/キーボード入力.html">キーボード入力</a>
-        <p></p>
-        <a href="/キーボード取得.html">キーボード取得</a>
-        <p></p>
-        <a href="/URL操作.js">URL操作</a>
-        <p></p>
-        <a href="/clipboard.js">クリップボード</a>
-        <p></p>
-        <a href="/円周率暗記ソフト.html">円周率暗記ソフト</a>
-        <p></p>
-        <a href="/1文字削除ボタン.svg">1文字削除ボタン.svg</a>
-        <p></p>
-        <a href="/1文字削除ボタン逆.svg">1文字削除ボタン逆.svg</a>
-        <p></p>
-        <a href="/Scratch Blocks.html">scratchblocks.html</a>
-        <p></p>
-        <a href="/静カニクリッカーチート.js">静カニクリッカーチート.js</a>
-        <p></p>
-        <a href="/単位系.html">単位系.html</a>
-        <p></p>
-        <a href="/文字列処理.html">文字列処理</a>
-        <p></p>
-        <a href="/文字列処理 Gemini.html">文字列処理 Gemini</a>
-        <p></p>
-        <a href="/文字列処理 Gemini2.html">文字列処理 Gemini2</a>
-        <p></p>
-        <a href="/カラーパラメーター試験用.html">カラーパラメーター試験用</a>
-        <p></p>
-        <a href="/カラーピッカー実験.html">カラーピッカー実験</a>
-        <p></p>
-        <a href="/恐竜ゲーム.html">恐竜ゲーム</a>
-        <p></p>
-        <a href="/乱数生成機能.html">乱数生成機能</a>
-        <p></p>
-        <a href="/Random.js">Random.js</a>
-        <p></p>
-        <a href="/URL を開く.html">URL を開く</a>
-        <p></p>
-        <a href="/Classi 検索.html">Classi検索</a>
-        <p></p>
-        <a href="/Scratch ユーザー名検索.html">Scratch ユーザー名検索</a>
-        <p></p>
-        <a href="/Scratch 作品・スタジオ検索.html">Scratch 作品・スタジオ検索</a>
-        <p></p>
-        <a href="/Google 検索.html">Google検索</a>
-        <p></p>
-        <a href="/Google 翻訳.html">Google翻訳</a>
-        <p></p>
-        <a href="/Google 翻訳データベース.js">Google 翻訳データベース</a>
-        <p></p>
-        <a href="/URLパラメーター試験用.html">URLパラメーター試験用</a>
-        <p></p>
-        <a href="/sitemap.xml">sitemap.xml</a>
-        <p></p>
-        <a href="/html表示.html">HTML表示</a>
-        <p></p>
-        <a href="/カラーピッカー実験用.css">カラーピッカー実験用.css</a>
-        <p></p>
-        <a href="/テキスト表示.html">テキスト表示</a>
-        <p></p>
-        <a href="/フォント変更ツール.html">フォント変更ツール</a>
-        <p></p>
-        <a href="/規制.html">規制</a>
-        <p></p>
-        <a href="/規制2.html">規制2</a>
-        <p></p>
-        <a href="/f××k cliker.html">f××k clicker.html</a>
-        <p></p>
-        <a href="/実験用.html">実験用</a>
-        <p></p>
-        <a href="/window.history.html">window.history.html</a>
-        <p></p>
-        <a href="/全画面表示実験.html">全画面表示実験</a>
-        <p></p>
-        <a href="/上書き保存（Gemini版）.html">上書き保存（Gemini版）</a>
-        <p></p>
-        <a href="/カーソルの形.html">カーソルの形</a>
-        <p></p>
-        <a href="/カラーモード実験.html">カラーモード実験</a>
-        <p></p>
-        <a href="/数式エディター.html">数式エディター</a>
-        <p></p>
-        <a href="/ダークモード適用.html">ダークモード適用.html</a>
-        <p></p>
-        <a href="/コメント.html">コメント</a>
-        <p></p>
-        <a href="/codepre.css">codepre.css</a>
-        <p></p>
-        <a href="/dark codepre.css">codepre.css(ダークモード版)</a>
-        <p></p>
-        <a href="/title.html">title.html</a>
-        <p></p>
-        <a href="/README.md">README.md</a>
-        <p></p>
-        <a href="https://shizukani-cp.github.io/" target="_blank" rel="noopener noreferrer">[外部リンク・友達のサイト] https://shizukani-cp.github.io</a>
-        <p></p>
-        <!--<a href="https://sites.google.com/shibaurafzk.com/chuuichioka" target="_blank" rel="noopener noreferrer">[外部リンク・公式] Google サイト</a>
-        <p></p>-->
-        <a href="https://scratch.mit.edu/users/E24028" target="_blank" rel="noopener noreferrer">[外部リンク・公式] Scratch</a>
-        <p></p>
-        <a href="https://drive.google.com/drive/folders/1lORDLlpDqBD5nbH0IGqGFwf-kFgn0KFG" target="_blank" rel="noopener noreferrer">[外部リンク・公式] Geminiとの会話 - Googleドライブ</a>
-        <p></p>
-        <a href="https://drive.google.com/drive/folders/1_ZJl3ctbm0jCVqrEfVMZ8P6_VObYaj_x" target="_blank" rel="noopener noreferrer">[外部リンク・公式] Gemini Gems - Googleドライブ</a>
-        <p></p>
-        <a href="https://github.com/E24028/E24028.github.io" target="_blank" rel="noopener noreferrer">[外部リンク・公式] このページを編集</a>
-        <p></p>
-        <a href="/index.html">index.html</a>
-        <p></p>
-        <a href="/index2.html">index2.html</a>
-        <p></p>
-        <a href="/index3.html">index3.html</a>
-        <p></p>
-        <span style="font-size: 2em;">ウィンドウ履歴の操作：</span>
-        <button class="button" onclick="windowHistory(1)">次へ</button>
-        <button class="button" onclick="windowHistory(-1)">戻る</button>
-        <p></p>
-        <button id="colorMode" class="button" onclick="toggleColor(true)" style="width: 500px;">ダークモードに切り替え</button>
+<div id="app">
+    <div>
+        <input type="range" oninput="Zoom()" id="zoomSlider" min="50" max="150" value step="5">
+        <span>ズーム：</span>
+        <span id="zoom">-</span>
+        <span>%</span>
+        <button id="button" onclick="toggleSideBar(true)">サイドパネルを開く</button>
+        <label for="checkBox">ダウンロード機能</label>
+        <input id="checkBox" type="checkbox" oninput="attr()">
     </div>
-    <div id="RightBox" style="width: 0%; display: none;">
-        <script
-            src="https://giscus.app/client.js"
-            data-repo="E24028/E24028.github.io"
-            data-repo-id="R_kgDOPzb9aQ"
-            data-category="Announcements"
-            data-category-id="DIC_kwDOPzb9ac4CvypU"
-            data-mapping="pathname"
-            data-strict="0"
-            data-reactions-enabled="1"
-            data-emit-metadata="0"
-            data-input-position="bottom"
-            data-theme="light"
-            data-lang="ja"
-            crossorigin="anonymous"
-            async>
-        </script>
+    <div class="container">
+        <div id="LeftBox" style="width: 100%;">
+            <div id="adBox">
+                <button id="adBtn1" onclick="setAds(-1)">
+                    <div class="adBtnInner">〈</div>
+                </button>
+                <button id="ads">
+                    <small id="ads-small">広告読み込み中...</small>
+                    <div id="ads-text">広告読み込み中...</div>
+                </button>
+                <button id="adBtn2" onclick="setAds(1)">
+                    <div class="adBtnInner">〉</div>
+                </button>
+            </div>
+            <p></p>
+            <a href="/highlight_editor.html">ハイライトエディター</a>
+            <p></p>
+            <a href="/AI対話スタジオ.html">AI対話スタジオ</a>
+            <p></p>
+            <a href="/gemini_chat_app/">Geminiチャットアプリ</a>
+            <p></p>
+            <a href="/ai_quiz_studio/">AIクイズスタジオ</a>
+            <p></p>
+            <a href="/localStorage/">localStorageエディター</a>
+            <p></p>
+            <a href="/anki_sheet_editor/">暗記シートエディター</a>
+            <p></p>
+            <a href="/ai_quiz_master.html">AIクイズマスター</a>
+            <p></p>
+            <a href="/SmartWorkspace/">Smart Workspace</a>
+            <p></p>
+            <a href="/javascript.js">javascript.js（統合JS）</a>
+            <p></p>
+            <a href="/北中・横上線.svg">北中・横上線</a>
+            <p></p>
+            <a href="/北中・横上線2.svg">北中・横上線（中根リニア空港特快）</a>
+            <p></p>
+            <a href="/北中・横上線3.html">北中・横上線3</a>
+            <p></p>
+            <a href="/HTMLエディター.html">HTMLエディター.html</a>
+            <p></p>
+            <a href="/canvas_studio_ultra.html">canvas_studio_ultra.html</a>
+            <p></p>
+            <a href="/サイコロ2つで素数.html">サイコロ2つで素数.html</a>
+            <p></p>
+            <a href="/New!! The FPS!.html">New!! The FPS!.html</a>
+            <p></p>
+            <a href="/HYPER FPS!!!.html">HYPER FPS</a>
+            <p></p>
+            <a href="/bed wars.html">BED WARS</a>
+            <p></p>
+            <a href="/HTML版マインクラフト.html">HTML版マインクラフト</a>
+            <p></p>
+            <a href="/minecraft_js_edition.html">JavaScript版 minecraft</a>
+            <p></p>
+            <a href="/テトリス.html">TETRIS</a>
+            <p></p>
+            <a href="/The 2D Platformer.html">The 2D Platformer</a>
+            <p></p>
+            <a href="/App Studio_v3.html">App Studio_v3</a>
+            <p></p>
+            <a href="/App Studio_v2.html">App Studio_v2</a>
+            <p></p>
+            <a href="/なにもないよーーー.html">なにもないよーーー</a>
+            <p></p>
+            <a href="/3d_svg_studio.html">3d_svg_studio</a>
+            <p></p>
+            <a href="/ビデオ実験.html">ビデオ実験</a>
+            <p></p>
+            <a href="/markdown.html">markdownパーサー</a>
+            <p></p>
+            <a href="/URLパラメータ2.html">URLパラメータ2</a>
+            <p></p>
+            <a href="/リアルタイム HTML メーカー.html">リアルタイム HTML メーカー</a>
+            <p></p>
+            <span id="Spacer"></span>
+            <a href="/ダウンローダー.html">ダウンローダー</a>
+            <p></p>
+            <a href="/リアルタイム ZIP エディター.html">リアルタイム ZIP エディター</a>
+            <p></p>
+            <a href="/素因数分解ゲームs.html">素因数分解ゲームs</a>
+            <p></p>
+            <a href="/素因数分解.html">素因数分解</a>
+            <p></p>
+            <a href="/Update.html">Update.html</a>
+            <p></p>
+            <a href="/電卓1.html">電卓1</a>
+            <p></p>
+            <a href="/フィボナッチ数列実験.html">フィボナッチ数列実験</a>
+            <p></p>
+            <a href="/数学系RPGゲーム.html">数学系RPGゲーム</a>
+            <p></p>
+            <a href="/ぼかし実験.html">ぼかし実験</a>
+            <p></p>
+            <a href="/ひらがなAAジェネレーター.html">ひらがなAAジェネレーター</a>
+            <p></p>
+            <a href="/Goggle検索.html">Goggle検索</a>
+            <p></p>
+            <a href="/GoggleSearch-404error.html">Goggle検索404エラー</a>
+            <p></p>
+            <a href="/みんなのコメント欄/">みんなのコメント欄</a>
+            <p></p>
+            <a href="/common.css">common.css</a>
+            <p></p>
+            <a href="/かな入力実験.html">かな入力実験</a>
+            <p></p>
+            <a href="/チャットアプリ2.html">チャットアプリ2</a>
+            <p></p>
+            <a href="/クイズAIポータル.html">クイズAIポータル</a>
+            <p></p>
+            <a href="/2分割画面.html">2分割画面</a>
+            <p></p>
+            <a href="/ハードル走.html">ハードル走</a>
+            <p></p>
+            <a href="/神経衰弱.html">神経衰弱ゲーム</a>
+            <p></p>
+            <a href="/ビンゴ.html">ビンゴ</a>
+            <p></p>
+            <a href="/開発者ブログ2.html">開発者ブログ</a>
+            <p></p>
+            <a href="/ブログエンジン.js">ブログエンジン</a>
+            <p></p>
+            <a href="/Gmail送信.html">Gmail送信</a>
+            <p></p>
+            <a href="/てんこ盛り対策ソフト.html">てんこ盛り対策ソフト</a>
+            <p></p>
+            <a href="/てんこ盛り総合対策ソフト.html">てんこ盛り総合対策ソフト</a>
+            <p></p>
+            <a href="/漢字コンクール対策ソフト.html">漢字コンクール対策ソフト</a>
+            <p></p>
+            <a href="/漢字コンクールデータベース.js">漢字コンクールデータベース</a>
+            <p></p>
+            <a href="/漢字「書き」攻略/">漢字「書き」攻略</a>
+            <p></p>
+            <a href="/URL エンコーダー%26デコーダー.html">URL エンコーダー&デコーダー</a>
+            <p></p>
+            <a href="/充電取得.html">充電取得.html</a>
+            <p></p>
+            <a href="/テキストエディター2 Gemini2.html">テキストエディター2 Gemini2</a>
+            <p></p>
+            <a href="/テキストエディター2.html">テキストエディター2</a>
+            <p></p>
+            <a href="/タブ文字.svg">タブ文字.svg</a>
+            <p></p>
+            <a href="/半角スペース.svg">半角スペース.svg</a>
+            <p></p>
+            <a href="/ダウンロードボタン（丸枠付き）.svg">ダウンロードボタン（丸枠付き）</a>
+            <p></p>
+            <a href="/ダウンロードボタン.svg">ダウンロードボタン</a>
+            <p></p>
+            <a href="/駅コード.html">駅コード.html</a>
+            <p></p>
+            <a href="/4分割埋め込み実験.html">4分割埋め込み実験</a>
+            <p></p>
+            <a href="/4分割擬似全画面エディタ.html">4分割擬似全画面エディタ</a>
+            <p></p>
+            <a href="/ハイライト実験.html">ハイライト実験</a>
+            <p></p>
+            <a href="/Rubyエディタgemini.html">Rubyエディタgemini</a>
+            <p></p>
+            <a href="/Goggle.svg">Goggle.svg</a>
+            <p></p>
+            <a href="/共有マーク.svg">共有マーク.svg</a>
+            <p></p>
+            <a href="/都道府県クイズ.html">都道府県クイズ</a>
+            <p></p>
+            <a href="/漢字書き取り練習2.html">漢字書き取り練習2</a>
+            <p></p>
+            <a href="/漢字書き取り練習.html">漢字書き取り練習</a>
+            <p></p>
+            <a href="/漢字書き取り練習データベース.js">漢字書き取り練習データベース</a>
+            <p></p>
+            <a href="/漢字通知スクリプト.html">漢字通知スクリプト</a>
+            <p></p>
+            <a href="/通知の送信 ver 3.0.0.html">通知の送信 ver 3.0.0</a>
+            <p></p>
+            <a href="/アナグラム生成.html">アナグラム生成</a>
+            <p></p>
+            <a href="/文字列の順番を逆にする.html">文字列の順番を逆にする</a>
+            <p></p>
+            <a href="/検索.html">検索</a>
+            <p></p>
+            <a href="/検索システム.html">検索システム</a>
+            <p></p>
+            <a href="/構文ハイライトGemini.html">構文ハイライトGemini</a>
+            <p></p>
+            <a href="/暗号化.html">暗号化</a>
+            <p></p>
+            <a href="/素因数分解ゲーム Gemini.html">素因数分解ゲーム Gemini</a>
+            <p></p>
+            <a href="/素因数分解ゲーム Gemini2.html">素因数分解ゲーム Gemini2</a>
+            <p></p>
+            <a href="/JapaneseScript.js">JapaneseScript</a>
+            <p></p>
+            <a href="/JapaneseScript変換機.html">JapaneseScript変換機</a>
+            <p></p>
+            <a href="/置き換え.html">置き換え</a>
+            <p></p>
+            <a href="/置き換え2.html">置き換え2</a>
+            <p></p>
+            <a href="/エラー404.html">エラー404</a>
+            <p></p>
+            <a href="/検索マーク.svg">検索マーク</a>
+            <p></p>
+            <a href="/キーボード入力.html">キーボード入力</a>
+            <p></p>
+            <a href="/キーボード取得.html">キーボード取得</a>
+            <p></p>
+            <a href="/URL操作.js">URL操作</a>
+            <p></p>
+            <a href="/clipboard.js">クリップボード</a>
+            <p></p>
+            <a href="/円周率暗記ソフト.html">円周率暗記ソフト</a>
+            <p></p>
+            <a href="/1文字削除ボタン.svg">1文字削除ボタン.svg</a>
+            <p></p>
+            <a href="/1文字削除ボタン逆.svg">1文字削除ボタン逆.svg</a>
+            <p></p>
+            <a href="/Scratch Blocks.html">scratchblocks.html</a>
+            <p></p>
+            <a href="/静カニクリッカーチート.js">静カニクリッカーチート.js</a>
+            <p></p>
+            <a href="/単位系.html">単位系.html</a>
+            <p></p>
+            <a href="/文字列処理.html">文字列処理</a>
+            <p></p>
+            <a href="/文字列処理 Gemini.html">文字列処理 Gemini</a>
+            <p></p>
+            <a href="/文字列処理 Gemini2.html">文字列処理 Gemini2</a>
+            <p></p>
+            <a href="/カラーパラメーター試験用.html">カラーパラメーター試験用</a>
+            <p></p>
+            <a href="/カラーピッカー実験.html">カラーピッカー実験</a>
+            <p></p>
+            <a href="/恐竜ゲーム.html">恐竜ゲーム</a>
+            <p></p>
+            <a href="/乱数生成機能.html">乱数生成機能</a>
+            <p></p>
+            <a href="/Random.js">Random.js</a>
+            <p></p>
+            <a href="/URL を開く.html">URL を開く</a>
+            <p></p>
+            <a href="/Classi 検索.html">Classi検索</a>
+            <p></p>
+            <a href="/Scratch ユーザー名検索.html">Scratch ユーザー名検索</a>
+            <p></p>
+            <a href="/Scratch 作品・スタジオ検索.html">Scratch 作品・スタジオ検索</a>
+            <p></p>
+            <a href="/Google 検索.html">Google検索</a>
+            <p></p>
+            <a href="/Google 翻訳.html">Google翻訳</a>
+            <p></p>
+            <a href="/Google 翻訳データベース.js">Google 翻訳データベース</a>
+            <p></p>
+            <a href="/URLパラメーター試験用.html">URLパラメーター試験用</a>
+            <p></p>
+            <a href="/sitemap.xml">sitemap.xml</a>
+            <p></p>
+            <a href="/html表示.html">HTML表示</a>
+            <p></p>
+            <a href="/カラーピッカー実験用.css">カラーピッカー実験用.css</a>
+            <p></p>
+            <a href="/テキスト表示.html">テキスト表示</a>
+            <p></p>
+            <a href="/フォント変更ツール.html">フォント変更ツール</a>
+            <p></p>
+            <a href="/規制.html">規制</a>
+            <p></p>
+            <a href="/規制2.html">規制2</a>
+            <p></p>
+            <a href="/f××k cliker.html">f××k clicker.html</a>
+            <p></p>
+            <a href="/実験用.html">実験用</a>
+            <p></p>
+            <a href="/window.history.html">window.history.html</a>
+            <p></p>
+            <a href="/全画面表示実験.html">全画面表示実験</a>
+            <p></p>
+            <a href="/上書き保存（Gemini版）.html">上書き保存（Gemini版）</a>
+            <p></p>
+            <a href="/カーソルの形.html">カーソルの形</a>
+            <p></p>
+            <a href="/カラーモード実験.html">カラーモード実験</a>
+            <p></p>
+            <a href="/数式エディター.html">数式エディター</a>
+            <p></p>
+            <a href="/ダークモード適用.html">ダークモード適用.html</a>
+            <p></p>
+            <a href="/コメント.html">コメント</a>
+            <p></p>
+            <a href="/codepre.css">codepre.css</a>
+            <p></p>
+            <a href="/dark codepre.css">codepre.css(ダークモード版)</a>
+            <p></p>
+            <a href="/title.html">title.html</a>
+            <p></p>
+            <a href="/README.md">README.md</a>
+            <p></p>
+            <a href="https://shizukani-cp.github.io/" target="_blank" rel="noopener noreferrer">[外部リンク・友達のサイト] https://shizukani-cp.github.io</a>
+            <p></p>
+            <!--<a href="https://sites.google.com/shibaurafzk.com/chuuichioka" target="_blank" rel="noopener noreferrer">[外部リンク・公式] Google サイト</a>
+            <p></p>-->
+            <a href="https://scratch.mit.edu/users/E24028" target="_blank" rel="noopener noreferrer">[外部リンク・公式] Scratch</a>
+            <p></p>
+            <a href="https://drive.google.com/drive/folders/1lORDLlpDqBD5nbH0IGqGFwf-kFgn0KFG" target="_blank" rel="noopener noreferrer">[外部リンク・公式] Geminiとの会話 - Googleドライブ</a>
+            <p></p>
+            <a href="https://drive.google.com/drive/folders/1_ZJl3ctbm0jCVqrEfVMZ8P6_VObYaj_x" target="_blank" rel="noopener noreferrer">[外部リンク・公式] Gemini Gems - Googleドライブ</a>
+            <p></p>
+            <a href="https://github.com/E24028/E24028.github.io" target="_blank" rel="noopener noreferrer">[外部リンク・公式] このページを編集</a>
+            <p></p>
+            <a href="/index.html">index.html</a>
+            <p></p>
+            <a href="/index2.html">index2.html</a>
+            <p></p>
+            <a href="/index3.html">index3.html</a>
+            <p></p>
+            <span style="font-size: 2em;">ウィンドウ履歴の操作：</span>
+            <button class="button" onclick="windowHistory(1)">次へ</button>
+            <button class="button" onclick="windowHistory(-1)">戻る</button>
+            <p></p>
+            <button id="colorMode" class="button" onclick="toggleColor(true)" style="width: 500px;">ダークモードに切り替え</button>
+        </div>
+        <div id="RightBox" style="width: 0%; display: none;">
+            <script
+                src="https://giscus.app/client.js"
+                data-repo="E24028/E24028.github.io"
+                data-repo-id="R_kgDOPzb9aQ"
+                data-category="Announcements"
+                data-category-id="DIC_kwDOPzb9ac4CvypU"
+                data-mapping="pathname"
+                data-strict="0"
+                data-reactions-enabled="1"
+                data-emit-metadata="0"
+                data-input-position="bottom"
+                data-theme="light"
+                data-lang="ja"
+                crossorigin="anonymous"
+                async>
+            </script>
+        </div>
+    </div>
+</div>
+<div id="modalArea" style="display: none;">
+    <div class="inners">
+        <h1>ページを更新しますか？</h1>
+        <div>
+            <span>ページの最新版が検出されました。キャッシュを更新しますか？</span>
+        </div>
+        <p>
+            <button onclick="closeModal(true)">更新</button>
+            <button onclick="closeModal(false)">キャンセル</button>
+        </p>
     </div>
 </div>
 
 <script src="https://e24028.github.io/javascript.js"></script>
 <script>
 let root = q('html');
-let LeftBox = document.getElementById('LeftBox');
-let RightBox = document.getElementById('RightBox');
-let button = document.getElementById('button');
-let colorMode = s('colorMode');
 let CSS = s('CSS');
-let zoom = s('zoom');
+let app = s('app');
+let button = s('button');
+let LeftBox = s('LeftBox');
+let RightBox = s('RightBox');
 let zoomSlider = s('zoomSlider');
+let zoom = s('zoom');
 let checkBox = s('checkBox');
+let colorMode = s('colorMode');
+let modalArea = s('modalArea');
+
+function loadURL()
+{
+    checkBox.checked = (getParams2('ダウンロード') === 'true');
+    zoomSlider.value = getParams2('zoom') || 70;
+    Zoom();
+    toggleSideBar(getParams2('sideBar') === 'open');
+    toggleColor(getParams2('dark') === 'true');
+    setAds((Number(getParams2('adsId')) || 1) - 1);
+    attr();
+    loadVersion();
+}
 
 function windowHistory(s)
 {
@@ -558,19 +610,6 @@ function Zoom()
     LeftBox.style.zoom = zoomSlider.value + '%';
     zoom.innerText = zoomSlider.value;
     setParams2(['zoom', zoomSlider.value]);
-}
-
-function loadURL()
-{
-    checkBox.checked = (getParams2('ダウンロード') === 'true');
-    zoomSlider.value = getParams2('zoom') || 70;
-    Zoom();
-
-    toggleSideBar(getParams2('sideBar') === 'open');
-    toggleColor(getParams2('dark') === 'true');
-    setAds((Number(getParams2('adsId')) || 1) - 1);
-
-    attr();
 }
 
 function toggleSideBar(isOpen)
@@ -625,12 +664,12 @@ function setAds(index)
     let adsArr = [
         {
             title: 'Smart Workspace',
-            text: 'チャット、かけ算暗算、クイズに、共有管理機能つきのメモ帳も統合！今すぐログイン！インストールも可能！',
+            text: 'チャット、かけ算暗算、クイズに、共有管理機能つきのメモ帳も統合！インストールも可能！今すぐログイン！',
             url: 'SmartWorkspace/'
         },
         {
             title: '漢字「書き」攻略',
-            text: '実施級やお気に入りから問題を選択、漢字を手書きして自動認識！漢字学習の効率を高めよう！インストールも可能！',
+            text: '実施級やお気に入りから問題を選択、漢字を手書きして自動認識！インストールも可能！漢字学習の効率を高めよう！',
             url: '漢字「書き」攻略/'
         },
         {
@@ -655,17 +694,17 @@ function setAds(index)
         },
         {
             title: 'URLパラメーター2（ファイルエディター）',
-            text: 'HTMLプレビュー、自動保存などの機能が付いた、ファイル編集アプリ！',
+            text: 'HTMLプレビュー、自動保存などの機能がついた、普通のファイル編集アプリ。',
             url: 'URLパラメータ2.html'
         },
         {
             title: 'リアルタイム ZIP エディター',
-            text: '.xlsx や .sb3 などの ZIP ファイルを読み込むと、自動で展開されて表示！上書き保存機能付き！',
+            text: '.xlsx や .sb3 などの ZIP ファイルを読み込むと、自動で展開されて表示、編集もできる！上書き保存機能付き！',
             url: 'リアルタイム ZIP エディター.html'
         },
         {
             title: 'ひらがなAAジェネレーター',
-            text: '出力を設定して画像ファイルを読み込むと、『あ』から『し』までのひらがなを敷き詰めて AA を描画！',
+            text: '出力を設定して画像ファイルを読み込むと、ひらがなを長方形で敷き詰めてアスキーアートを描画！',
             url: 'ひらがなAAジェネレーター.html'
         }
     ];
@@ -685,6 +724,43 @@ function setAds(index)
     adBtn2.setAttribute('onclick', `setAds(${fixedIndex + 1})`);
 
     setParams2(['adsId', fixedIndex + 1]);
+}
+
+function loadVersion()
+{
+    // バージョンチェック
+    let version = Number(js.version ? js.version.replace(/v/g, '') : '0');
+
+    if (version < 4.3)
+    {
+        app.setAttribute('inert', '');
+        modalArea.style = '';
+    }
+}
+
+function closeModal(boolean)
+{
+    app.removeAttribute('inert');
+    modalArea.style.display = 'none';
+
+    if (boolean)
+    {
+        // ハード更新
+        if ('serviceWorker' in navigator)
+        {
+            let regs = await navigator.serviceWorker.getRegistrations();
+            await Promise.all(regs.map((reg) => reg.unregister()));
+        }
+
+        if ('caches' in window)
+        {
+            let keys = await caches.keys();
+            await Promise.all(keys.map((key) => caches.delete(key)));
+        }
+
+        location.reload();
+    }
+
 }
 
 function openInNew(urlText)
