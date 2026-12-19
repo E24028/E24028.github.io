@@ -82,7 +82,7 @@ self.addEventListener('fetch',
           // 画面遷移（HTML）なら index.html にフォールバック
           if (request.mode === 'navigate')
           {
-            return caches.match(`/${directory}/index.html`);
+            return (await caches.match(request)) || (await caches.match(`/${directory}/index.html`));
           }
 
           throw new Error('キャッシュが作動してないｗ');
