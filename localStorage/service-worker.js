@@ -2,7 +2,6 @@ let URLS_TO_CACHE = [
   '/localStorage/',
   '/localStorage/index.html',
   '/localStorage/manifest.json',
-  '/localStorage/service-worker.js',
   '/localStorage/favicon.png',
   '/javascript.js'
 ];
