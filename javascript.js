@@ -1,6 +1,6 @@
 let js = {
     version: 'v4.4',
-    lastModified: '2026/12/20 18:15'
+    lastModified: '2026/12/20 18:25'
 };
 
 let DocAPI_1 = 'https://script.google.com/macros/s/AKfycbw9HNyXA1v8FhPQHQulED5OqrUTuiUTymUeKde_-H-0A4UPfTCtcHvm6Csvj6JqjVP7/exec?docId=';
@@ -526,7 +526,7 @@ let callOriginalClearTimeout = (
 window.setTimeout = (
     (handler, timeout = 10, ...args) => {
         let timeoutId = callOriginalSetTimeout(handler, timeout, args);
-        allTimeouts[timeoutId] = new Timeout(timeoutId, handler, Date.now, timeout, args);
+        allTimeouts[timeoutId] = new Timeout(timeoutId, handler, Date.now(), timeout, args);
         return timeoutId;
     }
 );
@@ -1601,7 +1601,7 @@ class Timeout
             finishStr = `あと ${finishTime - nowTime}ms で終了`;
         }
 
-        return `${startsTime} ･ ${finishStr}`;
+        return `${startsStr} ･ ${finishStr}`;
     }
 }
 
