@@ -1,6 +1,6 @@
 let js = {
-    version: 'v4.4',
-    lastModified: '2026/12/20 18:25'
+    version: 'v4.5',
+    lastModified: '2026/12/20 18:35'
 };
 
 let DocAPI_1 = 'https://script.google.com/macros/s/AKfycbw9HNyXA1v8FhPQHQulED5OqrUTuiUTymUeKde_-H-0A4UPfTCtcHvm6Csvj6JqjVP7/exec?docId=';
@@ -1591,12 +1591,12 @@ class Timeout
         let startsStr = `${nowTime - startsTime}ms 前に開始済み`;
         let finishStr = `${nowTime - finishTime}ms 前に終了済み`;
 
-        if (nowTime > startsTime)
+        if (nowTime =< startsTime)
         {
             startsStr = `あと ${startsTime - nowTime}ms で開始`;
         }
 
-        if (nowTime > finishTime)
+        if (nowTime =< finishTime)
         {
             finishStr = `あと ${finishTime - nowTime}ms で終了`;
         }
