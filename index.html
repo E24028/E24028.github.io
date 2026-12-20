@@ -195,6 +195,11 @@ a[download]:focus::after, a[download]:hover::after
     text-align: center;
 }
 
+#modalInner
+{
+     height: calc(100% - 146px);
+}
+
 .inners span
 {
     font-size: 16px;
@@ -556,16 +561,10 @@ a[download]:focus::after, a[download]:hover::after
 </div>
 <div id="modalArea" style="display: none;">
     <div class="inners">
-        <h1>ページを更新しますか？</h1>
-        <div style="height: calc(100% - 146px);">
-            <span>ページの最新版が検出されました：</span>
-            <p></p>
-            <span>バージョン4.4</span>
-            <p></p>
-            <span>ページを更新しますか？キャッシュがすべて更新されます。</span>
-        </div>
+        <h1 id="modalText"></h1>
+        <div id="modalInner"></div>
         <p>
-            <button onclick="closeModal(true)">更新</button>
+            <button onclick="closeModal(true)">OK</button>
             <button onclick="closeModal(false)">キャンセル</button>
         </p>
     </div>
@@ -583,7 +582,10 @@ let zoomSlider = s('zoomSlider');
 let zoom = s('zoom');
 let checkBox = s('checkBox');
 let colorMode = s('colorMode');
+let modalText = s('modalText');
 let modalArea = s('modalArea');
+let modalInner = s('modalInner');
+let modalId = '';
 
 function loadURL()
 {
@@ -641,22 +643,7 @@ function attr()
 {
     if (checkBox.checked)
     {
-        if (confirm('ダウンロード機能をオンにしますか？'))
-        {
-            qAll('a').forEach(
-                (element) => {
-                    element.setAttribute('download', '');
-                }
-            );
-        } else {
-            checkBox.checked = false;
-
-            qAll('a').forEach(
-                (element) => {
-                    element.removeAttribute('download');
-                }
-            );
-        }
+        openModal('ダウンロード機能の確認',`<span>ダウンロード機能をオンにしますか？</span>`, 'download');
     } else {
         qAll('a').forEach(
             (element) => {
@@ -742,10 +729,25 @@ function loadVersion()
 
     if (storageVersion !== js.version)
     {
+        openModal('ページを更新しますか？',
+            `<span>ページの最新版が（${js.version}）が検出されました。</span>
+            <p></p>
+            <span>ページを更新しますか？キャッシュがすべて更新されます。`, 'update'
+        );
+
         app.setAttribute('inert', '');
         modalArea.style = '';
         localStorage.setItem('e24028.github.io/version', js.version);
     }
+}
+
+function openModal(modalTitle, innerHTML, newModalId)
+{
+    modalText.innerText = modalTitle;
+    modalInner.innerHTML = innerHTML;
+    app.setAttribute('inert', '');
+    modalArea.style = '';
+    modalId = newModalId;
 }
 
 async function closeModal(boolean)
@@ -753,7 +755,7 @@ async function closeModal(boolean)
     app.removeAttribute('inert');
     modalArea.style.display = 'none';
 
-    if (boolean)
+    if (modalId === 'update' && boolean)
     {
         // ハード更新（キャッシュを消去）
         if ('serviceWorker' in navigator)
@@ -769,6 +771,22 @@ async function closeModal(boolean)
         }
 
         location.reload();
+    } else if (modalId === 'download') {
+        if (boolean) {
+            qAll('a').forEach(
+                (element) => {
+                    element.setAttribute('download', '');
+                }
+            );
+        } else {
+            checkBox.checked = false;
+    
+            qAll('a').forEach(
+                (element) => {
+                    element.removeAttribute('download');
+                }
+            );
+        }
     }
 }
 
