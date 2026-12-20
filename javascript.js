@@ -1,6 +1,6 @@
 let js = {
-    version: 'v4.5',
-    lastModified: '2026/12/20 18:35'
+    version: 'v4.4',
+    lastModified: '2026/12/20 18:55'
 };
 
 let DocAPI_1 = 'https://script.google.com/macros/s/AKfycbw9HNyXA1v8FhPQHQulED5OqrUTuiUTymUeKde_-H-0A4UPfTCtcHvm6Csvj6JqjVP7/exec?docId=';
@@ -1567,6 +1567,36 @@ class NullPointerException extends TypeError
     }
 }
 
+class Bomb
+{
+    constructor(weight, interval = 10)
+    {
+        this.weight = weight;
+        this.interval = interval;
+    }
+
+    async explode(onTickMessage, onExplodedMessage)
+    {
+        await new Promise(
+            () => {
+                setTimeout(
+                    () => {
+                        console.log(onTickMessage || '💣爆弾を爆破中...');
+                    }, interval
+                );
+            }
+        );
+
+        let blast = {
+            weight: this.weight,
+            message: onExplodedMessage || `🎉💣ﾄﾞｯｶｰｰｰﾝ💥：${this.weight}kgの爆弾が、${this.interval / 1000}秒で爆発しました。`,
+            explodedAt: Date.now()
+        };
+
+        return blast;
+    }
+}
+
 class Timeout
 {
     constructor(id, func, timeNum, interval, argsArr)
@@ -1588,17 +1618,17 @@ class Timeout
         let nowTime = Date.now();
         let startsTime = this.startsTime;
         let finishTime = this.startsTime + this.interval;
-        let startsStr = `${nowTime - startsTime}ms 前に開始済み`;
-        let finishStr = `${nowTime - finishTime}ms 前に終了済み`;
+        let startsStr = `あと ${startsTime - nowTime}ms で開始`;
+        let finishStr = `あと ${finishTime - nowTime}ms で終了`;
 
-        if (nowTime =< startsTime)
+        if (nowTime > startsTime)
         {
-            startsStr = `あと ${startsTime - nowTime}ms で開始`;
+            startsStr = `${nowTime - startsTime}ms 前に開始済み`;
         }
 
-        if (nowTime =< finishTime)
+        if (nowTime > finishTime)
         {
-            finishStr = `あと ${finishTime - nowTime}ms で終了`;
+            finishStr = `${nowTime - finishTime}ms 前に終了済み`;
         }
 
         return `${startsStr} ･ ${finishStr}`;
