@@ -1,6 +1,6 @@
 let js = {
     version: 'v4.5',
-    lastModified: '2026/12/20 11:45'
+    lastModified: '2026/12/20 18:00'
 };
 
 let DocAPI_1 = 'https://script.google.com/macros/s/AKfycbw9HNyXA1v8FhPQHQulED5OqrUTuiUTymUeKde_-H-0A4UPfTCtcHvm6Csvj6JqjVP7/exec?docId=';
@@ -209,6 +209,12 @@ function getRandom2(min, max, count = 1)
     }
 
     return (array.length === 1) ? array[0] : array;
+}
+
+function newRandomKey(length = 5, option = '')
+{
+    let options = Array.from(option || '0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ-_') || [];
+    return options.getRandomElem(length).join('');
 }
 
 function getAllParams(type = 'obj')
@@ -485,6 +491,8 @@ function setFrame(iFrame, html)
             } else if (event.data.type === 'PREVIEW_TITLE') {
                 let pageTitle = event.data.title;
 
+                if (!'title'.byQuery()) return;
+
                 if (pageTitle)
                 {
                     'title'.byQuery().innerText = `${pageTitle} - ${defaultTitle}`;
@@ -504,8 +512,8 @@ let originalSetTimeout = window.setTimeout.bind(window);
 let originalClearTimeout = window.clearTimeout.bind(window);
 
 let callOriginalSetTimeout = (
-    (handler, timeout, args) => {
-        return originalSetTimeout(handler, timeout, ...args);
+    (handler, timeout, argsArr) => {
+        return originalSetTimeout(handler, timeout, ...argsArr);
     }
 );
 
@@ -518,13 +526,7 @@ let callOriginalClearTimeout = (
 window.setTimeout = (
     (handler, timeout = 10, ...args) => {
         let timeoutId = callOriginalSetTimeout(handler, timeout, args);
-
-        allTimeouts[timeoutId] = {
-            func: handler,
-            timeout: timeout,
-            args: [...args],
-        };
-
+        allTimeouts[timeoutId] = new Timeout(timeoutId, handler, Date.now, timeout, args);
         return timeoutId;
     }
 );
@@ -554,7 +556,7 @@ setProperty(String, 'encode',
     function() {
         // 全ての文字を encodeMap に基づいて置換、なければ encodeURIComponent
         return Array.from(this).map(
-            char => {
+            (char) => {
                 return encodeMap.searchKey(char) || encodeURIComponent(char);
             }
         ).join('');
@@ -577,8 +579,8 @@ setProperty(String, 'toBraille',
             value = '';
         } else {
             value = string.split(' ').map(
-                (Str) => {
-                    const charCode = 0x2800 + parseInt(Str, 16);
+                (str) => {
+                    const charCode = 0x2800 + parseInt(str, 16);
                     return String.fromCharCode(charCode);
                 }
             ).join('');
@@ -1540,7 +1542,7 @@ setProperty(HTMLInputElement, 'setSelection',
     }
 );
 
-// カスタムクラス／幾何学図形シミュレーション
+// カスタムクラス（幾何学図形シミュレーション含め）
 class Typeof extends Array
 {
     constructor(argument)
@@ -1554,10 +1556,52 @@ class Typeof extends Array
     }
 }
 
-class NullPointerException extends TypeError {
-    constructor(message = 'ぬるぽ！ｶﾞｯ！') {
+class NullPointerException extends TypeError
+{
+    constructor(message = 'ぬるぽ！ｶﾞｯ！')
+    {
         super(message);
+
+        // Cannot read properties of null (reading 'toString')
         this.name = 'NullPointerException';
+    }
+}
+
+class TimeOut
+{
+    constructor(id, func, timeNum, interval, argsArr)
+    {
+        this.id = id;
+        this.func = func;
+        this.startsTime = timeNum;
+        this.interval = interval;
+        this.args = argsArr;
+    }
+
+    toString()
+    {
+        return `タイマー（ID：${this.id} ･ ${this.status}）`;
+    }
+
+    get status()
+    {
+        let nowTime = Date.now();
+        let startTime = this.startsTime;
+        let finishTime = this.startsTime + this.interval;
+        let startsStr = `${nowTime - startsTime}ms 前`;
+        let finishStr = `${nowTime - finishTime}ms 前`;
+
+        if (nowTime > startsTime)
+        {
+            startsStr = `あと ${startsTime - nowTime}ms 後`;
+        }
+
+        if (nowTime > finishTime)
+        {
+            finishStr = `あと ${finishTime - nowTime}ms 後`;
+        }
+
+        return `${startsTime}に開始済み ･ ${finishStr}に終了`;
     }
 }
 
@@ -1604,10 +1648,10 @@ class Line
 
     toString()
     {
-        return this.get直線式().toString();
+        return this.直線式.toString();
     }
 
-    get長さ()
+    get 長さ()
     {
         let [x1, y1] = this.p1;
         let [x2, y2] = this.p2;
@@ -1617,7 +1661,7 @@ class Line
         return Math.sqrt((xDiff * xDiff) + (yDiff * yDiff));
     }
 
-    get中心()
+    get 中心()
     {
         let [x1, y1] = this.p1;
         let [x2, y2] = this.p2;
@@ -1627,7 +1671,7 @@ class Line
         return new Point(xPos, yPos, 'M');
     }
 
-    get直線式()
+    get 直線式()
     {
         let [x1, y1] = this.p1;
         let [x2, y2] = this.p2;
@@ -1644,7 +1688,7 @@ class Line
         return new Formula(0, a, b, this.customName);
     }
 
-    get分点(num1 = 0, num2 = 0)
+    分点(num1 = 0, num2 = 0)
     {
         let [x1, y1] = this.p1;
         let [x2, y2] = this.p2;
@@ -1676,7 +1720,7 @@ class Angle
         return this.get角度();
     }
 
-    get角度()
+    get 角度
     {
         let [x1, y1] = this.p1;
         let [xd, yd] = this.center;
@@ -1722,7 +1766,7 @@ class Triangle
         return (Math.abs(area2) < 1e-9);
     }
 
-    get垂心()
+    get 垂心()
     {
         let [x1, y1] = this.p1;
         let [x2, y2] = this.p2;
@@ -1748,7 +1792,7 @@ class Triangle
         return new Point(xPos, yPos, 'H');
     }
 
-    get重心()
+    get 重心()
     {
         let [x1, y1] = this.p1;
         let [x2, y2] = this.p2;
@@ -1765,7 +1809,7 @@ class Triangle
         return new Point(xPos, yPos, 'O');
     }
 
-    getAll角()
+    get 角()
     {
         return [
             new Angle(this.p1, this.p2, this.p3),
@@ -1774,7 +1818,7 @@ class Triangle
         ];
     }
 
-    getAll辺()
+    get 辺()
     {
         return [
             new Line(this.p1, this.p2),
@@ -1783,14 +1827,14 @@ class Triangle
         ];
     }
 
-    getAll点()
+    get 点()
     {
         return [this.p1, this.p2, this.p3];
     }
 
-    get面積()
+    get 面積()
     {
-        let [L1, L2, L3] = this.getAll辺().map((line) => line.get長さ());
+        let [L1, L2, L3] = this.辺.map((line) => line.長さ);
 
         if (isLine)
         {
