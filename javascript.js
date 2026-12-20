@@ -1,6 +1,6 @@
 let js = {
     version: 'v4.4',
-    lastModified: '2026/12/20 18:55'
+    lastModified: '2026/12/20 19:05'
 };
 
 let DocAPI_1 = 'https://script.google.com/macros/s/AKfycbw9HNyXA1v8FhPQHQulED5OqrUTuiUTymUeKde_-H-0A4UPfTCtcHvm6Csvj6JqjVP7/exec?docId=';
@@ -524,9 +524,9 @@ let callOriginalClearTimeout = (
 );
 
 window.setTimeout = (
-    (handler, timeout = 10, ...args) => {
-        let timeoutId = callOriginalSetTimeout(handler, timeout, args);
-        allTimeouts[timeoutId] = new Timeout(timeoutId, handler, Date.now(), timeout, args);
+    (func, interval = 10, ...args) => {
+        let timeoutId = callOriginalSetTimeout(func, interval, args);
+        allTimeouts[timeoutId] = new Timeout(timeoutId, func, Date.now(), interval, args);
         return timeoutId;
     }
 );
@@ -1569,29 +1569,31 @@ class NullPointerException extends TypeError
 
 class Bomb
 {
-    constructor(weight, interval = 10)
+    constructor(weight)
     {
         this.weight = weight;
-        this.interval = interval;
+        console.log(`${weight}kgの爆弾を生成しました。`);
     }
 
-    async explode(onTickMessage, onExplodedMessage)
+    async explode(interval = 10, onTickMessage, onExplodedMessage)
     {
+        console.log(onTickMessage || '💣爆弾を爆破中...');
+
+        let blast = {
+            weight: this.weight,
+            message: '🎉💣ﾄﾞｯｶｰｰｰﾝ💥：' + (onExplodedMessage || `${this.weight}kgの爆弾が、${interval / 1000}秒で爆発しました。`),
+            explodedAt: Date.now()
+        };
+
         await new Promise(
             () => {
                 setTimeout(
                     () => {
-                        console.log(onTickMessage || '💣爆弾を爆破中...');
+                        console.log(blast.message);
                     }, interval
                 );
             }
         );
-
-        let blast = {
-            weight: this.weight,
-            message: onExplodedMessage || `🎉💣ﾄﾞｯｶｰｰｰﾝ💥：${this.weight}kgの爆弾が、${this.interval / 1000}秒で爆発しました。`,
-            explodedAt: Date.now()
-        };
 
         return blast;
     }
@@ -1599,7 +1601,7 @@ class Bomb
 
 class Timeout
 {
-    constructor(id, func, timeNum, interval, argsArr)
+    constructor(id, func, timeNum, interval = 10, argsArr)
     {
         this.id = id;
         this.func = func;
