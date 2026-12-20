@@ -560,9 +560,9 @@ a[download]:focus::after, a[download]:hover::after
         <div style="height: calc(100% - 146px);">
             <span>ページの最新版が検出されました：</span>
             <p></p>
-            <span>バージョン4.3</span>
+            <span>バージョン4.4</span>
             <p></p>
-            <span>キャッシュを更新しますか？</span>
+            <span>ページを更新しますか？</span>
         </div>
         <p>
             <button onclick="closeModal(true)">更新</button>
@@ -738,12 +738,16 @@ function setAds(index)
 function loadVersion()
 {
     // バージョンチェック
+    let storageVersion = localStorage.getItem('e24028.github.io/version');
+    storageVersion = Number(storageVersion ? storageVersion.replace(/v/g, '') : '0');
+
     let version = Number(js.version ? js.version.replace(/v/g, '') : '0');
 
-    if (version < 4.3)
+    if (storageVersion < version)
     {
         app.setAttribute('inert', '');
         modalArea.style = '';
+        localStorage.setItem('e24028.github.io/version', 'v4.4');
     }
 }
 
@@ -767,9 +771,14 @@ async function closeModal(boolean)
             await Promise.all(keys.map((key) => caches.delete(key)));
         }
 
-        location.reload();
-    }
+        history.replaceState('/Update.html', null, redirect);
 
+        setTimeout(
+            () => {
+                location.reload();
+            }, 800
+        );
+    }
 }
 
 function openInNew(urlText)
