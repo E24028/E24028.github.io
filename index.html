@@ -562,7 +562,7 @@ a[download]:focus::after, a[download]:hover::after
             <p></p>
             <span>バージョン4.4</span>
             <p></p>
-            <span>ページを更新しますか？</span>
+            <span>ページを更新しますか？キャッシュがすべて更新されます。</span>
         </div>
         <p>
             <button onclick="closeModal(true)">更新</button>
@@ -738,16 +738,13 @@ function setAds(index)
 function loadVersion()
 {
     // バージョンチェック
-    let storageVersion = localStorage.getItem('e24028.github.io/version');
-    storageVersion = Number(storageVersion ? storageVersion.replace(/v/g, '') : '0');
+    let storageVersion = localStorage.getItem('e24028.github.io/version') || 'v1.0';
 
-    let version = Number(js.version ? js.version.replace(/v/g, '') : '0');
-
-    if (storageVersion < version)
+    if (storageVersion !== js.version)
     {
         app.setAttribute('inert', '');
         modalArea.style = '';
-        localStorage.setItem('e24028.github.io/version', 'v4.4');
+        localStorage.setItem('e24028.github.io/version', js.version);
     }
 }
 
@@ -758,7 +755,7 @@ async function closeModal(boolean)
 
     if (boolean)
     {
-        // ハード更新
+        // ハード更新（キャッシュを消去）
         if ('serviceWorker' in navigator)
         {
             let regs = await navigator.serviceWorker.getRegistrations();
@@ -771,13 +768,7 @@ async function closeModal(boolean)
             await Promise.all(keys.map((key) => caches.delete(key)));
         }
 
-        history.replaceState('', null, 'https://e24028.github.io/Update.html');
-
-        setTimeout(
-            () => {
-                location.reload();
-            }, 800
-        );
+        location.reload();
     }
 }
 
