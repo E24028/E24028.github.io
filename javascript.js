@@ -1,12 +1,13 @@
 let js = {
-    version: 'v4.3',
-    lastModified: '2026/12/19 17:10'
+    version: 'v4.4',
+    lastModified: '2026/12/20 11:40'
 };
 
 let DocAPI_1 = 'https://script.google.com/macros/s/AKfycbw9HNyXA1v8FhPQHQulED5OqrUTuiUTymUeKde_-H-0A4UPfTCtcHvm6Csvj6JqjVP7/exec?docId=';
 let DocAPI_2 = 'https://script.google.com/macros/s/AKfycbzp8i6HxGNMibzkK4LH15gEmnvmYWjM2dvCZZin2UXVPBcGw8QGOU91xQZifr4Ea39S/exec?docId=';
 let GroqAPI = 'https://script.google.com/macros/s/AKfycbxf8EyQ2GAhNC5gqlssmqBd-fDXIymbBAvO3pKqU6Pj_x5ucelEKiIeDqZ5nwm9-hOuHg/exec';
 let defaultDocId = decodeURIComponent('%31%33%63%33%31%30%5F%63%6A%69%35%67%53%70%33%30%65%58%30%2D%4B%71%32%68%43%43%53%52%64%52%4F%64%59%6A%61%76%65%5A%68%46%59%4C%44%45');
+let allTimeouts = {};
 
 // エンコードされない文字列
 let encodeMap = {
@@ -498,6 +499,36 @@ function setFrame(iFrame, html)
     return generatedHTML;
 }
 
+// タイムアウト関数を上書き
+function _setTimeout(handler, timeout = 10, ...arguments)
+{
+    let timeoutNum = setTimeout(handler, timeout, ...arguments);
+
+    allTimeouts[timeoutNum] = allTimeouts[timeoutNum] || {
+        func: handler,
+        timeout: timeout,
+        args: [...arguments]
+    };
+
+    return timeoutNum;
+}
+
+function _clearTimeout(id = 0)
+{
+    delete allTimeouts[id];
+    return clearTimeout(id);
+}
+
+function setTimeout(handler, timeout = 10, ...arguments)
+{
+    return _setTimeout(handler, timeout = 10, ...arguments);
+}
+
+function clearTimeout(id)
+{
+    return _clearTimeout(id);
+}
+
 setProperty(String, 'encode',
     function() {
         // 全ての文字を encodeMap に基づいて置換、なければ encodeURIComponent
@@ -895,7 +926,7 @@ setProperty(Array, 'setToStorage',
                         let [key, value] = pair;
                         localStorage.setItem(key, autoJSON(value));
                     } else {
-                        throw new Error(`正しくない値です: ${JSON.stringify(pair)}`);
+                        throw new Error(`正しくない値です：${JSON.stringify(pair)}`);
                     }
                 }
             );
@@ -903,7 +934,7 @@ setProperty(Array, 'setToStorage',
             let [key, value] = this;
             localStorage.setItem(key, autoJSON(value));
         } else {
-            throw new Error(`正しくない値です：${JSON.stringify(pair)}`);
+            throw new Error(`正しくない値です：${JSON.stringify(this)}`);
         }
 
         return localStorage;
@@ -1099,39 +1130,38 @@ setProperty(Object, 'getRandomPair',
 
 setProperty(Object, 'searchKey',
     function(key) {
-        let array = Object.entries(this);
-        let result = '';
-
-        array.forEach(
+        // obj['key'] ／ obj.key
+        let result = Object.entries(this).filter(
             (arr) => {
-                if (arr[0] === key)
-                {
-                    // valueを返す
-                    result = arr[1];
-                }
+                return (arr[0] === key);
             }
         );
 
-        return result || null;
+        return result[0] ? result[0][1] : null;
     }
 );
 
 setProperty(Object, 'searchValue',
     function(value) {
-        let array = Object.entries(this);
-        let result = '';
-
-        array.forEach(
+        let result = Object.entries(this).filter(
             (arr) => {
-                if (arr[1] === value)
-                {
-                    // keyを返す
-                    result = arr[0];
-                }
+                return (arr[1] === value);
             }
         );
 
-        return result || null;
+        return result[0] ? result[0][0] : null;
+    }
+);
+
+setProperty(Object, 'arrayFrom',
+    function() {
+        if (!this.length && typeof this === 'object')
+        {
+            // lengthを賄う
+            this.length = Object.keys(this).length;
+        }
+
+        return Array.from(this);
     }
 );
 
@@ -1316,6 +1346,7 @@ setProperty(HTMLElement, 'showInfo',
             'text-shadow': style.textShadow,
             'top': style.top,
             'transform': style.transform,
+            'transition': style.transition,
             'width': style.width
         };
 
@@ -1488,7 +1519,27 @@ setProperty(HTMLInputElement, 'setSelection',
     }
 );
 
-// 幾何学図形シミュレーション
+// カスタムクラス／幾何学図形シミュレーション
+class Typeof extends Array
+{
+    constructor(argument)
+    {
+        return Array.from(typeof argument);
+    }
+
+    toString()
+    {
+        return this.join('');
+    }
+}
+
+class NullPointerException extends TypeError {
+    constructor(message = 'ぬるぽ！ｶﾞｯ！') {
+        super(message);
+        this.name = 'NullPointerException';
+    }
+}
+
 class Space extends Array
 {
     constructor(...elements)
@@ -1638,7 +1689,7 @@ class Triangle
         return `三角形[[${this.p1}], [${this.p2}], [${this.p3}]]`;
     }
 
-    isLine()
+    get isLine()
     {
         let [x1, y1] = this.p1;
         let [x2, y2] = this.p2;
@@ -1656,7 +1707,7 @@ class Triangle
         let [x2, y2] = this.p2;
         let [x3, y3] = this.p3;
 
-        if (isLine)
+        if (this.isLine)
         {
             throw new Error("直線です。");
         }
@@ -1682,7 +1733,7 @@ class Triangle
         let [x2, y2] = this.p2;
         let [x3, y3] = this.p3;
 
-        if (isLine)
+        if (this.isLine)
         {
             throw new Error("直線です。");
         }
