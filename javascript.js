@@ -1,6 +1,6 @@
 let js = {
-    version: 'v4.5',
-    lastModified: '2026/12/20 18:00'
+    version: 'v4.6',
+    lastModified: '2026/12/20 18:05'
 };
 
 let DocAPI_1 = 'https://script.google.com/macros/s/AKfycbw9HNyXA1v8FhPQHQulED5OqrUTuiUTymUeKde_-H-0A4UPfTCtcHvm6Csvj6JqjVP7/exec?docId=';
@@ -1588,20 +1588,20 @@ class TimeOut
         let nowTime = Date.now();
         let startTime = this.startsTime;
         let finishTime = this.startsTime + this.interval;
-        let startsStr = `${nowTime - startsTime}ms 前`;
-        let finishStr = `${nowTime - finishTime}ms 前`;
+        let startsStr = `${nowTime - startsTime}ms 前に開始済み`;
+        let finishStr = `${nowTime - finishTime}ms 前に終了済み`;
 
         if (nowTime > startsTime)
         {
-            startsStr = `あと ${startsTime - nowTime}ms 後`;
+            startsStr = `あと ${startsTime - nowTime}ms で開始`;
         }
 
         if (nowTime > finishTime)
         {
-            finishStr = `あと ${finishTime - nowTime}ms 後`;
+            finishStr = `あと ${finishTime - nowTime}ms で終了`;
         }
 
-        return `${startsTime}に開始済み ･ ${finishStr}に終了`;
+        return `${startsTime} ･ ${finishStr}`;
     }
 }
 
@@ -1720,7 +1720,7 @@ class Angle
         return this.get角度();
     }
 
-    get 角度
+    get 角度()
     {
         let [x1, y1] = this.p1;
         let [xd, yd] = this.center;
