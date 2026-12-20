@@ -1,6 +1,6 @@
 let js = {
     version: 'v4.4',
-    lastModified: '2026/12/20 19:05'
+    lastModified: '2026/12/20 19:35'
 };
 
 let DocAPI_1 = 'https://script.google.com/macros/s/AKfycbw9HNyXA1v8FhPQHQulED5OqrUTuiUTymUeKde_-H-0A4UPfTCtcHvm6Csvj6JqjVP7/exec?docId=';
@@ -1542,11 +1542,12 @@ setProperty(HTMLInputElement, 'setSelection',
     }
 );
 
-// カスタムクラス（幾何学図形シミュレーション含め）
+// カスタムクラス（＆幾何学図形シミュレーション）
 class Typeof extends Array
 {
     constructor(argument)
     {
+        super();
         return Array.from(typeof argument);
     }
 
@@ -1586,10 +1587,11 @@ class Bomb
         };
 
         await new Promise(
-            () => {
+            (resolve) => {
                 setTimeout(
                     () => {
                         console.log(blast.message);
+                        resolve(blast);
                     }, interval
                 );
             }
@@ -1735,6 +1737,8 @@ class Line
         let yDiff = y2 - y1;
         let x = x1 + (xDiff * percent);
         let y = y1 + (yDiff * percent);
+
+        return new Point(x, y, 'P');
     }
 }
 
@@ -1868,7 +1872,7 @@ class Triangle
     {
         let [L1, L2, L3] = this.辺.map((line) => line.長さ);
 
-        if (isLine)
+        if (this.isLine)
         {
             throw new Error("直線です。");
         }
