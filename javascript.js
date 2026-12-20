@@ -1,6 +1,6 @@
 let js = {
-    version: 'v4.6',
-    lastModified: '2026/12/20 18:05'
+    version: 'v4.4',
+    lastModified: '2026/12/20 18:15'
 };
 
 let DocAPI_1 = 'https://script.google.com/macros/s/AKfycbw9HNyXA1v8FhPQHQulED5OqrUTuiUTymUeKde_-H-0A4UPfTCtcHvm6Csvj6JqjVP7/exec?docId=';
@@ -1567,7 +1567,7 @@ class NullPointerException extends TypeError
     }
 }
 
-class TimeOut
+class Timeout
 {
     constructor(id, func, timeNum, interval, argsArr)
     {
@@ -1586,7 +1586,7 @@ class TimeOut
     get status()
     {
         let nowTime = Date.now();
-        let startTime = this.startsTime;
+        let startsTime = this.startsTime;
         let finishTime = this.startsTime + this.interval;
         let startsStr = `${nowTime - startsTime}ms 前に開始済み`;
         let finishStr = `${nowTime - finishTime}ms 前に終了済み`;
