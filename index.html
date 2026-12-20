@@ -771,7 +771,7 @@ async function closeModal(boolean)
             await Promise.all(keys.map((key) => caches.delete(key)));
         }
 
-        history.replaceState('/Update.html', null, redirect);
+        history.replaceState('', null, 'https://e24028.github.io/Update.html');
 
         setTimeout(
             () => {
