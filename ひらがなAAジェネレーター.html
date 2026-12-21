@@ -284,6 +284,9 @@ async function renderAA()
             canvas.height = height;
             let ctx = canvas.getContext('2d');
 
+            ctx.fillStyle = '#aaaaaa';
+            ctx.fillRect(0, 0, width, height);
+
             // Canvasに縮小描画
             ctx.drawImage(img, 0, 0, width, height);
 
@@ -298,9 +301,9 @@ async function renderAA()
                 for (let x = 0; x < width; x++)
                 {
                     let index = (y * width + x) * 4;
-                    let r = data[index] || ((x + y) % 30);
-                    let g = data[index + 1] || ((x + y) % 30);
-                    let b = data[index + 2] || ((x + y) % 30);
+                    let r = data[index];
+                    let g = data[index + 1];
+                    let b = data[index + 2];
 
                     // グレースケール（輝度）を計算
                     let brightness = (0.299 * r) + (0.587 * g) + (0.114 * b);
