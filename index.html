@@ -655,73 +655,6 @@ function attr()
     setParams2(['ダウンロード', checkBox.checked]);
 }
 
-function setAds(index)
-{
-    let adsArr = [
-        {
-            title: 'Smart Workspace',
-            text: 'チャット、かけ算暗算、クイズに、共有管理機能つきのメモ帳も統合！インストールも可能！今すぐログイン！',
-            url: 'SmartWorkspace/'
-        },
-        {
-            title: '漢字「書き」攻略',
-            text: '実施級やお気に入りから問題を選択、漢字を手書きして自動認識！インストールも可能！漢字学習の効率を高めよう！',
-            url: '漢字「書き」攻略/'
-        },
-        {
-            title: 'AI対話スタジオ',
-            text: 'AIに役割と口調をそれぞれ設定して、AI同士の対話を楽しもう！',
-            url: 'AI対話スタジオ.html'
-        },
-        {
-            title: 'AIクイズスタジオ',
-            text: '出題範囲と問題形式から問題を自動生成、記述は自動採点！暗記シートから読み込み、インストールも可能！',
-            url: 'ai_quiz_studio/'
-        },
-        {
-            title: '暗記シートエディター',
-            text: 'テキストを入力、AIで暗記シートを生成！正解を隠して、ワークシートにも！インストールも可能！',
-            url: 'anki_sheet_editor/'
-        },
-        {
-            title: 'localStorageエディター',
-            text: '散らかったlocalStorageを、フォルダの操作感で一気に整理！インストールも可能！',
-            url: 'localStorage/'
-        },
-        {
-            title: 'URLパラメーター2（ファイルエディター）',
-            text: 'HTMLプレビュー、自動保存などの機能がついた、ファイル編集アプリ！',
-            url: 'URLパラメータ2.html'
-        },
-        {
-            title: 'リアルタイム ZIP エディター',
-            text: '.xlsx や .sb3 などの ZIP ファイルを読み込むと、自動で展開されて表示されて、編集も可能！上書き保存機能付き！',
-            url: 'リアルタイム ZIP エディター.html'
-        },
-        {
-            title: 'ひらがなAAジェネレーター',
-            text: '出力を設定して画像ファイルを読み込むと、ひらがなを長方形に敷き詰めてモノクロ調のアスキーアートを描画！',
-            url: 'ひらがなAAジェネレーター.html'
-        }
-    ];
-
-    let fixedIndex = (index + adsArr.length) % adsArr.length;
-    let adsEntry = adsArr[fixedIndex];
-    let ads = s('ads');
-    let adsText = s('ads-text');
-    let adsSmall = s('ads-small');
-    let adBtn1 = s('adBtn1');
-    let adBtn2 = s('adBtn2');
-
-    adsSmall.innerText = `広告（${fixedIndex + 1} / ${adsArr.length}）･ ${adsEntry.title}`;
-    adsText.innerText = adsEntry.text;
-    ads.setAttribute('onclick', `openInNew('${adsEntry.url}')`);
-    adBtn1.setAttribute('onclick', `setAds(${fixedIndex - 1})`);
-    adBtn2.setAttribute('onclick', `setAds(${fixedIndex + 1})`);
-
-    setParams2(['adsId', fixedIndex + 1]);
-}
-
 function loadVersion()
 {
     // バージョンチェック
@@ -788,6 +721,88 @@ async function closeModal(boolean)
             );
         }
     }
+}
+
+function setAds(index)
+{
+    let adsArr = [
+        {
+            title: 'Smart Workspace',
+            text: 'チャット、かけ算暗算、クイズに、共有管理機能つきのメモ帳も統合！インストールも可能！今すぐログイン！',
+            url: 'SmartWorkspace/'
+        },
+        {
+            title: '漢字「書き」攻略',
+            text: '実施級やお気に入りから問題を選択、漢字を手書きして自動認識！インストールも可能！漢字学習の効率を高めよう！',
+            url: '漢字「書き」攻略/'
+        },
+        {
+            title: 'AI対話スタジオ',
+            text: 'AIに役割と口調をそれぞれ設定して、AI同士の対話を楽しもう！',
+            url: 'AI対話スタジオ.html'
+        },
+        {
+            title: 'AIクイズスタジオ',
+            text: '出題範囲と問題形式から問題を自動生成、記述は自動採点！暗記シートからの読み込み、インストールも可能！',
+            url: 'ai_quiz_studio/'
+        },
+        {
+            title: '暗記シートエディター',
+            text: 'テキストを入力するだけで、AIが暗記シートを生成！正解を隠せば、ワークシートにも！インストールも可能！',
+            url: 'anki_sheet_editor/'
+        },
+        {
+            title: 'localStorageエディター',
+            text: '散らかったlocalStorageを、フォルダ感覚で一気に整理！インストールも可能！',
+            url: 'localStorage/'
+        },
+        {
+            title: 'URLパラメーター2（ファイルエディター）',
+            text: 'HTMLプレビュー、自動保存などの機能を備えた、ファイル編集アプリ！',
+            url: 'URLパラメータ2.html'
+        },
+        {
+            title: '置き換え2',
+            text: '検索対象と置き換えペアを入力すると、置き換え結果を自動でプレビュー表示！',
+            url: '置き換え2.html'
+        },
+        {
+            title: '暗号化',
+            text: '文字コードとUnicode点字を紐づけて、点字暗号を作成！',
+            url: '暗号化.html'
+        },
+        {
+            title: 'ハイライトエディター',
+            text: 'HTMLなどのコードを入力してカスタムルールを編集すると、コードブロックの見た目をカスタマイズできる！',
+            url: 'highlight_editor.html'
+        },
+        {
+            title: 'リアルタイム ZIP エディター',
+            text: '.xlsx や .sb3 などの ZIP ファイルを読み込むと、自動で展開されて、編集も可能！上書き保存機能付き！',
+            url: 'リアルタイム ZIP エディター.html'
+        },
+        {
+            title: 'ひらがなAAジェネレーター',
+            text: '出力を設定して画像ファイルを読み込むと、ひらがなを長方形に敷き詰めてモノクロ調のアスキーアートを描画！',
+            url: 'ひらがなAAジェネレーター.html'
+        }
+    ];
+
+    let fixedIndex = (index + adsArr.length) % adsArr.length;
+    let adsEntry = adsArr[fixedIndex];
+    let ads = s('ads');
+    let adsText = s('ads-text');
+    let adsSmall = s('ads-small');
+    let adBtn1 = s('adBtn1');
+    let adBtn2 = s('adBtn2');
+
+    adsSmall.innerText = `広告（${fixedIndex + 1} / ${adsArr.length}）･ ${adsEntry.title}`;
+    adsText.innerText = adsEntry.text;
+    ads.setAttribute('onclick', `openInNew('${adsEntry.url}')`);
+    adBtn1.setAttribute('onclick', `setAds(${fixedIndex - 1})`);
+    adBtn2.setAttribute('onclick', `setAds(${fixedIndex + 1})`);
+
+    setParams2(['adsId', fixedIndex + 1]);
 }
 
 function openInNew(urlText)
