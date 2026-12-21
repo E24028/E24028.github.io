@@ -1,0 +1,1085 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>激情版 迷探偵コ〇ン『梨色の弾丸』－爆速リニア減速シミュレーター</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://fonts.googleapis.com/icon?family=Material+Icons+Round" rel="stylesheet">
+<style>
+/* Material Icons Round の選択防止 */
+.material-icons-round
+{
+    user-select: none;
+    -webkit-user-select: none;
+    -moz-user-select: none;
+    -ms-user-select: none;
+}
+
+/* 梨色（なしいろ）アクセントとカスタムアニメーション */
+body
+{
+    font-family: "Inter", "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif;
+}
+
+@keyframes pulseWarning
+{
+    0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 45%); }
+    50% { box-shadow: 0 0 0 12px rgba(239, 68, 68, 0%); }
+}
+
+.warning-pulse
+{
+    animation: pulseWarning 1.4s infinite;
+}
+
+.pear-gradient
+{
+    background: linear-gradient(135deg, #d9e08a 0%, #9ab85b 50%, #5c7d3b 100%);
+}
+
+canvas
+{
+    display: block;
+    width: 100%;
+    height: 100%;
+}
+
+/* カスタムスクロールバー（WebKit / Blink） */
+::-webkit-scrollbar
+{
+    width: 8px;
+    height: 8px;
+}
+
+::-webkit-scrollbar-track
+{
+    background: rgba(15, 23, 42, 0.85);
+    border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb
+{
+    background: linear-gradient(180deg, #a3e635 0%, #65a30d 100%);
+    border-radius: 9999px;
+    border: 2px solid rgba(15, 23, 42, 0.85);
+}
+
+::-webkit-scrollbar-thumb:hover
+{
+    background: linear-gradient(180deg, #bef264 0%, #84cc16 100%);
+}
+
+*
+{
+    scrollbar-width: thin;
+    scrollbar-color: #84cc16 rgba(15, 23, 42, 0.85);
+    transition: all 0.3s ease !important;
+}
+</style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col overflow-x-hidden">
+<!-- ヘッダー -->
+<header class="bg-slate-900/90 border-b border-lime-400/30 sticky top-0 z-30 backdrop-blur">
+    <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+            <span class="material-icons-round text-lime-300 text-3xl">train</span>
+            <div>
+                <div class="flex items-center gap-2 flex-wrap">
+                    <span class="text-xs font-bold px-2 py-0.5 rounded bg-lime-400/20 text-lime-300 border border-lime-400/40">激情版：梨色の弾丸</span>
+                    <span id="statusBadge" class="text-xs font-bold px-2 py-0.5 rounded bg-red-500/20 text-red-300 border border-red-500/40 warning-pulse">ハッキング暴走中</span>
+                </div>
+                <h1 class="text-lg sm:text-xl font-extrabold tracking-tight text-white">爆速リニア減速シミュレーター</h1>
+            </div>
+        </div>
+
+        <div class="flex items-center gap-2">
+            <button id="toggleSimBtn" type="button" class="px-4 py-2 rounded-xl bg-lime-400 hover:bg-lime-300 text-slate-950 font-bold text-sm flex items-center gap-1.5 transition active:scale-95">
+                <span class="material-icons-round text-base" id="toggleSimIcon">play_arrow</span>
+                <span id="toggleSimText">シミュレーション開始</span>
+            </button>
+            <button id="resetSimBtn" type="button" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold text-sm flex items-center gap-1 border border-slate-700 transition active:scale-95">
+                <span class="material-icons-round text-base">restart_alt</span>
+                <span>リセット</span>
+            </button>
+        </div>
+    </div>
+</header>
+
+<!-- メインコンテンツ -->
+<main class="flex-1 max-w-7xl w-full mx-auto px-4 py-5 space-y-5">
+    <!-- 路線インジケーター（中根線・北中線・横上線） -->
+    <section class="bg-slate-900/80 border border-slate-800 rounded-2xl p-4 shadow-lg">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div class="flex items-center gap-2 text-sm font-bold text-slate-200">
+                <span class="material-icons-round text-amber-400">alt_route</span>
+                <span>路線状況（中根国際空港 → 新横山 → 小梨駅［待避線］ → 埼田国際空港）</span>
+            </div>
+            <div class="flex flex-wrap items-center gap-3 text-xs text-slate-400">
+                <div>
+                    <span>※ 残り時間：</span>
+                    <span id="timerText" class="text-amber-300 font-mono font-bold">10：00</span>
+                </div>
+                <div>
+                    <span>／ 残距離：</span>
+                    <span id="remainingDistText" class="text-lime-300 font-mono font-bold">72.0 km</span>
+                    <span>／ 目標：小梨駅（130〜134 km）</span>
+                </div>
+            </div>
+        </div>
+        <!-- 停車駅（白背景ハイライト）メインバー -->
+        <div id="stopStationBar" class="flex items-center gap-2 overflow-x-auto pb-1"></div>
+    </section>
+
+    <!-- メーター群 -->
+    <section class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
+            <div class="flex items-center justify-between text-xs text-slate-400 mb-1">
+                <span>現在速度</span>
+                <span class="material-icons-round text-red-400 text-base">speed</span>
+            </div>
+            <div class="flex items-baseline gap-1">
+                <span id="speedValue" class="text-3xl font-black font-mono text-red-400">600.0</span>
+                <span class="text-xs text-slate-400">km/h</span>
+            </div>
+            <div class="mt-2 h-2 bg-slate-800 rounded-full overflow-hidden">
+                <div id="speedBar" class="h-full bg-gradient-to-r from-lime-400 via-amber-400 to-red-500 transition-all duration-150" style="width: 100%;"></div>
+            </div>
+        </div>
+
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
+            <div class="flex items-center justify-between text-xs text-slate-400 mb-1">
+                <span>待避線 落ち葉掃除率</span>
+                <span class="material-icons-round text-lime-400 text-base">cleaning_services</span>
+            </div>
+            <div class="flex items-baseline gap-1">
+                <span id="leafValue" class="text-3xl font-black font-mono text-lime-300">12</span>
+                <span class="text-xs text-slate-400">%</span>
+            </div>
+            <div class="mt-2 h-2 bg-slate-800 rounded-full overflow-hidden">
+                <div id="leafBar" class="h-full bg-lime-400 transition-all duration-150" style="width: 12%;"></div>
+            </div>
+        </div>
+
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
+            <div class="flex items-center justify-between text-xs text-slate-400 mb-1">
+                <span>サッカーボール耐久</span>
+                <span class="material-icons-round text-sky-400 text-base">sports_soccer</span>
+            </div>
+            <div class="flex items-baseline gap-1">
+                <span id="ballValue" class="text-3xl font-black font-mono text-sky-300">100</span>
+                <span class="text-xs text-slate-400">%</span>
+            </div>
+            <div class="mt-2 h-2 bg-slate-800 rounded-full overflow-hidden">
+                <div id="ballBar" class="h-full bg-sky-400 transition-all duration-150" style="width: 100%;"></div>
+            </div>
+        </div>
+
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
+            <div class="flex items-center justify-between text-xs text-slate-400 mb-1">
+                <span>梨パフェ安全度</span>
+                <span class="material-icons-round text-amber-300 text-base">verified_user</span>
+            </div>
+            <div class="flex items-baseline gap-1">
+                <span id="safetyValue" class="text-3xl font-black font-mono text-amber-300">100</span>
+                <span class="text-xs text-slate-400">%</span>
+            </div>
+            <div class="mt-2 h-2 bg-slate-800 rounded-full overflow-hidden">
+                <div id="safetyBar" class="h-full bg-amber-300 transition-all duration-150" style="width: 100%;"></div>
+            </div>
+        </div>
+    </section>
+
+    <!-- キャンバス＆操作パネル -->
+    <section class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+        <!-- シミュレーション描画領域 -->
+        <div class="lg:col-span-2 bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden shadow-xl flex flex-col">
+            <div class="px-4 py-2.5 bg-slate-950/70 border-b border-slate-800 flex items-center justify-between text-xs">
+                <span class="font-bold text-lime-300 flex items-center gap-1.5">
+                    <span class="material-icons-round text-sm">radar</span>
+                    <span>リニア周辺ビュー</span>
+                </span>
+                <span id="phaseLabel" class="text-slate-300 font-mono">PHASE：暴走検知</span>
+            </div>
+            <div class="relative w-full h-72 sm:h-80 bg-slate-950">
+                <canvas id="simCanvas"></canvas>
+            </div>
+            <!-- メッセージボックス（alert代替） -->
+            <div id="messageBox" class="px-4 py-3 bg-lime-950/40 border-t border-lime-500/30 text-xs sm:text-sm text-lime-200 flex items-start gap-2">
+                <span class="material-icons-round text-lime-300 text-base mt-0.5">campaign</span>
+                <span id="messageText">コ〇ン「新横山を通過した！平次、小梨駅待避線の落ち葉を掃除してくれ！パラシュートと巨大サッカーボールで減速＆浮上するぞ！」</span>
+            </div>
+        </div>
+
+        <!-- コントロールパネル -->
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-4 shadow-xl">
+            <h2 class="text-sm font-bold text-white flex items-center gap-1.5 border-b border-slate-800 pb-2">
+                <span class="material-icons-round text-lime-400 text-base">tune</span>
+                <span>減速・着地コントロール</span>
+            </h2>
+
+            <!-- パラシュート展開 -->
+            <div>
+                <div class="flex justify-between text-xs mb-1">
+                    <span class="text-slate-300 font-semibold">制動パラシュート展開率</span>
+                    <span id="paraLabel" class="font-mono text-lime-300">20%</span>
+                </div>
+                <input id="paraSlider" type="range" min="0" max="100" value="20" class="w-full accent-lime-400 cursor-pointer">
+            </div>
+
+            <!-- 巨大サッカーボール射出 -->
+            <button id="soccerBtn" type="button" class="w-full py-3 px-4 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/50 text-sky-200 font-bold text-sm flex items-center justify-center gap-2 transition active:scale-95">
+                <span class="material-icons-round">sports_soccer</span>
+                <span>巨大サッカーボールで逆噴射減速</span>
+            </button>
+
+            <!-- 平次＆和葉の落ち葉掃除 -->
+            <button id="sweepBtn" type="button" class="w-full py-3 px-4 rounded-xl pear-gradient hover:brightness-110 text-slate-950 font-extrabold text-sm flex items-center justify-center gap-2 transition active:scale-95 shadow">
+                <span class="material-icons-round">eco</span>
+                <span>平次＆和葉：落ち葉掃除ブースト（梨パフェパワー）</span>
+            </button>
+
+            <!-- 高架から待避線へ浮上着地 -->
+            <button id="transferBtn" type="button" class="w-full py-3 px-4 rounded-xl bg-amber-400/20 hover:bg-amber-400/30 border border-amber-300/60 text-amber-200 font-bold text-sm flex items-center justify-center gap-2 transition active:scale-95">
+                <span class="material-icons-round">flight_land</span>
+                <span>待避線へ浮上着地トライ</span>
+            </button>
+
+            <!-- 通信ログコピー -->
+            <div class="pt-2 border-t border-slate-800 flex items-center justify-between gap-2">
+                <span class="text-[11px] text-slate-400">※ 一般客を巻き込まないよう注意</span>
+                <button id="copyLogBtn" type="button" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-slate-200 flex items-center gap-1 border border-slate-700">
+                    <span class="material-icons-round text-sm">content_copy</span>
+                    <span>ログ複製</span>
+                </button>
+            </div>
+        </div>
+    </section>
+
+    <!-- 通信・実況ログ -->
+    <section class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
+        <div class="flex items-center justify-between mb-2">
+            <h3 class="text-sm font-bold text-slate-200 flex items-center gap-1.5">
+                <span class="material-icons-round text-lime-400 text-base">forum</span>
+                <span>車内アナウンス＆現場通信ログ</span>
+            </h3>
+            <span id="logCount" class="text-xs font-mono text-slate-400">0 件</span>
+        </div>
+        <div id="logList" class="space-y-1.5 max-h-44 overflow-y-auto text-xs font-mono pr-1"></div>
+    </section>
+</main>
+
+<script>
+/* =====================================================================
+    路線データ（北中・横上線2.png に基づく全駅配置）
+    ===================================================================== */
+let STATIONS = [
+    { code: "YN01", name: "中根国際空港", dist: 0, min: 0, isStop: true },
+    { code: "YN02", name: "北根", dist: 8, min: 2 },
+    { code: "YN03", name: "南野", dist: 16, min: 4, isStop: true },
+    { code: "YN04", name: "中木", dist: 24, min: 6 },
+    { code: "YN05/YK01", name: "森中", dist: 32, min: 8, isStop: true },
+    { code: "YK02", name: "川下", dist: 39, min: 10 },
+    { code: "YK03", name: "波原", dist: 46, min: 12 },
+    { code: "YK04", name: "長赤", dist: 53, min: 13 },
+    { code: "YK05", name: "新横山", dist: 60, min: 15, isStop: true },
+    { code: "YK06", name: "北赤", dist: 66, min: 17 },
+    { code: "YK07", name: "横木", dist: 72, min: 18, isStop: true },
+    { code: "YK08", name: "南中宿", dist: 78, min: 20 },
+    { code: "YK09", name: "中宿", dist: 84, min: 21 },
+    { code: "YK10", name: "東中宿", dist: 89, min: 23 },
+    { code: "YK11", name: "中鹿", dist: 95, min: 24 },
+    { code: "YK12", name: "品元", dist: 100, min: 25, isStop: true },
+    { code: "YK13", name: "中縄", dist: 105, min: 26 },
+    { code: "YK14", name: "青北", dist: 109, min: 27 },
+    { code: "YK15", name: "棚木", dist: 113, min: 28 },
+    { code: "YK16", name: "石山中", dist: 118, min: 29 },
+    { code: "YK17", name: "上鐘", dist: 123, min: 31 },
+    { code: "YK18/YY01", name: "中山", dist: 128, min: 32, isStop: true },
+    { code: "YY02", name: "小梨（待避線）", dist: 134, min: 33, isSiding: true, isStop: true },
+    { code: "YY03", name: "埼田国際空港", dist: 140, min: 35, isAirport: true, isStop: true }
+];
+
+/* =====================================================================
+    シミュレーション状態管理
+    ===================================================================== */
+let state = {
+    running: false,
+    speed: 600.0,          // km/h
+    distance: 60.0,        // 新横山通過直後からスタート（km）
+    timeLeft: 600.0,       // 小梨駅まであと600秒
+    altitude: 1.0,         // 1.0 = 高架線、0.0 = 待避線着地
+    parachute: 20,         // 0〜100%
+    leafClean: 12,         // 0〜100%
+    ballDurability: 100,   // 0〜100%
+    safety: 100,           // 0〜100%
+    ballCooldown: 0,       // 秒
+    phase: "暴走検知",
+    finished: false,
+    outcome: null,         // "success" | "airport" | "derail"
+    particles: [],
+    logs: []
+};
+
+let lastFrameTime = 0;
+let animFrameId = null;
+
+/* =====================================================================
+    ログ出力＆メッセージボックス更新
+    ===================================================================== */
+function pushLog(tag, message, tone = "info")
+{
+    let now = new Date();
+    let ts = now.toTimeString().slice(0, 8);
+    state.logs.unshift({ ts, tag, message, tone });
+
+    if (state.logs.length > 60)
+    {
+        state.logs.pop();
+    }
+
+    let listEl = document.getElementById("logList");
+    let countEl = document.getElementById("logCount");
+
+    if (countEl)
+    {
+        countEl.textContent = `${state.logs.length} 件`;
+    }
+
+    if (listEl)
+    {
+        listEl.innerHTML = state.logs.map(
+            (item) => {
+                let colorClass = "text-slate-300";
+
+                if (item.tone === "warn")
+                {
+                    colorClass = "text-amber-300";
+                } else if (item.tone === "danger") {
+                    colorClass = "text-red-400";
+                } else if (item.tone === "success") {
+                    colorClass = "text-lime-300";
+                }
+
+                return `<div class="bg-slate-950/70 border border-slate-800/80 rounded-lg px-2.5 py-1.5 ${colorClass}">
+                    <span class="text-slate-500">[${item.ts}]</span>
+                    <span class="font-bold">【${item.tag}】</span>
+                    <span>${item.message}</span>
+                </div>`;
+            }
+        ).join("");
+    }
+}
+
+function setMessage(text, tone = "info")
+{
+    let box = document.getElementById("messageBox");
+    let msg = document.getElementById("messageText");
+
+    if (msg)
+    {
+        msg.textContent = text;
+    }
+
+    if (box)
+    {
+        box.className = "px-4 py-3 border-t text-xs sm:text-sm flex items-start gap-2 ";
+
+        if (tone === "danger")
+        {
+            box.className += "bg-red-950/60 border-red-500/40 text-red-200";
+        } else if (tone === "success") {
+            box.className += "bg-lime-950/60 border-lime-400/50 text-lime-200";
+        } else {
+            box.className += "bg-amber-950/40 border-amber-500/30 text-amber-100";
+        }
+    }
+}
+
+/* =====================================================================
+    路線ストリップ描画
+    ===================================================================== */
+function renderStationStrip()
+{
+    let stopBar = document.getElementById("stopStationBar");
+
+    if (!stopBar)
+    {
+        return;
+    }
+
+    let stops = STATIONS.filter((st) => st.isStop);
+    stopBar.innerHTML = stops.map(
+        (st, idx) => {
+            let nextDist = stops[idx + 1] ? stops[idx + 1].dist : 120;
+            let isCurrent = state.distance >= st.dist && state.distance < nextDist;
+            let ringClass = isCurrent ? "ring-2 ring-lime-400" : "";
+            let subClass = st.isSiding ? "text-lime-700" : (st.isAirport ? "text-red-600" : "text-slate-600");
+
+            return `<div class="shrink-0 bg-white text-slate-900 border border-slate-200 rounded-xl px-3 py-1.5 shadow-sm flex items-center gap-2 ${ringClass}">
+                <span class="text-[10px] font-mono font-bold ${subClass}">${st.code}</span>
+                <span class="text-xs font-extrabold whitespace-nowrap">${st.name.replace(/（待避線）/g, '')}</span>
+                <span class="text-[10px] font-mono text-slate-500">${st.min}分</span>
+            </div>`;
+        }
+    ).join("");
+}
+
+/* =====================================================================
+    UI メーター同期
+    ===================================================================== */
+function syncUI()
+{
+    let speedEl = document.getElementById("speedValue");
+    let speedBar = document.getElementById("speedBar");
+    let leafEl = document.getElementById("leafValue");
+    let leafBar = document.getElementById("leafBar");
+    let ballEl = document.getElementById("ballValue");
+    let ballBar = document.getElementById("ballBar");
+    let safetyEl = document.getElementById("safetyValue");
+    let safetyBar = document.getElementById("safetyBar");
+    let remEl = document.getElementById("remainingDistText");
+    let timerEl = document.getElementById("timerText");
+    let phaseEl = document.getElementById("phaseLabel");
+    let badge = document.getElementById("statusBadge");
+
+    let clampedSpeed = Math.max(0, state.speed);
+    if (speedEl) speedEl.textContent = clampedSpeed.toFixed(1);
+    if (speedBar) speedBar.style.width = `${Math.min(100, (clampedSpeed / 650) * 100)}%`;
+
+    if (leafEl) leafEl.textContent = Math.round(state.leafClean);
+    if (leafBar) leafBar.style.width = `${Math.max(0, Math.min(100, state.leafClean))}%`;
+
+    if (ballEl) ballEl.textContent = Math.round(state.ballDurability);
+    if (ballBar) ballBar.style.width = `${Math.max(0, Math.min(100, state.ballDurability))}%`;
+
+    if (safetyEl) safetyEl.textContent = Math.round(state.safety);
+    if (safetyBar) safetyBar.style.width = `${Math.max(0, Math.min(100, state.safety))}%`;
+
+    let rem = Math.max(0, 134 - state.distance);
+    if (remEl) remEl.textContent = `${rem.toFixed(1)} km`;
+
+    if (timerEl)
+    {
+        let sec = Math.max(0, Math.ceil(state.timeLeft));
+        let mm = String(Math.floor(sec / 60)).padStart(2, "0");
+        let ss = String(sec % 60).padStart(2, "0");
+        timerEl.textContent = `${mm}：${ss}`;
+    }
+    if (phaseEl) phaseEl.textContent = `PHASE：${state.phase}`;
+
+    if (badge)
+    {
+        if (state.outcome === "success")
+        {
+            badge.textContent = "小梨駅待避線に安全着陸！";
+            badge.className = "text-xs font-bold px-2 py-0.5 rounded bg-lime-400/20 text-lime-300 border border-lime-400/50";
+        } else if (state.outcome === "airport") {
+            badge.textContent = "埼田国際空港へ突撃…";
+            badge.className = "text-xs font-bold px-2 py-0.5 rounded bg-red-500/30 text-red-200 border border-red-500/60";
+        } else if (state.outcome === "derail") {
+            badge.textContent = "着地失敗（落ち葉／速度超過）";
+            badge.className = "text-xs font-bold px-2 py-0.5 rounded bg-amber-500/30 text-amber-200 border border-amber-500/60";
+        } else {
+            badge.textContent = "ハッキング暴走中";
+            badge.className = "text-xs font-bold px-2 py-0.5 rounded bg-red-500/20 text-red-300 border border-red-500/40 warning-pulse";
+        }
+    }
+
+    renderStationStrip();
+}
+
+/* =====================================================================
+    Canvas 描画（高架線・待避線・リニア・パラシュート・落ち葉）
+    ===================================================================== */
+function resizeCanvas()
+{
+    let canvas = document.getElementById("simCanvas");
+
+    if (!canvas || !canvas.parentElement)
+    {
+        return;
+    }
+    let rect = canvas.parentElement.getBoundingClientRect();
+    let dpr = window.devicePixelRatio || 1;
+    canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+    canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+}
+
+function drawSimulation()
+{
+    let canvas = document.getElementById("simCanvas");
+
+    if (!canvas)
+    {
+        return;
+    }
+
+    let ctx = canvas.getContext("2d");
+    let w = canvas.width;
+    let h = canvas.height;
+
+    ctx.clearRect(0, 0, w, h);
+
+    // 背景グラデーション（夕暮れ〜夜間の路線断面）
+    let bgGrad = ctx.createLinearGradient(0, 0, 0, h);
+    bgGrad.addColorStop(0, "#020617");
+    bgGrad.addColorStop(0.65, "#0f172a");
+    bgGrad.addColorStop(1, "#1e293b");
+    ctx.fillStyle = bgGrad;
+    ctx.fillRect(0, 0, w, h);
+
+    let highY = h * 0.34;
+    let sidingY = h * 0.76;
+
+    // 高架本線（横スクロール基準）
+    ctx.strokeStyle = "#38bdf8";
+    ctx.lineWidth = Math.max(3, h * 0.015);
+    ctx.beginPath();
+    ctx.moveTo(0, highY);
+    ctx.lineTo(w, highY);
+    ctx.stroke();
+
+    // リニアを左端に固定し、路線・駅・待避線を右から左へスクロールさせる座標変換
+    let fixedTrainX = Math.max(92, w * 0.16);
+    let pxPerKm = Math.max(6, w / 30);
+
+    let distToX = (d) => {
+        return fixedTrainX + (d - state.distance) * pxPerKm;
+    };
+
+    // 各駅のマーカー＆駅名（スクロール追従）
+    STATIONS.forEach(
+        (st) => {
+            let sx = distToX(st.dist);
+
+            if (sx < -80 || sx > w + 120 || st.name === '埼田国際空港')
+            {
+                // 埼田国際空港の描画を省略
+                return;
+            }
+
+            ctx.strokeStyle = st.isStop ? "#ffffff" : "rgba(148, 163, 184, 45%)";
+            ctx.lineWidth = st.isStop ? 2.5 : 1.5;
+            ctx.beginPath();
+            ctx.moveTo(sx, highY - 12);
+            ctx.lineTo(sx, highY + 12);
+            ctx.stroke();
+
+            // 停車駅でなくても中央揃えで描画
+            let fontSize = Math.max(10, Math.floor(h * 0.033));
+            let name = st.name.replace(/（待避線）/g, "");
+            let length = name.length * fontSize;
+            let halfLength = name.length * fontSize / 2;
+
+            ctx.fillStyle = st.isStop ? "#ffffff" : "rgba(148, 163, 184, 45%)";
+            ctx.beginPath();
+            ctx.roundRect(sx - 4 - halfLength, highY - 40, length + 8, 20, 4);
+            ctx.fill();
+
+            ctx.fillStyle = st.isStop ? "#0f172a" : "rgba(15, 23, 42, 45%)";
+            ctx.font = `bold ${fontSize}px sans-serif`;
+            ctx.fillText(name, sx - halfLength, highY - 24);
+        }
+    );
+
+    // 小梨駅 待避線ゾーン（130〜134km をスクロール座標で描画）
+    let sidingStartX = distToX(130);
+    let sidingEndX = distToX(134);
+
+    ctx.fillStyle = "rgba(163, 230, 53, 12%)";
+    ctx.fillRect(sidingStartX, sidingY - 26, Math.max(0, sidingEndX - sidingStartX), 52);
+
+    ctx.strokeStyle = "#a3e635";
+    ctx.lineWidth = Math.max(4, h * 0.018);
+    ctx.beginPath();
+    ctx.moveTo(sidingStartX, sidingY);
+    ctx.lineTo(sidingEndX, sidingY);
+    ctx.stroke();
+
+    // 落ち葉の描画（掃除率に応じて減少）
+    let leafCount = Math.floor(((100 - state.leafClean) / 100) * 32);
+
+    for (let i = 0; i < leafCount; i++)
+    {
+        let lx = sidingStartX + ((i * 37) % Math.max(10, sidingEndX - sidingStartX));
+        ctx.fillStyle = i % 2 === 0 ? "#a16207" : "#ca8a04";
+        ctx.beginPath();
+        ctx.ellipse(lx, sidingY - 4, 6, 3, (i % 5) * 0.4, 0, Math.PI * 2);
+        ctx.fill();
+    }
+
+    // ラベル（小梨待避線・埼田国際空港）
+    ctx.fillStyle = "#bef264";
+    ctx.font = `bold ${Math.max(12, Math.floor(h * 0.045))}px sans-serif`;
+    ctx.fillText("小梨駅待避線", sidingStartX + 6, sidingY + 24);
+
+    let airportX = distToX(140);
+    ctx.fillStyle = "#f87171";
+    ctx.fillRect(airportX, highY - 38, 12, 76);
+    ctx.save();
+    ctx.textAlign = "center";
+    ctx.fillText("埼田国際空港", airportX + 6, highY - 48);
+    ctx.restore();
+
+    // リニア位置（左端固定・上下浮上のみ変化）
+    let trainX = fixedTrainX;
+    let trainY = sidingY - state.altitude * (sidingY - highY);
+
+    // リニア車両本体（左端固定・高架線⇔待避線の浮上着地を反映）
+    let trainLen = Math.max(64, Math.min(112, w * 0.12));
+    let trainH = Math.max(16, Math.min(26, h * 0.085));
+    let bodyTop = trainY - trainH * 0.5;
+    let bodyBot = trainY + trainH * 0.5;
+    let tailX = trainX - trainLen;
+
+    // 制動パラシュート（車両後尾から後方へ展開）
+    if (state.parachute > 5)
+    {
+        let pScale = state.parachute / 100;
+        let ropeEndX = tailX - 0 - (26 * pScale);
+        let canopyR = 14 * pScale + 6;
+
+        ctx.strokeStyle = "rgba(248, 250, 252, 70%)";
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(tailX, trainY - trainH * 0.25);
+        ctx.lineTo(ropeEndX, trainY - canopyR * 0.85);
+        ctx.moveTo(tailX, trainY + trainH * 0.25);
+        ctx.lineTo(ropeEndX, trainY + canopyR * 0.85);
+        ctx.stroke();
+
+        ctx.fillStyle = "rgba(190, 242, 100, 35%)";
+        ctx.beginPath();
+        ctx.arc(ropeEndX, trainY, canopyR, Math.PI / 2, -Math.PI / 2);
+        ctx.fill();
+    }
+
+    // 磁気浮上グロー
+    ctx.save();
+    ctx.shadowColor = state.altitude > 0.05 ? "#38bdf8" : "#a3e635";
+    ctx.shadowBlur = 14;
+
+    // 車体シルエット（右向きノーズ）
+    let bodyGrad = ctx.createLinearGradient(trainX - trainLen, bodyTop, trainX + 24, bodyBot);
+    bodyGrad.addColorStop(0, "#e2e8f0");
+    bodyGrad.addColorStop(0.75, "#ffffff");
+    bodyGrad.addColorStop(1, "#cbd5e1");
+
+    ctx.fillStyle = bodyGrad;
+    ctx.beginPath();
+    ctx.moveTo(trainX - trainLen, bodyBot);
+    ctx.lineTo(trainX - trainLen, bodyTop + 3);
+    ctx.quadraticCurveTo(trainX - 10, bodyTop, trainX + 26, bodyBot - 2);
+    ctx.quadraticCurveTo(trainX + 14, bodyBot, trainX - trainLen, bodyBot);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+
+    // 梨色（なしいろ）帯ライン
+    ctx.strokeStyle = "#84cc16";
+    ctx.lineWidth = Math.max(2.5, trainH * 0.16);
+    ctx.beginPath();
+    ctx.moveTo(trainX - trainLen + 4, trainY + 2);
+    ctx.lineTo(trainX + 8, trainY + 2);
+    ctx.stroke();
+
+    // 客室ウィンドウ
+    ctx.fillStyle = "#38bdf8";
+    let winCount = 4;
+    let winW = Math.max(6, (trainLen - 34) / winCount - 4);
+    for (let i = 0; i < winCount; i++)
+    {
+        let wx = trainX - trainLen + 10 + i * (winW + 4);
+        ctx.beginPath();
+        ctx.roundRect(wx, bodyTop + 4, winW, Math.max(4, trainH * 0.28), 2);
+        ctx.fill();
+    }
+
+    // 車番ラベル
+    ctx.fillStyle = "#0f172a";
+    ctx.font = `bold ${Math.max(6, Math.floor(h * 0.02))}px sans-serif`;
+    ctx.fillText("中根リニア空港特快", trainX - trainLen + 10, bodyBot - 3);
+
+    // パーティクル描画（スクロール座標へ変換）
+    state.particles.forEach(
+        (p) => {
+            let px = (typeof p.worldDist === "number") ? distToX(p.worldDist) + p.offsetX : p.x;
+            let py = (typeof p.worldDist === "number") ? p.baseY + p.offsetY : p.y;
+
+            if (p.followTrain)
+            {
+                px = fixedTrainX + p.offsetX;
+                py = trainY + p.offsetY;
+            }
+
+            ctx.fillStyle = p.color;
+            ctx.globalAlpha = Math.max(0, p.life);
+            ctx.beginPath();
+            ctx.arc(px, py, p.r, 0, Math.PI * 2);
+            ctx.fill();
+        }
+    );
+
+    ctx.globalAlpha = 1;
+}
+
+function spawnParticles(x, y, color, count = 12, worldDist = state.distance, followTrain = false)
+{
+    for (let i = 0; i < count; i++)
+    {
+        state.particles.push(
+            {
+                x: x,
+                y: y,
+                worldDist: worldDist,
+                baseY: y,
+                followTrain: followTrain,
+                offsetX: 0,
+                offsetY: 0,
+                vx: (Math.random() - 0.5) * 4,
+                vy: (Math.random() - 0.5) * 4,
+                r: 2 + Math.random() * 4,
+                life: 1.0,
+                color: color
+            }
+        );
+    }
+}
+
+/* =====================================================================
+    物理・減速ループ
+    ===================================================================== */
+function updateSimulation(dt)
+{
+    // パーティクル更新
+    state.particles.forEach(
+        (p) => {
+            p.offsetX += p.vx;
+            p.offsetY += p.vy;
+            p.x += p.vx;
+            p.y += p.vy;
+            p.life -= dt * 1.8;
+        }
+    );
+
+    state.particles = state.particles.filter((p) => { return (p.life > 0); });
+
+    if (!state.running || state.finished)
+    {
+        return;
+    }
+
+    // ハッキング推力（微増）とパラシュート減速
+    let hackThrust = 14.0;
+    let paraDrag = (state.parachute / 100) * 58.0;
+    let prevSpeed = state.speed;
+    state.speed = Math.max(0, state.speed + (hackThrust - paraDrag) * dt);
+
+    // 走行時間を進め、経過時間と平均速度に比例して走行距離を更新
+    let prevTimeLeft = state.timeLeft;
+    state.timeLeft = Math.max(0, state.timeLeft - dt);
+    let elapsedTime = prevTimeLeft - state.timeLeft;
+    let avgSpeedKmPerSec = ((prevSpeed + state.speed) / 2) / 3600;
+    let visualTimeScale = 12.0; // 10分シナリオを画面上で体感しやすくする比例係数
+    state.distance += avgSpeedKmPerSec * elapsedTime * visualTimeScale;
+
+    // 浮上着地トランジション
+    if (state.altitude < 1.0 && state.altitude > 0.0)
+    {
+        state.altitude = Math.max(0, state.altitude - dt * 0.75);
+    }
+
+    // フェーズ判定
+    if (state.distance < 120)
+    {
+        state.phase = "減速フェーズ";
+    } else if (state.distance < 132) {
+        state.phase = "小梨駅待避線アプローチ";
+    } else {
+        state.phase = "空港接近警報";
+    }
+
+    // 着地判定（小梨駅待避線 130〜134km）
+    if (state.altitude === 0 && state.distance >= 130 && state.distance <= 134)
+    {
+        if (state.speed <= 160 && state.leafClean >= 60)
+        {
+            state.finished = true;
+            state.running = false;
+            state.outcome = "success";
+            state.speed = 0;
+            state.phase = "着陸完了";
+            updateToggleButtonState();
+            setMessage("コ〇ン「やったぞ平次！落ち葉ゼロの小梨駅待避線にドンピシャ着陸だ！みんなも無事だ！」", "success");
+            pushLog("大成功", "パラシュート・サッカーボール・落ち葉掃除が完璧に噛み合い、小梨駅待避線に停止！", "success");
+        } else {
+            state.finished = true;
+            state.running = false;
+            state.outcome = "derail";
+            state.safety = Math.max(15, state.safety - 35);
+            state.phase = "着地失敗";
+            updateToggleButtonState();
+            setMessage("アナウンス『速度超過または落ち葉が残っていました！シートベルトを保持してください！』", "danger");
+            pushLog("失敗", `着地時速度 ${state.speed.toFixed(1)}km/h / 掃除率 ${Math.round(state.leafClean)}%`, "danger");
+        }
+    } else if (state.distance >= 140) {
+        state.finished = true;
+        state.running = false;
+        state.outcome = "airport";
+        state.safety = Math.max(0, state.safety - 60);
+        state.phase = "空港突撃";
+        updateToggleButtonState();
+        setMessage("平次『工藤ォーッ！！埼田国際空港のロビーにリニアごと突っ込む気かぁーッ！！』", "danger");
+        pushLog("緊急", "小梨駅待避線を通過し、埼田国際空港に突撃しました。", "danger");
+    }
+}
+
+function updateToggleButtonState()
+{
+    let icon = document.getElementById("toggleSimIcon");
+    let text = document.getElementById("toggleSimText");
+
+    if (state.finished)
+    {
+        if (icon) icon.textContent = "replay";
+        if (text) text.textContent = "再挑戦";
+        return;
+    }
+
+    if (state.running)
+    {
+        if (icon) icon.textContent = "pause";
+        if (text) text.textContent = "一時停止";
+    } else {
+        if (icon) icon.textContent = "play_arrow";
+        if (text) text.textContent = "シミュレーション開始";
+    }
+}
+
+function loop(timestamp)
+{
+    if (!lastFrameTime)
+    {
+        lastFrameTime = timestamp;
+    }
+    let dt = Math.min(0.1, (timestamp - lastFrameTime) / 1000);
+    lastFrameTime = timestamp;
+
+    updateSimulation(dt);
+    drawSimulation();
+    syncUI();
+
+    animFrameId = window.requestAnimationFrame(loop);
+}
+
+/* =====================================================================
+    イベントハンドラ登録
+    ===================================================================== */
+function bindEvents()
+{
+    let toggleBtn = document.getElementById("toggleSimBtn");
+    let resetBtn = document.getElementById("resetSimBtn");
+    let paraSlider = document.getElementById("paraSlider");
+    let soccerBtn = document.getElementById("soccerBtn");
+    let sweepBtn = document.getElementById("sweepBtn");
+    let transferBtn = document.getElementById("transferBtn");
+    let copyBtn = document.getElementById("copyLogBtn");
+
+    if (toggleBtn)
+    {
+        toggleBtn.addEventListener("click",
+            () => {
+                if (state.finished)
+                {
+                    resetSimulation();
+                }
+
+                state.running = !state.running;
+                updateToggleButtonState();
+
+                if (state.running)
+                {
+                    pushLog("運行", "減速シミュレーションを開始しました。", "warn");
+                } else {
+                    pushLog("運行", "シミュレーションを一時停止しました。", "info");
+                }
+            }
+        );
+    }
+
+    if (resetBtn)
+    {
+        resetBtn.addEventListener("click", resetSimulation);
+    }
+
+    if (paraSlider)
+    {
+        paraSlider.addEventListener("input", 
+            (e) => {
+                state.parachute = Number(e.target.value);
+                let lbl = document.getElementById("paraLabel");
+                if (lbl) lbl.textContent = `${state.parachute}%`;
+            }
+        );
+    }
+
+    if (soccerBtn)
+    {
+        soccerBtn.addEventListener("click",
+            () => {
+                if (state.ballDurability <= 10)
+                {
+                    setMessage("コ〇ン「くそっ、巨大サッカーボールが限界だ！」", "danger");
+                    return;
+                }
+
+                state.speed = Math.max(40, state.speed - 65);
+                state.ballDurability = Math.max(0, state.ballDurability - 25);
+
+                let canvas = document.getElementById("simCanvas");
+                if (canvas)
+                {
+                    spawnParticles(canvas.width * 0.45, canvas.height * 0.35, "#38bdf8", 18, state.distance + 8, true);
+                }
+                setMessage("コ〇ン「キック力増強シューズで巨大サッカーボールを前方に射出！空気抵抗で減速だ！」", "info");
+                pushLog("コ〇ン", `巨大サッカーボール減速（速度 -65km/h / 耐久 ${state.ballDurability}%）`, "info");
+                syncUI();
+            }
+        );
+    }
+
+    if (sweepBtn)
+    {
+        sweepBtn.addEventListener("click",
+            () => {
+                state.leafClean = Math.min(100, state.leafClean + 28);
+                let canvas = document.getElementById("simCanvas");
+                if (canvas)
+                {
+                    spawnParticles(canvas.width * 0.72, canvas.height * 0.74, "#a3e635", 16, 132);
+                }
+                setMessage("平次『和葉、梨パフェは後や！ほうきで待避線の落ち葉を全部どかすで！』", "success");
+                pushLog("平次＆和葉", `小梨駅待避線の落ち葉掃除完了率 ${Math.round(state.leafClean)}%`, "success");
+                syncUI();
+            }
+        );
+    }
+
+    if (transferBtn)
+    {
+        transferBtn.addEventListener("click",
+            () => {
+                if (state.distance < 120)
+                {
+                    setMessage("コ〇ン「まだ小梨駅には早い！もう少し減速してから浮上着地するぞ！」", "warn");
+                    pushLog("警告", "待避線手前での早すぎる着地指示を保留しました。", "warn");
+                    return;
+                }
+                state.altitude = 0.99;
+                state.phase = "浮上着地シーケンス";
+                setMessage("コ〇ン「今だ！パラシュートで浮上を維持したまま、小梨駅待避線へ着地しろ！」", "success");
+                pushLog("移乗", "高架線から小梨駅待避線への浮上着地を開始！", "success");
+                syncUI();
+            }
+        );
+    }
+
+    if (copyBtn)
+    {
+        copyBtn.addEventListener("click",
+            () => {
+                let text = state.logs.map(
+                    (l) => {
+                        return `[${l.ts}]【${l.tag}】${l.message}`;
+                    }
+                ).join("\n") || "ログなし";
+                let ok = false;
+
+                try
+                {
+                    if (typeof text.clipboard === "function")
+                    {
+                        text.clipboard();
+                        ok = true;
+                    } else {
+                        let textarea = document.createElement("textarea");
+                        textarea.value = text;
+                        textarea.style.position = "fixed";
+                        textarea.style.left = "-9999px";
+                        textarea.style.top = "-9999px";
+                        document.body.appendChild(textarea);
+                        textarea.select();
+                        ok = document.execCommand("copy");
+                        textarea.remove();
+                    }
+                } catch (e) {
+                    ok = false;
+                }
+
+                setMessage(ok ? "通信ログをクリップボードにコピーしました。" : "コピーに失敗しました。", ok ? "success" : "danger");
+            }
+        );
+    }
+
+    window.addEventListener("resize",
+        () => {
+            resizeCanvas();
+            drawSimulation();
+        }
+    );
+}
+
+function resetSimulation()
+{
+    state.running = false;
+    state.speed = 600.0;
+    state.distance = 60.0;
+    state.timeLeft = 600.0;
+    state.altitude = 1.0;
+    state.parachute = 20;
+    state.leafClean = 12;
+    state.ballDurability = 100;
+    state.safety = 100;
+    state.phase = "暴走検知";
+    state.finished = false;
+    state.outcome = null;
+    state.particles = [];
+    state.logs = [];
+
+    let slider = document.getElementById("paraSlider");
+    let lbl = document.getElementById("paraLabel");
+    if (slider) slider.value = "20";
+    if (lbl) lbl.textContent = "20%";
+
+    let icon = document.getElementById("toggleSimIcon");
+    let text = document.getElementById("toggleSimText");
+    if (icon) icon.textContent = "play_arrow";
+    if (text) text.textContent = "シミュレーション開始";
+    updateToggleButtonState();
+
+    document.getElementById("logList").innerHTML = "";
+    document.getElementById("logCount").textContent = "0 件";
+
+    setMessage("コ〇ン「新横山を通過した！小梨まであと10分しかない、急ぐぞ！平次、和葉と一緒に待避線の落ち葉を掃除してくれ！」", "info");
+    pushLog("車内放送", "本日も中根リニア空港特快（中根国際空港→埼田国際空港）をご利用ありがとうございます。次は南野、南ｎ………うわぁ！（ｺﾞｺﾞｺﾞｺﾞｺﾞ）時速600km暴走中！", "danger");
+    pushLog("コ〇ン", "平次！今オレの乗ってるリニアが暴走して時速600kmに達した！そのまま埼田国際空港に突撃しそうなんだ……！", "warn");
+    pushLog("平次", "ワイか？ワイは今、和葉と一緒に小梨駅前のベンチで梨パフェを食うとるで……って、工藤、お前またそんな危なそうなリニアに……！？", "info");
+    syncUI();
+    drawSimulation();
+}
+
+/* =====================================================================
+    初期化
+    ===================================================================== */
+window.addEventListener("DOMContentLoaded",
+    () => {
+        resizeCanvas();
+        bindEvents();
+        resetSimulation();
+        animFrameId = window.requestAnimationFrame(loop);
+    }
+);
+</script>
+</body>
+</html>
