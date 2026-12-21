@@ -34,7 +34,7 @@ button
 /* AAを表示するエリア：等幅フォント＆行間調整が必須 */
 #output
 {
-    font-family: monospace;
+    font-family: monospace !important;
     font-size: 4px;
     /* line-height: 0.85; */
     line-height: 1.0;
@@ -98,45 +98,61 @@ button
 <div id="note">※画像を選択するとここにAAが表示されます⇩</div>
 <pre id="output">あいうえお</pre>
 
-<script src="https://e24028.github.io/URL操作.js"></script>
-<script src="https://e24028.github.io/Random.js"></script>
+<script src="https://e24028.github.io/javascript.js"></script>
 <script>
-let title = document.querySelector('title');
+let title = q('title');
 let defaultTitle = title.innerText;
-let langSelect = document.getElementById('langSelect');
-let pxSelect = document.getElementById('pxSelect');
-let sizeSelect = document.getElementById('sizeSelect');
-let h1 = document.querySelector('h1');
-let btn = document.getElementById('file');
-let note = document.getElementById('note');
+let langSelect = s('langSelect');
+let pxSelect = s('pxSelect');
+let sizeSelect = s('sizeSelect');
+let output = s('output');
+let h1 = q('h1');
+let btn = s('file');
+let note = s('note');
 let fileName = '';
 let fileHandle;
 let file;
 let lastStatus = {};
 
 // 1. ひらがなマップ（0～255）
-const charMap = [
-    { threshold: 247, char: "あ" },
-    { threshold: 228, char: "お" },
-    { threshold: 209, char: "か" },
-    { threshold: 190, char: "け" },
-    { threshold: 171, char: "き" },
-    { threshold: 152, char: "え" },
-    { threshold: 133, char: "う" },
-    { threshold: 114, char: "い" },
-    { threshold: 95,  char: "さ" },
-    { threshold: 76,  char: "く" },
-    { threshold: 57,  char: "し" },
-    { threshold: 38,  char: "こ" },
-    { threshold: 19,  char: "｡｡" },
-    { threshold: 0,   char: "　" }
+let charMap = [
+    { "threshold": 251.43, "char": "ぬ" },
+    { "threshold": 245.65, "char": "ほ" },
+    { "threshold": 238.425, "char": "あ" },
+    { "threshold": 222.53, "char": "は" },
+    { "threshold": 219.64, "char": "ね" },
+    { "threshold": 218.195, "char": "お" },
+    { "threshold": 203.745, "char": "の" },
+    { "threshold": 196.52, "char": "な" },
+    { "threshold": 189.295, "char": "せ" },
+    { "threshold": 187.85, "char": "か" },
+    { "threshold": 180.625, "char": "き" },
+    { "threshold": 177.735, "char": "ち" },
+    { "threshold": 177.735, "char": "ひ" },
+    { "threshold": 176.262, "char": "た" },
+    { "threshold": 174.845, "char": "す" },
+    { "threshold": 173.4, "char": "そ" },
+    { "threshold": 166.175, "char": "け" },
+    { "threshold": 160.395, "char": "え" },
+    { "threshold": 151.725, "char": "さ" },
+    { "threshold": 150.28, "char": "ふ" },
+    { "threshold": 144.5, "char": "に" },
+    { "threshold": 137.275, "char": "と" },
+    { "threshold": 130.05, "char": "い" },
+    { "threshold": 125.715, "char": "て" },
+    { "threshold": 124.27, "char": "う" },
+    { "threshold": 121.38, "char": "つ" },
+    { "threshold": 117.045, "char": "し" },
+    { "threshold": 114.155, "char": "こ" },
+    { "threshold": 104.04, "char": "へ" },
+    { "threshold": 102.595, "char": "く" }
 ];
 
 function onLoad()
 {
-    langSelect.value = getParams('lang') || 'ja';
-    pxSelect.value = getParams('px') || '4';
-    sizeSelect.value = getParams('size') || '16';
+    langSelect.value = getParams2('lang') || 'ja';
+    pxSelect.value = getParams2('px') || '4';
+    sizeSelect.value = getParams2('size') || '16';
     saveSize();
     savePx();
     selectLang();
@@ -154,17 +170,17 @@ function selectLang()
         defaultTitle = 'Hiragana ASCII Art Generator';
         h1.innerText = defaultTitle;
         btn.innerText = 'Open an image';
-        note.innerText = 'Select an image to preview ASCII art⇩';
+        note.innerText = '*Select an image to preview ASCII art⇩';
         langSelect.value = 'en';
     }
 
     title.innerText = (fileName === '') ? defaultTitle : `${fileName} - ${defaultTitle}`;
-    setParams(['lang', langSelect.value]);
+    setParams2(['lang', langSelect.value]);
 }
 
 function saveSize()
 {
-    setParams(['size', sizeSelect.value]);
+    setParams2(['size', sizeSelect.value]);
 
     if (fileHandle)
     {
@@ -175,14 +191,15 @@ function saveSize()
 function savePx()
 {
     document.getElementById('output').style.fontSize = `${pxSelect.value}px`;
-    setParams(['px', pxSelect.value]);
+    setParams2(['px', pxSelect.value]);
 }
 
 // 輝度（明るさ）から対応するひらがなを返す関数
 function getHiragana(brightness)
 {
-    const darkness = 255 - brightness;
-    for (const item of charMap)
+    let darkness = 255 - brightness;
+
+    for (let item of charMap)
     {
         if (darkness >= item.threshold)
         {
@@ -240,7 +257,7 @@ async function renderAA()
             lang: langSelect.value
         };
 
-        const img = new Image();
+        let img = new Image();
         img.src = URL.createObjectURL(file);
 
         fileName = `${fileHandle.name} ${lastStatus.size}`;
@@ -250,9 +267,9 @@ async function renderAA()
             // AA用に画像を小さくリサイズして描画するCanvasを作成
             // ※文字は縦長になりやすいので、縦を少し縮めるとバランスが良くなります
 
-            // const width = 200; // 横の文字数
-            // const scale = width / img.width;
-            // const height = Math.floor(img.height * scale); // * 0.5
+            // let width = 200; // 横の文字数
+            // let scale = width / img.width;
+            // let height = Math.floor(img.height * scale); // * 0.5
 
             let size = img.width * img.height;
             let selectedSize = Number(sizeSelect.value) * 1024;
@@ -260,17 +277,17 @@ async function renderAA()
             let width = Math.round(img.width / scale);
             let height = Math.round(img.height / scale);
 
-            const canvas = document.createElement('canvas');
+            let canvas = document.createElement('canvas');
             canvas.width = width;
             canvas.height = height;
-            const ctx = canvas.getContext('2d');
+            let ctx = canvas.getContext('2d');
 
             // Canvasに縮小描画
             ctx.drawImage(img, 0, 0, width, height);
 
             // ピクセルデータを取得
-            const imageData = ctx.getImageData(0, 0, width, height);
-            const data = imageData.data;
+            let imageData = ctx.getImageData(0, 0, width, height);
+            let data = imageData.data;
 
             let aaText = [];
 
@@ -278,13 +295,13 @@ async function renderAA()
             {
                 for (let x = 0; x < width; x++)
                 {
-                    const index = (y * width + x) * 4;
-                    const r = data[index];
-                    const g = data[index + 1];
-                    const b = data[index + 2];
+                    let index = (y * width + x) * 4;
+                    let r = data[index];
+                    let g = data[index + 1];
+                    let b = data[index + 2];
 
                     // グレースケール（輝度）計算
-                    const brightness = (0.299 * r) + (0.587 * g) + (0.114 * b);
+                    let brightness = (0.299 * r) + (0.587 * g) + (0.114 * b);
 
                     // ひらがなに変換して追加
                     aaText.push(getHiragana(brightness));
@@ -307,15 +324,12 @@ async function renderAA()
 
 function copyText()
 {
-    let output = document.getElementById('output');
     navigator.clipboard.writeText(output.innerText);
     alert('copied!');
 }
 
 function exportText()
 {
-    let output = document.getElementById('output');
-
     if (!fileHandle)
     {
         alert('Please upload an image.');
