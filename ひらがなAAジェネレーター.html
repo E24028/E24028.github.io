@@ -116,36 +116,39 @@ let lastStatus = {};
 
 // 1. ひらがなマップ（0～255）
 let charMap = [
-    { "threshold": 251.43, "char": "ぬ" },
-    { "threshold": 245.65, "char": "ほ" },
-    { "threshold": 238.425, "char": "あ" },
-    { "threshold": 222.53, "char": "は" },
-    { "threshold": 219.64, "char": "ね" },
-    { "threshold": 218.195, "char": "お" },
-    { "threshold": 203.745, "char": "の" },
-    { "threshold": 196.52, "char": "な" },
-    { "threshold": 189.295, "char": "せ" },
-    { "threshold": 187.85, "char": "か" },
-    { "threshold": 180.625, "char": "き" },
-    { "threshold": 177.735, "char": "ち" },
-    { "threshold": 177.735, "char": "ひ" },
-    { "threshold": 176.262, "char": "た" },
-    { "threshold": 174.845, "char": "す" },
-    { "threshold": 173.4, "char": "そ" },
-    { "threshold": 166.175, "char": "け" },
-    { "threshold": 160.395, "char": "え" },
-    { "threshold": 151.725, "char": "さ" },
-    { "threshold": 150.28, "char": "ふ" },
-    { "threshold": 144.5, "char": "に" },
-    { "threshold": 137.275, "char": "と" },
-    { "threshold": 130.05, "char": "い" },
-    { "threshold": 125.715, "char": "て" },
-    { "threshold": 124.27, "char": "う" },
-    { "threshold": 121.38, "char": "つ" },
-    { "threshold": 117.045, "char": "し" },
-    { "threshold": 114.155, "char": "こ" },
-    { "threshold": 104.04, "char": "へ" },
-    { "threshold": 102.595, "char": "く" }
+    { "threshold": 255, "char": "ぼ" },
+    { "threshold": 247, "char": "ぬ" },
+    { "threshold": 239, "char": "ほ" },
+    { "threshold": 231, "char": "あ" },
+    { "threshold": 223, "char": "は" },
+    { "threshold": 215, "char": "ね" },
+    { "threshold": 207, "char": "お" },
+    { "threshold": 199, "char": "の" },
+    { "threshold": 191, "char": "な" },
+    { "threshold": 183, "char": "せ" },
+    { "threshold": 175, "char": "か" },
+    { "threshold": 167, "char": "き" },
+    { "threshold": 159, "char": "ち" },
+    { "threshold": 151, "char": "ひ" },
+    { "threshold": 143, "char": "た" },
+    { "threshold": 135, "char": "す" },
+    { "threshold": 127, "char": "そ" },
+    { "threshold": 119, "char": "け" },
+    { "threshold": 111, "char": "え" },
+    { "threshold": 103, "char": "さ" },
+    { "threshold": 95, "char": "ふ" },
+    { "threshold": 87, "char": "に" },
+    { "threshold": 79, "char": "と" },
+    { "threshold": 71, "char": "い" },
+    { "threshold": 63, "char": "て" },
+    { "threshold": 55, "char": "う" },
+    { "threshold": 47, "char": "つ" },
+    { "threshold": 39, "char": "し" },
+    { "threshold": 31, "char": "こ" },
+    { "threshold": 23, "char": "へ" },
+    { "threshold": 15, "char": "く" },
+    { "threshold": 7, "char": "。" },
+    { "threshold": 0, "char": "　" }
 ];
 
 function onLoad()
@@ -296,11 +299,11 @@ async function renderAA()
                 for (let x = 0; x < width; x++)
                 {
                     let index = (y * width + x) * 4;
-                    let r = data[index];
-                    let g = data[index + 1];
-                    let b = data[index + 2];
+                    let r = data[index] || ((x + y) % 30);
+                    let g = data[index + 1] || ((x + y) % 30);
+                    let b = data[index + 2] || ((x + y) % 30);
 
-                    // グレースケール（輝度）計算
+                    // グレースケール（輝度）を計算
                     let brightness = (0.299 * r) + (0.587 * g) + (0.114 * b);
 
                     // ひらがなに変換して追加
