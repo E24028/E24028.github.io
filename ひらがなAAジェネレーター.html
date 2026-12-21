@@ -141,13 +141,13 @@ let charMap = [
     { "threshold": 79, "char": "く" },
     { "threshold": 71, "char": "へ" },
     { "threshold": 63, "char": "に" },
-    { "threshold": 55, "char": "と" },
-    { "threshold": 47, "char": "し" },
-    { "threshold": 39, "char": "さ" },
-    { "threshold": 31, "char": "た" },
-    { "threshold": 23, "char": "い" },
-    { "threshold": 15, "char": "。" },
-    { "threshold": 7, "char": "　" }
+    { "threshold": 54, "char": "と" },
+    { "threshold": 45, "char": "し" },
+    { "threshold": 36, "char": "さ" },
+    { "threshold": 27, "char": "た" },
+    { "threshold": 18, "char": "い" },
+    { "threshold": 9, "char": "。" },
+    { "threshold": 0, "char": "　" }
 ];
 
 function onLoad()
@@ -284,7 +284,7 @@ async function renderAA()
             canvas.height = height;
             let ctx = canvas.getContext('2d');
 
-            ctx.fillStyle = '#aaaaaa';
+            ctx.fillStyle = '#cccccc';
             ctx.fillRect(0, 0, width, height);
 
             // Canvasに縮小描画
