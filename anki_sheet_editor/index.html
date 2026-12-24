@@ -498,7 +498,7 @@ body.hide-answers .answer-cell span
 <script>
 let title = q('title');
 let defaultTitle = title.innerText;
-let storageId = getHash();
+let storageId = hashValue;
 let STORAGE_PREFIX = 'anki_sheet_data_';
 
 let presetTitle = '公民・政治分野 確認プリント';
@@ -526,17 +526,27 @@ function onLoad()
             loadSheetData(newId);
         }
 
-        setHash(newId);
+        hashValue = newId;
     }
 }
 
 function loadSheetData(targetId)
 {
     storageId = targetId;
-    let storage = JSON.parse(localStorage.getItem(`${STORAGE_PREFIX}${storageId}`) || '{}');
+    let storage = JSON.parse(
+        localStorage.getItem(`${STORAGE_PREFIX}${storageId}`) || (
+            JSON.stringify(
+                {
+                    title: presetTitle,
+                    text: presetText,
+                    count: 1
+                }, null, 4
+            );
+        )
+    );
 
-    titleInput.value = storage.searchKey('title'); // || presetTitle;
-    editor.value = storage.searchKey('text'); // || presetText;
+    titleInput.value = storage.searchKey('title');
+    editor.value = storage.searchKey('text');
     countInput.value = storage.searchKey('count') || '1';
 
     let shouldHide = (storage.searchKey('answer') === 'hidden');
@@ -1004,7 +1014,7 @@ function deleteSavedSheet(targetId, targetTitle)
         }
 
         // location.href = `#${newId}`;
-        setHash(newId);
+        hashValue = newId;
         closeModal(true);
         return;
     }
@@ -1074,7 +1084,7 @@ function onKeyDown(e)
 function onHashChange()
 {
     // console.log('URLの遷移を検知しました。');
-    loadSheetData(getHash());
+    loadSheetData(hashValue);
     renderStorageList();
 }
 
