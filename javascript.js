@@ -1,6 +1,6 @@
 let js = {
     version: 'v4.5',
-    lastModified: '2026/12/24 13:20'
+    lastModified: '2026/12/24 20:10'
 };
 
 let DocAPI_1 = 'https://script.google.com/macros/s/AKfycbw9HNyXA1v8FhPQHQulED5OqrUTuiUTymUeKde_-H-0A4UPfTCtcHvm6Csvj6JqjVP7/exec?docId=';
@@ -1628,17 +1628,12 @@ defineGetter(HTMLInputElement, 'selectionAfter',
 );
 
 // カスタムクラス（＆幾何学図形シミュレーション）
-class Typeof extends Array
+class Typeof extends String
 {
     constructor(argument)
     {
-        super();
-        return Array.from(typeof argument);
-    }
-
-    toString()
-    {
-        return this.join('');
+        super(argument);
+        return typeof argument;
     }
 }
 
