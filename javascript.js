@@ -1,6 +1,6 @@
 let js = {
     version: 'v4.5',
-    lastModified: '2026/12/24 10:05'
+    lastModified: '2026/12/24 13:20'
 };
 
 let DocAPI_1 = 'https://script.google.com/macros/s/AKfycbw9HNyXA1v8FhPQHQulED5OqrUTuiUTymUeKde_-H-0A4UPfTCtcHvm6Csvj6JqjVP7/exec?docId=';
@@ -177,6 +177,18 @@ function setProperty(type, name, func)
     );
 }
 
+function defineGetter(type, name, getFunc, setFunc)
+{
+    Object.defineProperty(type.prototype, name,
+        {
+            get: getFunc,
+            set: setFunc,
+            configurable: true,
+            enumerable: false
+        }
+    );
+}
+
 function q(query)
 {
     return document.querySelector(query);
@@ -252,12 +264,10 @@ function getAllParams(type = 'obj')
 
     if (type.toLowerCase().includes('arr'))
     {
-        // Array形式
-        // [ ['key1', 'val1'], ['key2', 'val2'], ... ]
+        // Array形式：[ ['key1', 'val1'], ['key2', 'val2'], ... ]
         return Array.from(params.entries());
     } else {
-        // Object形式
-        // { key1: 'val1', key2: 'val2', ... }
+        // Object形式：{ key1: 'val1', key2: 'val2', ... }
         return Object.fromEntries(params.entries());
     }
 }
@@ -275,14 +285,14 @@ function setParams2(...args)
 
     if (args.length === 1 && typeof args[0] === 'object' && !Array.isArray(args[0]) && args[0] !== null)
     {
-        // 引数がオブジェクト形式の場合：setParams({ key1: 'val1', key2: 'val2', ... })
+        // 引数がオブジェクト形式の場合：setParams2({ key1: 'val1', key2: 'val2', ... })
         Object.entries(args[0]).forEach(
             ([key, value]) => {
                 searchParams.set(key, value);
             }
         );
     } else {
-        // 引数が配列形式の場合：setParams(['key1', 'val1'], ['key2', 'val2'], ...)
+        // 引数が配列形式の場合：setParams2(['key1', 'val1'], ['key2', 'val2'], ...)
         args.forEach(
             (pair) => {
                 if (Array.isArray(pair) && pair.length === 2)
@@ -1069,7 +1079,7 @@ setProperty(Object, 'newSort',
                 } else if (types2.includes(callStr(value))) {
                     output[key] = value.newSort();
                 } else {
-                    console.error('型エラー:', value);
+                    console.error(`型エラー：${value}`);
                 }
             }
         );
@@ -1209,12 +1219,17 @@ setProperty(Object, 'arrayFrom',
     function() {
         if (!this.length && typeof this === 'object')
         {
-            // lengthを賄う
+            // lengthを補う
             this.length = Object.keys(this).length;
         }
 
         return Array.from(this);
     }
+);
+
+defineGetter(Window, 'hashValue',
+    function() { return getHash(); },
+    function(text) { return setHash(text); }
 );
 
 setProperty(URL, 'replaceToURL',
@@ -1296,6 +1311,11 @@ setProperty(URL, 'setHash',
         // 新しいURLを作成
         return (this.pathname + params + hash);
     }
+);
+
+defineGetter(URL, 'hashValue',
+    function() { return this.getHash(); },
+    function(text) { return this.setHash(text) }
 );
 
 setProperty(HTMLElement, 'addElem',
@@ -1392,8 +1412,7 @@ setProperty(HTMLElement, 'showInfo',
             'height': style.height,
             'left': style.left,
             'margin': style.margin,
-            'overflow-x': style.overfrowX,
-            'overflow-y': style.overfrowY,
+            'overflow': style.overfrow,
             'padding': style.padding,
             'pointer-events': style.pointerEvents,
             'position': style.position,
@@ -1534,18 +1553,6 @@ setProperty(HTMLTextAreaElement, 'getSelection',
     }
 );
 
-setProperty(HTMLInputElement, 'getSelection',
-    function() {
-        let start = this.selectionStart;
-        let end = this.selectionEnd;
-
-        let left = this.value.substring(0, start);
-        let center = this.value.slice(start, end);
-        let right = this.value.substring(end);
-        return [left, center, right];
-    }
-);
-
 setProperty(HTMLTextAreaElement, 'setSelection',
     function(before, center, after) {
         // 引数が配列単体の場合にも対応
@@ -1561,6 +1568,18 @@ setProperty(HTMLTextAreaElement, 'setSelection',
     }
 );
 
+setProperty(HTMLInputElement, 'getSelection',
+    function() {
+        let start = this.selectionStart;
+        let end = this.selectionEnd;
+
+        let left = this.value.substring(0, start);
+        let center = this.value.slice(start, end);
+        let right = this.value.substring(end);
+        return [left, center, right];
+    }
+);
+
 setProperty(HTMLInputElement, 'setSelection',
     function(before, center, after) {
         // 引数が配列単体の場合にも対応
@@ -1573,7 +1592,39 @@ setProperty(HTMLInputElement, 'setSelection',
         this.selectionStart = before.length;
         this.selectionEnd = before.length + center.length;
         this.focus();
+
+        return this.value;
     }
+);
+
+defineGetter(HTMLTextAreaElement, 'selectionBefore',
+    function() { return this.getSelection[0]; },
+    function(text) { return this.setSelection(text, this.selection, this.selectionAfter); }
+);
+
+defineGetter(HTMLTextAreaElement, 'selection',
+    function() { return this.getSelection[1]; },
+    function(text) { return this.setSelection(this.selectionBefore, text, this.selectionAfter); }
+);
+
+defineGetter(HTMLTextAreaElement, 'selectionAfter',
+    function() { return this.getSelection[1]; },
+    function(text) { return this.setSelection(this.selectionBefore, this.selection, text); }
+);
+
+defineGetter(HTMLInputElement, 'selectionBefore',
+    function() { return this.getSelection[0]; },
+    function(text) { return this.setSelection(text, this.selection, this.selectionAfter); }
+);
+
+defineGetter(HTMLInputElement, 'selection',
+    function() { return this.getSelection[1]; },
+    function(text) { return this.setSelection(this.selectionBefore, text, this.selectionAfter); }
+);
+
+defineGetter(HTMLInputElement, 'selectionAfter',
+    function() { return this.getSelection[1]; },
+    function(text) { return this.setSelection(this.selectionBefore, this.selection, text); }
 );
 
 // カスタムクラス（＆幾何学図形シミュレーション）
@@ -1656,17 +1707,17 @@ class Timeout
         let nowTime = Date.now();
         let startsTime = this.startsTime;
         let finishTime = this.startsTime + this.interval;
-        let startsStr = `あと ${startsTime - nowTime}ms で開始`;
-        let finishStr = `あと ${finishTime - nowTime}ms で終了`;
+        let startsStr = `あと ${(startsTime - nowTime) / 1000} 秒で開始`;
+        let finishStr = `あと ${(finishTime - nowTime) / 1000} 秒で終了`;
 
         if (nowTime > startsTime)
         {
-            startsStr = `${nowTime - startsTime}ms 前に開始済み`;
+            startsStr = `${(nowTime - startsTime) / 1000} 秒前に開始済み`;
         }
 
         if (nowTime > finishTime)
         {
-            finishStr = `${nowTime - finishTime}ms 前に終了済み`;
+            finishStr = `${(nowTime - finishTime) / 1000} 秒前に終了済み`;
         }
 
         return `${startsStr} ･ ${finishStr}`;
@@ -1787,7 +1838,7 @@ class Angle
 
     toString()
     {
-        return this.get角度();
+        return this.角度;
     }
 
     get 角度()
