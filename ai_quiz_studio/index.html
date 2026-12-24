@@ -1621,7 +1621,7 @@ function saveInputs()
         let textArr = Array.from(selections.join(''));
 
         // 未ログインの場合は350文字まで
-        if (getSmartWorkspaceLogin())
+        if (ifSmartWorkspaceLogin())
         {
             s('lengthCount').innerHTML = (
                 `${textArr.length}文字・SmartWorkspaceにログイン中です。文字数制限はありません。`
@@ -1712,35 +1712,6 @@ function loadInputs()
     }
 
     switchTab(targetTab);
-}
-
-function getSmartWorkspaceLogin()
-{
-    // 制限時間（例: 7日間 = 7 × 24 × 3,600,000 ミリ秒）
-    let EXPIRE_TIME = 7 * 24 * 3600000;
-
-    // localStorage から最終ログイン日時（文字列）を取得
-    let lastLoginStr = localStorage.getItem('workspace_lastLoginTime');
-
-    // データがない場合は未ログイン
-    if (!lastLoginStr)
-    {
-        return false;
-    }
-
-    // 数値（タイムスタンプ）に変換
-    let lastLoginTime = parseInt(lastLoginStr, 10);
-    let currentTime = Date.now(); // 現在のタイムスタンプ
-
-    // 経過時間を計算し、制限時間を超えているか判定
-    if (currentTime - lastLoginTime > EXPIRE_TIME)
-    {
-        // 必要に応じて古いデータをクリア
-        localStorage.removeItem('workspace_lastLoginTime');
-        return false;
-    }
-
-    return true;
 }
 
 /**
@@ -1882,7 +1853,7 @@ function renderAnkiSheetPickerList()
                         <div class="anki-sheet-title">${escapeHTML(item.title)}</div>
                         <div class="anki-sheet-key">
                             <span>${escapeHTML(item.key)}・${length}文字</span>
-                            ${(getSmartWorkspaceLogin() || length < 350) ? '' : '<span style="color: #ff8800; background-color: #ff880044; border-radius: 50px; padding: 2px 5px; font-size: 0.7rem;">！制限超過</span>'}
+                            ${(ifSmartWorkspaceLogin() || length < 350) ? '' : '<span style="color: #ff8800; background-color: #ff880044; border-radius: 50px; padding: 2px 5px; font-size: 0.7rem;">！制限超過</span>'}
                         </div>
                     </div>
                     <button
