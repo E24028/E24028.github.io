@@ -1,6 +1,6 @@
 let js = {
-    version: 'v4.4',
-    lastModified: '2026/12/20 19:35'
+    version: 'v4.5',
+    lastModified: '2026/12/24 10:05'
 };
 
 let DocAPI_1 = 'https://script.google.com/macros/s/AKfycbw9HNyXA1v8FhPQHQulED5OqrUTuiUTymUeKde_-H-0A4UPfTCtcHvm6Csvj6JqjVP7/exec?docId=';
@@ -134,6 +134,35 @@ async function askAI(system, text, aiModel)
     } catch (e) {
         throw new Error(`通信エラー：${e.message || e}`);
     }
+}
+
+function ifSmartWorkspaceLogin()
+{
+    // 制限時間（例: 7日間 = 7 × 24 × 3,600,000 ミリ秒）
+    let EXPIRE_TIME = 7 * 24 * 3600000;
+
+    // localStorage から最終ログイン日時（文字列）を取得
+    let lastLoginStr = localStorage.getItem('workspace_lastLoginTime');
+
+    // データがない場合は未ログイン
+    if (!lastLoginStr)
+    {
+        return false;
+    }
+
+    // 数値（タイムスタンプ）に変換
+    let lastLoginTime = parseInt(lastLoginStr, 10);
+    let currentTime = Date.now(); // 現在のタイムスタンプ
+
+    // 経過時間を計算し、制限時間を超えているか判定
+    if (currentTime - lastLoginTime > EXPIRE_TIME)
+    {
+        // 必要に応じて古いデータをクリア
+        localStorage.removeItem('workspace_lastLoginTime');
+        return false;
+    }
+
+    return true;
 }
 
 function setProperty(type, name, func)
@@ -1351,6 +1380,8 @@ setProperty(HTMLElement, 'showInfo',
             'animation': style.animation,
             'background-color': style.backgroundColor,
             'border': style.border,
+            'border-radius': style.borderRadius,
+            'border-width': style.borderWidth,
             'box-shadow': style.boxShadow,
             'color': style.color,
             'display': style.display,
@@ -1361,6 +1392,8 @@ setProperty(HTMLElement, 'showInfo',
             'height': style.height,
             'left': style.left,
             'margin': style.margin,
+            'overflow-x': style.overfrowX,
+            'overflow-y': style.overfrowY,
             'padding': style.padding,
             'pointer-events': style.pointerEvents,
             'position': style.position,
@@ -1370,6 +1403,7 @@ setProperty(HTMLElement, 'showInfo',
             'top': style.top,
             'transform': style.transform,
             'transition': style.transition,
+            'user-select': style.userSelect,
             'width': style.width
         };
 
@@ -1578,7 +1612,7 @@ class Bomb
 
     async explode(interval = 10, onTickMessage, onExplodedMessage)
     {
-        console.log(onTickMessage || '💣爆弾を爆破中...');
+        console.log(onTickMessage || '💣爆弾を起爆中...');
 
         let blast = {
             weight: this.weight,
@@ -1695,7 +1729,7 @@ class Line
         return Math.sqrt((xDiff * xDiff) + (yDiff * yDiff));
     }
 
-    get 中心()
+    get 中点()
     {
         let [x1, y1] = this.p1;
         let [x2, y2] = this.p2;
