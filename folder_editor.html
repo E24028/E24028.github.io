@@ -234,7 +234,7 @@ let TEXT_EXTENSIONS = new Set(
 
 // アプリケーション状態
 let state = {
-    files: [], // { id, name, path, content, savedContent, language }
+    files: [], // { id, name, path, content, savedContent, language, fileHandle }
     activeFileId: null,
     secondaryFileId: null,
     autoSave: false,
@@ -243,7 +243,8 @@ let state = {
     editorPrimary: null,
     editorSecondary: null,
     monacoReady: false,
-    isSyncingEditor: false
+    isSyncingEditor: false,
+    rootDirHandle: null
 };
 
 // DOM参照
@@ -279,13 +280,21 @@ let dom = {
 };
 
 /**
- * 一時通知を表示する
- * @param {string} msg
+ * ステータスメッセージを一時表示する
+ * @param {string} message
  */
-function showToast(msg)
+function showToast(message)
 {
-    dom.statusToast.textContent = msg;
-    clearTimeout(showToast._timer);
+    if (!dom.statusToast)
+    {
+        return;
+    }
+
+    dom.statusToast.textContent = message || '';
+    if (showToast._timer)
+    {
+        clearTimeout(showToast._timer);
+    }
 
     showToast._timer = setTimeout(
         () => {
@@ -295,13 +304,12 @@ function showToast(msg)
 }
 
 /**
- * data-shortcut 属性を持つ要素の title 属性にショートカット表記を追加する
+ * `data-shortcut` 属性を持つ要素の `title` 属性へショートカット表記を反映する
  */
 function applyShortcutTitles()
 {
-    let targets = qAll('[data-shortcut]');
-
-    targets.forEach(
+    let elements = document.querySelectorAll('[data-shortcut]');
+    elements.forEach(
         (el) => {
             let shortcut = (el.getAttribute('data-shortcut') || '').trim();
             if (!shortcut)
@@ -309,21 +317,15 @@ function applyShortcutTitles()
                 return;
             }
 
-            let baseTitle = (el.getAttribute('title') || '').trim();
-            let badge = `、${shortcut}`;
-
-            if (!baseTitle)
-            {
-                el.setAttribute('title', badge);
-            } else if (!baseTitle.includes(badge)) {
-                el.setAttribute('title', `${baseTitle} ${badge}`);
-            }
+            let baseTitle = (el.getAttribute('title') || '').trim(); /* .replace(/（[^）]+）$/u, '') */
+            let nextTitle = baseTitle ? `${baseTitle}、${shortcut}` : `${shortcut}`;
+            el.setAttribute('title', nextTitle);
         }
     );
 }
 
 /**
- * 拡張子から Monaco Editor の言語IDを推定する
+ * ファイル名から Monaco Editor の言語 ID を推定する
  * @param {string} fileName
  * @returns {string}
  */
@@ -331,47 +333,80 @@ function detectLanguage(fileName)
 {
     let lower = (fileName || '').toLowerCase();
     let ext = lower.includes('.') ? lower.split('.').pop() : '';
+
     let map = {
-        js: 'javascript', mjs: 'javascript', cjs: 'javascript', jsx: 'javascript',
-        ts: 'typescript', tsx: 'typescript',
-        html: 'html', htm: 'html', svg: 'xml', xml: 'xml',
-        css: 'css', scss: 'scss', sass: 'scss', less: 'less',
-        json: 'json', jsonl: 'json',
-        md: 'markdown', markdown: 'markdown',
-        py: 'python', rb: 'ruby', php: 'php', java: 'java',
-        c: 'c', h: 'c', cpp: 'cpp', cc: 'cpp', cxx: 'cpp', hpp: 'cpp',
-        cs: 'csharp', go: 'go', rs: 'rust', sh: 'shell', bash: 'shell', zsh: 'shell',
-        sql: 'sql', yaml: 'yaml', yml: 'yaml'
+        js: 'javascript',
+        mjs: 'javascript',
+        cjs: 'javascript',
+        jsx: 'javascript',
+        ts: 'typescript',
+        tsx: 'typescript',
+        html: 'html',
+        htm: 'html',
+        css: 'css',
+        scss: 'scss',
+        less: 'less',
+        json: 'json',
+        jsonl: 'json',
+        md: 'markdown',
+        markdown: 'markdown',
+        xml: 'xml',
+        svg: 'xml',
+        yaml: 'yaml',
+        yml: 'yaml',
+        py: 'python',
+        sh: 'shell',
+        bash: 'shell',
+        zsh: 'shell',
+        sql: 'sql',
+        java: 'java',
+        c: 'c',
+        h: 'c',
+        cpp: 'cpp',
+        cc: 'cpp',
+        cxx: 'cpp',
+        hpp: 'cpp',
+        cs: 'csharp',
+        go: 'go',
+        rs: 'rust',
+        php: 'php',
+        rb: 'ruby',
+        tex: 'latex'
     };
 
     return map[ext] || 'plaintext';
 }
 
 /**
- * 編集可能なテキスト系ファイルかどうか判定する
+ * 編集可能なテキスト系ファイルかどうかを判定する
  * @param {File} file
  * @returns {boolean}
  */
 function isEditableTextFile(file)
 {
-    if (!file || !file.name)
+    if (!file)
     {
         return false;
     }
 
-    let lower = file.name.toLowerCase();
-    let ext = lower.includes('.') ? lower.split('.').pop() : '';
-
-    if (TEXT_EXTENSIONS.has(ext))
+    if (file.type && (file.type.startsWith('text/') || file.type.includes('json') || file.type.includes('xml') || file.type.includes('javascript')))
     {
         return true;
     }
 
-    return (file.type || '').startsWith('text/');
+    let name = (file.name || '').toLowerCase();
+    let base = name.split('/').pop() || '';
+    if (TEXT_EXTENSIONS.has(base))
+    {
+        return true;
+    }
+
+    let ext = base.includes('.') ? base.split('.').pop() : '';
+    return TEXT_EXTENSIONS.has(ext);
 }
 
 /**
- * 現在選択中のファイルオブジェクトを取得する
+ * 現在選択中（左側）のファイルオブジェクトを取得する
  * @returns {object|null}
  */
 function getActiveFile()
@@ -380,7 +415,7 @@ function getActiveFile()
 }
 
 /**
- * 画面分割（右側）で編集中のファイルオブジェクトを取得する
+ * 画面分割時（右側）のファイルオブジェクトを取得する
  * @returns {object|null}
  */
 function getSecondaryFile()
@@ -390,13 +425,13 @@ function getSecondaryFile()
         return null;
     }
 
-    let sec = state.files.find((f) => f.id === state.secondaryFileId);
-    if (!sec || sec.id === state.activeFileId)
+    let found = state.files.find((f) => f.id === state.secondaryFileId);
+    if (found && found.id !== state.activeFileId)
     {
-        sec = state.files.find((f) => f.id !== state.activeFileId) || null;
-        state.secondaryFileId = sec ? sec.id : null;
+        return found;
     }
-    return sec;
+
+    return state.files.find((f) => f.id !== state.activeFileId) || null;
 }
 
 /**
@@ -494,35 +529,65 @@ function renderSecondaryFileSelect()
 }
 
 /**
- * ヘッダーのタイトル・未保存バッジ・保存ボタンを更新する
+ * 画面分割用ファイルセレクタを更新する
+ */
+function renderSecondaryFileSelect()
+{
+    if (!dom.secondaryFileSelect)
+    {
+        return;
+    }
+
+    let currentSec = getSecondaryFile();
+    dom.secondaryFileSelect.innerHTML = '';
+
+    state.files.forEach(
+        (file) => {
+            let opt = document.createElement('option');
+            opt.value = file.id;
+            opt.textContent = file.path || file.name;
+            if (currentSec && file.id === currentSec.id)
+            {
+                opt.selected = true;
+            }
+            dom.secondaryFileSelect.appendChild(opt);
+        }
+    );
+}
+
+/**
+ * 右パネルヘッダー（タイトル・未保存バッジ・保存ボタン）を更新する
  */
 function updateEditorHeader()
 {
     let active = getActiveFile();
+    let hasFiles = state.files.length > 0;
+
+    dom.emptyEditorState.classList.toggle('hidden', hasFiles);
 
     if (!active)
     {
         dom.editorTitle.textContent = 'ファイルが選択されていません';
         dom.dirtyBadge.classList.add('hidden');
         dom.saveNowBtn.disabled = true;
-        dom.emptyEditorState.classList.remove('hidden');
         return;
     }
 
-    dom.emptyEditorState.classList.add('hidden');
     let sec = (state.splitHorizontal && state.files.length >= 2) ? getSecondaryFile() : null;
     dom.editorTitle.textContent = sec
-        ? `左：${active.path || active.name} ／ 右：${sec.path || sec.name}`
+        ? `${active.path || active.name}  |  ${sec.path || sec.name}`
         : (active.path || active.name);
 
-    let dirtyFiles = getDirtyFiles();
-    let isDirty = dirtyFiles.length > 0;
+    let activeDirty = !state.autoSave && (active.content !== active.savedContent);
+    let secDirty = !state.autoSave && sec && (sec.content !== sec.savedContent);
+    let isDirty = Boolean(activeDirty || secDirty);
+
     dom.dirtyBadge.classList.toggle('hidden', !isDirty);
-    dom.saveNowBtn.disabled = state.autoSave || !isDirty;
+    dom.saveNowBtn.disabled = !hasFiles;
 }
 
 /**
- * 左パネルのファイルリストを再描画する
+ * 左パネルのファイルリストを描画する
  */
 function renderFileList()
 {
@@ -600,7 +665,76 @@ function renderFileList()
 }
 
 /**
- * 現在選択中のファイル（および分割時は右側ファイル）を保存する
+ * File System Access API を使ってローカルファイルを上書き保存する
+ * @param {object} file
+ * @returns {Promise<boolean>}
+ */
+async function overwriteLocalFile(file)
+{
+    try
+    {
+        let handle = file.fileHandle;
+
+        // フォルダハンドルがある場合は相対パスからハンドルを解決（または作成）
+        if (!handle && state.rootDirHandle)
+        {
+            let parts = (file.path || file.name).split('/').filter(Boolean);
+            if (parts.length > 1)
+            {
+                parts.shift(); // 先頭のフォルダ名を除外
+            }
+
+            let dir = state.rootDirHandle;
+            for (let i = 0; i < parts.length - 1; i++)
+            {
+                dir = await dir.getDirectoryHandle(parts[i], { create: true });
+            }
+
+            let fileName = parts[parts.length - 1] || file.name;
+            handle = await dir.getFileHandle(fileName, { create: true });
+            file.fileHandle = handle;
+        }
+
+        if (!handle || typeof handle.createWritable !== 'function')
+        {
+            return false;
+        }
+
+        let writable = await handle.createWritable();
+        await writable.write(file.content);
+        await writable.close();
+        return true;
+    } catch (err) {
+        console.warn('上書き保存に失敗しました（フォールバックへ移行）：', file.name, err);
+        return false;
+    }
+}
+
+/**
+ * localStorage に現在のファイル状態を退避する
+ */
+function persistToLocalStorage()
+{
+    try
+    {
+        let snapshot = state.files.map(
+            (f) => ({
+                id: f.id,
+                name: f.name,
+                path: f.path,
+                content: f.content,
+                savedContent: f.savedContent,
+                language: f.language
+            })
+        );
+        localStorage.setItem('fileEditor_files_v1', JSON.stringify(snapshot));
+    } catch (err) {
+        console.warn('localStorage 保存に失敗しました：', err);
+    }
+}
+
+/**
+ * 現在選択中のファイル（および分割時は右側ファイル）を上書き保存する
  */
 async function saveActiveFile()
 {
@@ -626,37 +760,51 @@ async function saveActiveFile()
         targets.push(sec);
     }
 
-    targets.forEach(
-        (file) => {
-            file.savedContent = file.content;
-            downloadFile(file);
+    let overwrittenCount = 0;
+    let fallbackCount = 0;
+
+    for (let i = 0; i < targets.length; i++)
+    {
+        let file = targets[i];
+        file.savedContent = file.content;
+
+        let ok = await overwriteLocalFile(file);
+        if (ok)
+        {
+            overwrittenCount++;
+        } else {
+            fallbackCount++;
         }
-    );
+    }
 
     persistToLocalStorage();
 
-    // javascript.js の DocAPI 連携（失敗してもローカル保存は完了扱い）
+    // javascript.js の DocAPI 連携（失敗してもローカル状態保存は完了扱い）
     if (typeof saveDoc === 'function')
     {
         try
         {
-            await saveDoc(
+            /* await saveDoc(
                 {
                     updatedAt: new Date().toISOString(),
                     files: targets.map((f) => ({ path: f.path || f.name, content: f.content }))
                 }
-            );
+            ); */
         } catch (err) {
-            console.warn('DocAPI 同期スキップ（ローカル保存は完了）：', err);
+            console.warn('DocAPI 同期スキップ：', err);
         }
     }
 
     renderFileList();
-    showToast(
-        targets.length > 1
-            ? `保存しました（${targets.length} 件）`
-            : `保存しました：${active.name}`
-    );
+
+    if (overwrittenCount > 0 && fallbackCount === 0)
+    {
+        showToast(`上書き保存しました（${overwrittenCount} 件）`);
+    } else if (overwrittenCount > 0) {
+        showToast(`上書き保存：${overwrittenCount} 件／退避保存：${fallbackCount} 件`);
+    } else {
+        showToast(`退避保存しました（ブラウザ制限のため直接上書き不可）：${active.name}`);
+    }
 }
 
 /**
@@ -906,7 +1054,8 @@ async function handleFolderUpload(fileList)
                     path: relPath,
                     content: text,
                     savedContent: text,
-                    language: detectLanguage(f.name)
+                    language: detectLanguage(f.name),
+                    fileHandle: null
                 }
             );
         } catch (err) {
@@ -931,6 +1080,79 @@ async function handleFolderUpload(fileList)
             state.editorPrimary.setValue('');
         }
         showToast('編集可能なテキストファイルが見つかりませんでした');
+    }
+}
+
+/**
+ * File System Access API でフォルダを開き、上書き保存可能なハンドルを保持する
+ */
+async function openFolderWithHandle()
+{
+    if (typeof window.showDirectoryPicker !== 'function')
+    {
+        dom.folderInput.click();
+        return;
+    }
+
+    try
+    {
+        let dirHandle = await window.showDirectoryPicker({ mode: 'readwrite' });
+        state.rootDirHandle = dirHandle;
+
+        let loadedFiles = [];
+        let walk = async (currentDir, prefix) => {
+            for await (let [name, entry] of currentDir.entries())
+            {
+                let relPath = prefix ? `${prefix}/${name}` : name;
+                if (entry.kind === 'directory')
+                {
+                    await walk(entry, relPath);
+                } else if (entry.kind === 'file') {
+                    let file = await entry.getFile();
+                    if (!isEditableTextFile(file))
+                    {
+                        continue;
+                    }
+                    let text = await file.text();
+                    loadedFiles.push(
+                        {
+                            id: `fs_${loadedFiles.length}_${Date.now()}`,
+                            name: name,
+                            path: relPath,
+                            content: text,
+                            savedContent: text,
+                            language: detectLanguage(name),
+                            fileHandle: entry
+                        }
+                    );
+                }
+            }
+        };
+
+        await walk(dirHandle, dirHandle.name);
+        loadedFiles.sort((a, b) => a.path.localeCompare(b.path));
+
+        state.files = loadedFiles;
+        state.activeFileId = loadedFiles.length > 0 ? loadedFiles[0].id : null;
+        state.secondaryFileId = loadedFiles.length > 1 ? loadedFiles[1].id : null;
+
+        renderFileList();
+        applySplitLayout();
+
+        if (state.activeFileId)
+        {
+            selectFile(state.activeFileId);
+            showToast(`上書き対応で ${loadedFiles.length} 件読み込みました`);
+        } else {
+            showToast('編集可能なテキストファイルが見つかりませんでした');
+        }
+    } catch (err) {
+        if (err && err.name === 'AbortError')
+        {
+            return;
+        }
+        console.warn('showDirectoryPicker 失敗のため従来のアップロードへ切替：', err);
+        dom.folderInput.click();
     }
 }
 
@@ -1135,7 +1357,7 @@ function bindEvents()
             if (isCtrlOrMeta && !e.altKey && key === 'o')
             {
                 e.preventDefault();
-                dom.folderInput.click();
+                openFolderWithHandle();
                 return;
             }
 
