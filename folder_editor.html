@@ -89,9 +89,9 @@ html, body
         </div>
         <div class="flex items-center gap-1">
             <!-- フォルダアップロード -->
-            <label for="folderInput" data-shortcut="Ctrl+O" title="フォルダをアップロード" class="p-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer flex items-center justify-center">
+            <button id="openFolderBtn" type="button" data-shortcut="Ctrl+O" title="フォルダを開く（上書き対応）" class="p-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer flex items-center justify-center">
                 <span class="material-icons-round text-slate-600 dark:text-slate-300 text-[20px]">drive_folder_upload</span>
-            </label>
+            </button>
             <input id="folderInput" type="file" webkitdirectory directory multiple class="hidden">
 
             <!-- ファイル追加 -->
@@ -249,6 +249,7 @@ let state = {
 
 // DOM参照
 let dom = {
+    openFolderBtn: s('openFolderBtn'),
     folderInput: s('folderInput'),
     addFileBtn: s('addFileBtn'),
     betaMenuBtn: s('betaMenuBtn'),
@@ -280,7 +281,7 @@ let dom = {
 };
 
 /**
- * ステータスメッセージを一時表示する
+ * 通知メッセージをステータスバーに表示する
  * @param {string} message
  */
 function showToast(message)
@@ -296,84 +297,34 @@ function showToast(message)
         clearTimeout(showToast._timer);
     }
 
-    showToast._timer = setTimeout(
-        () => {
-            dom.statusToast.textContent = '';
-        }, 3000
-    );
+    if (message)
+    {
+        showToast._timer = setTimeout(
+            () => {
+                dom.statusToast.textContent = '';
+            }, 3500
+        );
+    }
 }
 
 /**
- * `data-shortcut` 属性を持つ要素の `title` 属性へショートカット表記を反映する
- */
-function applyShortcutTitles()
-{
-    let elements = document.querySelectorAll('[data-shortcut]');
-    elements.forEach(
-        (el) => {
-            let shortcut = (el.getAttribute('data-shortcut') || '').trim();
-            if (!shortcut)
-            {
-                return;
-            }
-
-            let baseTitle = (el.getAttribute('title') || '').trim(); /* .replace(/（[^）]+）$/u, '') */
-            let nextTitle = baseTitle ? `${baseTitle}、${shortcut}` : `${shortcut}`;
-            el.setAttribute('title', nextTitle);
-        }
-    );
-}
-
-/**
- * ファイル名から Monaco Editor の言語 ID を推定する
+ * ファイル名から Monaco の言語IDを推定する
  * @param {string} fileName
  * @returns {string}
  */
 function detectLanguage(fileName)
 {
-    let lower = (fileName || '').toLowerCase();
-    let ext = lower.includes('.') ? lower.split('.').pop() : '';
-
+    let ext = (fileName.split('.').pop() || '').toLowerCase();
     let map = {
-        js: 'javascript',
-        mjs: 'javascript',
-        cjs: 'javascript',
-        jsx: 'javascript',
-        ts: 'typescript',
-        tsx: 'typescript',
-        html: 'html',
-        htm: 'html',
-        css: 'css',
-        scss: 'scss',
-        less: 'less',
-        json: 'json',
-        jsonl: 'json',
-        md: 'markdown',
-        markdown: 'markdown',
-        xml: 'xml',
-        svg: 'xml',
-        yaml: 'yaml',
-        yml: 'yaml',
-        py: 'python',
-        sh: 'shell',
-        bash: 'shell',
-        zsh: 'shell',
-        sql: 'sql',
-        java: 'java',
-        c: 'c',
-        h: 'c',
-        cpp: 'cpp',
-        cc: 'cpp',
-        cxx: 'cpp',
-        hpp: 'cpp',
-        cs: 'csharp',
-        go: 'go',
-        rs: 'rust',
-        php: 'php',
-        rb: 'ruby',
-        tex: 'latex'
+        js: 'javascript', mjs: 'javascript', cjs: 'javascript', jsx: 'javascript',
+        ts: 'typescript', tsx: 'typescript',
+        html: 'html', htm: 'html', svg: 'xml', xml: 'xml',
+        css: 'css', scss: 'scss', less: 'less',
+        json: 'json', jsonl: 'json', md: 'markdown', markdown: 'markdown',
+        py: 'python', sh: 'shell', bash: 'shell', zsh: 'shell',
+        sql: 'sql', yaml: 'yaml', yml: 'yaml', php: 'php', java: 'java',
+        c: 'c', h: 'c', cpp: 'cpp', cc: 'cpp', cxx: 'cpp', hpp: 'cpp', cs: 'csharp', go: 'go', rs: 'rust'
     };
-
     return map[ext] || 'plaintext';
 }
 
@@ -384,29 +335,28 @@ function detectLanguage(fileName)
  */
 function isEditableTextFile(file)
 {
-    if (!file)
+    if (!file || !file.name)
     {
         return false;
     }
 
-    if (file.type && (file.type.startsWith('text/') || file.type.includes('json') || file.type.includes('xml') || file.type.includes('javascript')))
+    let lower = file.name.toLowerCase();
+    if (lower.startsWith('.env') || lower === '.gitignore' || lower === '.editorconfig')
     {
         return true;
     }
 
-    let name = (file.name || '').toLowerCase();
-    let base = name.split('/').pop() || '';
-    if (TEXT_EXTENSIONS.has(base))
+    let ext = lower.includes('.') ? lower.split('.').pop() : '';
+    if (TEXT_EXTENSIONS.has(ext))
     {
         return true;
     }
 
-    let ext = base.includes('.') ? base.split('.').pop() : '';
-    return TEXT_EXTENSIONS.has(ext);
+    return typeof file.type === 'string' && file.type.startsWith('text/');
 }
 
 /**
- * 現在選択中（左側）のファイルオブジェクトを取得する
+ * 現在選択中のメインファイルを取得する
  * @returns {object|null}
  */
 function getActiveFile()
@@ -415,7 +365,7 @@ function getActiveFile()
 }
 
 /**
- * 画面分割時（右側）のファイルオブジェクトを取得する
+ * 画面分割時の右側ファイルを取得する
  * @returns {object|null}
  */
 function getSecondaryFile()
@@ -435,101 +385,56 @@ function getSecondaryFile()
 }
 
 /**
- * 未保存（dirty）のファイル一覧を取得する
- * @returns {Array<object>}
- */
-function getDirtyFiles()
-{
-    if (state.autoSave)
-    {
-        return [];
-    }
-
-    let targets = [getActiveFile()];
-    if (state.splitHorizontal && state.files.length >= 2)
-    {
-        let sec = getSecondaryFile();
-        if (sec && sec.id !== (targets[0] && targets[0].id))
-        {
-            targets.push(sec);
-        }
-    }
-
-    return targets.filter((f) => f && f.content !== f.savedContent);
-}
-
-/**
- * ブラウザからファイルとしてダウンロード保存する
- * @param {object} file
- */
-function downloadFile(file)
-{
-    try
-    {
-        let blob = new Blob([file.content], { type: 'text/plain;charset=utf-8' });
-        let url = URL.createObjectURL(blob);
-        let a = document.createElement('a');
-        a.href = url;
-        a.download = file.name || 'untitled.txt';
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        setTimeout(() => URL.revokeObjectURL(url), 1000);
-    } catch (err) {
-        console.warn('ダウンロード保存に失敗しました：', err);
-    }
-}
-
-/**
- * localStorage に現在のファイル状態を退避する
+ * localStorage へファイル状態と設定を退避する
  */
 function persistToLocalStorage()
 {
     try
     {
-        let snapshot = state.files.map(
-            (f) => ({
-                id: f.id,
-                name: f.name,
-                path: f.path,
-                content: f.content,
-                savedContent: f.savedContent,
-                language: f.language
-            })
-        );
-        localStorage.setItem('fileEditor_files_v1', JSON.stringify(snapshot));
+        let payload = {
+            autoSave: state.autoSave,
+            darkMode: state.darkMode,
+            splitHorizontal: state.splitHorizontal,
+            files: state.files.map(
+                (f) => ({
+                    id: f.id,
+                    name: f.name,
+                    path: f.path,
+                    content: f.content,
+                    savedContent: f.savedContent,
+                    language: f.language
+                })
+            )
+        };
+        localStorage.setItem('coding_gem_file_editor_v1', JSON.stringify(payload));
     } catch (err) {
-        console.warn('localStorage 保存に失敗しました：', err);
+        console.warn('localStorage への保存に失敗しました：', err);
     }
 }
 
 /**
- * 画面分割の右側ファイルセレクタを更新する
+ * data-shortcut 属性をもとに各要素の title 属性へショートカット表記を付与する
  */
-function renderSecondaryFileSelect()
+function applyShortcutTitles()
 {
-    let select = dom.secondaryFileSelect;
-    select.innerHTML = '';
+    let elements = document.querySelectorAll('[data-shortcut]');
+    elements.forEach(
+        (el) => {
+            let shortcut = el.getAttribute('data-shortcut');
+            if (!shortcut)
+            {
+                return;
+            }
 
-    let candidates = state.files.filter((f) => f.id !== state.activeFileId);
-    candidates.forEach(
-        (file) => {
-            let opt = document.createElement('option');
-            opt.value = file.id;
-            opt.textContent = file.path || file.name;
-            select.appendChild(opt);
+            let baseTitle = (el.getAttribute('title') || '').replace(/（[^）]+）\s*$/, '').trim();
+            let suffix = `（${shortcut}）`;
+            el.setAttribute('title', baseTitle ? `${baseTitle}${suffix}` : suffix);
         }
     );
-
-    let sec = getSecondaryFile();
-    if (sec)
-    {
-        select.value = sec.id;
-    }
 }
 
 /**
- * 画面分割用ファイルセレクタを更新する
+ * 画面分割（右側）のファイルセレクタを更新する
  */
 function renderSecondaryFileSelect()
 {
@@ -711,29 +616,6 @@ async function overwriteLocalFile(file)
 }
 
 /**
- * localStorage に現在のファイル状態を退避する
- */
-function persistToLocalStorage()
-{
-    try
-    {
-        let snapshot = state.files.map(
-            (f) => ({
-                id: f.id,
-                name: f.name,
-                path: f.path,
-                content: f.content,
-                savedContent: f.savedContent,
-                language: f.language
-            })
-        );
-        localStorage.setItem('fileEditor_files_v1', JSON.stringify(snapshot));
-    } catch (err) {
-        console.warn('localStorage 保存に失敗しました：', err);
-    }
-}
-
-/**
  * 現在選択中のファイル（および分割時は右側ファイル）を上書き保存する
  */
 async function saveActiveFile()
@@ -778,22 +660,6 @@ async function saveActiveFile()
     }
 
     persistToLocalStorage();
-
-    // javascript.js の DocAPI 連携（失敗してもローカル状態保存は完了扱い）
-    if (typeof saveDoc === 'function')
-    {
-        try
-        {
-            /* await saveDoc(
-                {
-                    updatedAt: new Date().toISOString(),
-                    files: targets.map((f) => ({ path: f.path || f.name, content: f.content }))
-                }
-            ); */
-        } catch (err) {
-            console.warn('DocAPI 同期スキップ：', err);
-        }
-    }
 
     renderFileList();
 
@@ -936,27 +802,6 @@ function applyTheme()
     {
         monaco.editor.setTheme(state.darkMode ? 'vs-dark' : 'vs');
     }
-}
-
-/**
- * 現在選択中のファイルを保存（確定）する
- */
-function saveActiveFile()
-{
-    let active = getActiveFile();
-    if (!active)
-    {
-        return;
-    }
-
-    if (state.monacoReady && state.editorPrimary)
-    {
-        active.content = state.editorPrimary.getValue();
-    }
-
-    active.savedContent = active.content;
-    renderFileList();
-    showToast(`保存しました：${active.name}`);
 }
 
 /**
@@ -1251,6 +1096,11 @@ function initMonaco()
     */
 function bindEvents()
 {
+    if (dom.openFolderBtn)
+    {
+        dom.openFolderBtn.addEventListener('click', openFolderWithHandle);
+    }
+
     dom.folderInput.addEventListener('change',
         (e) => {
             handleFolderUpload(e.target.files);
