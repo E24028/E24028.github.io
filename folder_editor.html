@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>フォルダエディター</title>
+<title>ファイルエディター</title>
 <!-- Tailwind CSS -->
 <script src="https://cdn.tailwindcss.com"></script>
 <!-- Material Icons Round -->
@@ -400,6 +400,75 @@ function getSecondaryFile()
 }
 
 /**
+ * 未保存（dirty）のファイル一覧を取得する
+ * @returns {Array<object>}
+ */
+function getDirtyFiles()
+{
+    if (state.autoSave)
+    {
+        return [];
+    }
+
+    let targets = [getActiveFile()];
+    if (state.splitHorizontal && state.files.length >= 2)
+    {
+        let sec = getSecondaryFile();
+        if (sec && sec.id !== (targets[0] && targets[0].id))
+        {
+            targets.push(sec);
+        }
+    }
+
+    return targets.filter((f) => f && f.content !== f.savedContent);
+}
+
+/**
+ * ブラウザからファイルとしてダウンロード保存する
+ * @param {object} file
+ */
+function downloadFile(file)
+{
+    try
+    {
+        let blob = new Blob([file.content], { type: 'text/plain;charset=utf-8' });
+        let url = URL.createObjectURL(blob);
+        let a = document.createElement('a');
+        a.href = url;
+        a.download = file.name || 'untitled.txt';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch (err) {
+        console.warn('ダウンロード保存に失敗しました：', err);
+    }
+}
+
+/**
+ * localStorage に現在のファイル状態を退避する
+ */
+function persistToLocalStorage()
+{
+    try
+    {
+        let snapshot = state.files.map(
+            (f) => ({
+                id: f.id,
+                name: f.name,
+                path: f.path,
+                content: f.content,
+                savedContent: f.savedContent,
+                language: f.language
+            })
+        );
+        localStorage.setItem('fileEditor_files_v1', JSON.stringify(snapshot));
+    } catch (err) {
+        console.warn('localStorage 保存に失敗しました：', err);
+    }
+}
+
+/**
  * 画面分割の右側ファイルセレクタを更新する
  */
 function renderSecondaryFileSelect()
@@ -446,7 +515,8 @@ function updateEditorHeader()
         ? `左：${active.path || active.name} ／ 右：${sec.path || sec.name}`
         : (active.path || active.name);
 
-    let isDirty = !state.autoSave && (active.content !== active.savedContent);
+    let dirtyFiles = getDirtyFiles();
+    let isDirty = dirtyFiles.length > 0;
     dom.dirtyBadge.classList.toggle('hidden', !isDirty);
     dom.saveNowBtn.disabled = state.autoSave || !isDirty;
 }
@@ -530,8 +600,67 @@ function renderFileList()
 }
 
 /**
- * 指定ファイルをエディターに読み込む
- * @param {string} fileId
+ * 現在選択中のファイル（および分割時は右側ファイル）を保存する
+ */
+async function saveActiveFile()
+{
+    let active = getActiveFile();
+    if (!active)
+    {
+        return;
+    }
+
+    if (state.monacoReady && state.editorPrimary)
+    {
+        active.content = state.editorPrimary.getValue();
+    }
+
+    let targets = [active];
+    let sec = (state.splitHorizontal && state.files.length >= 2) ? getSecondaryFile() : null;
+    if (sec && sec.id !== active.id)
+    {
+        if (state.monacoReady && state.editorSecondary)
+        {
+            sec.content = state.editorSecondary.getValue();
+        }
+        targets.push(sec);
+    }
+
+    targets.forEach(
+        (file) => {
+            file.savedContent = file.content;
+            downloadFile(file);
+        }
+    );
+
+    persistToLocalStorage();
+
+    // javascript.js の DocAPI 連携（失敗してもローカル保存は完了扱い）
+    if (typeof saveDoc === 'function')
+    {
+        try
+        {
+            await saveDoc(
+                {
+                    updatedAt: new Date().toISOString(),
+                    files: targets.map((f) => ({ path: f.path || f.name, content: f.content }))
+                }
+            );
+        } catch (err) {
+            console.warn('DocAPI 同期スキップ（ローカル保存は完了）：', err);
+        }
+    }
+
+    renderFileList();
+    showToast(
+        targets.length > 1
+            ? `保存しました（${targets.length} 件）`
+            : `保存しました：${active.name}`
+    );
+}
+
+/**
+ * 新規テキストファイルを追加する
  */
 function selectFile(fileId)
 {
@@ -920,12 +1049,11 @@ function bindEvents()
             dom.autoSaveBadge.textContent = state.autoSave ? 'ON' : '待機中';
             if (state.autoSave)
             {
-                let active = getActiveFile();
-                if (active)
-                {
-                    active.savedContent = active.content;
-                    renderFileList();
-                }
+                state.files.forEach((f) => { f.savedContent = f.content; });
+                persistToLocalStorage();
+                renderFileList();
+            } else {
+                updateEditorHeader();
             }
         }
     );
@@ -1023,7 +1151,7 @@ function bindEvents()
             if (isCtrlOrMeta && !e.altKey && key === 's')
             {
                 e.preventDefault();
-                if (!dom.saveNowBtn.disabled)
+                if (getActiveFile())
                 {
                     saveActiveFile();
                 }
