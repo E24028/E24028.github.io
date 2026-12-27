@@ -1,6 +1,6 @@
 let js = {
     version: 'v4.6',
-    lastModified: '2026/12/24 20:35'
+    lastModified: '2026/12/27 20:50'
 };
 
 let DocAPI_1 = 'https://script.google.com/macros/s/AKfycbw9HNyXA1v8FhPQHQulED5OqrUTuiUTymUeKde_-H-0A4UPfTCtcHvm6Csvj6JqjVP7/exec?docId=';
@@ -1301,8 +1301,8 @@ setProperty(URL, 'setParams2',
             );
         }
 
-        // 新しいURLを作成
-        this = (this.origin + this.pathname + '?' + searchParams.toString() + this.hash);
+        // URLを編集
+        this.search = searchParams.toString();
         return this;
     }
 );
@@ -1320,8 +1320,8 @@ setProperty(URL, 'setHash',
         let params = this.search;
         let hash = text ? ('#' + text) : '';
 
-        // 新しいURLを作成
-        this = new URL(this.origin + this.pathname + params + hash);
+        // URLを編集
+        this.hash = hash;
         return this;
     }
 );
@@ -1420,17 +1420,20 @@ setProperty(HTMLElement, 'showInfo',
             'display': style.display,
             'flex': style.flex,
             'font-size': style.fontSize,
+            'font-style': style.fontStyle,
             'font-family': style.fontFamily,
             'font-weight': style.fontWeight,
             'height': style.height,
             'left': style.left,
             'margin': style.margin,
+            'opacity': style.opacity,
             'overflow': style.overfrow,
             'padding': style.padding,
             'pointer-events': style.pointerEvents,
             'position': style.position,
             'text-align': style.textAlign,
             'text-decoration': style.textDecoration,
+            'text-overflow': style.textOverflow,
             'text-shadow': style.textShadow,
             'top': style.top,
             'transform': style.transform,
