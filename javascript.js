@@ -1,6 +1,6 @@
 let js = {
     version: 'v4.6',
-    lastModified: '2026/12/27 21:05'
+    lastModified: '2026/12/27 21:45'
 };
 
 let DocAPI_1 = 'https://script.google.com/macros/s/AKfycbw9HNyXA1v8FhPQHQulED5OqrUTuiUTymUeKde_-H-0A4UPfTCtcHvm6Csvj6JqjVP7/exec?docId=';
@@ -1707,9 +1707,9 @@ class URLAllParams
         );
     }
 
-    add(item)
+    add(...item)
     {
-        setParams2(item);
+        setParams2(...item);
         return this.updateAll;
     }
 
