@@ -1770,7 +1770,7 @@ class URLParamContent
 
     set value(newVal)
     {
-        return this.url ? this.url.setParams2([this.key, newval]) : setParams2([this.key, newVal]);
+        return this.url ? this.url.setParams2([this.key, newVal]) : setParams2([this.key, newVal]);
     }
 
     toString()
