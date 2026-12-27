@@ -1,6 +1,6 @@
 let js = {
     version: 'v4.6',
-    lastModified: '2026/12/24 20:20'
+    lastModified: '2026/12/24 20:35'
 };
 
 let DocAPI_1 = 'https://script.google.com/macros/s/AKfycbw9HNyXA1v8FhPQHQulED5OqrUTuiUTymUeKde_-H-0A4UPfTCtcHvm6Csvj6JqjVP7/exec?docId=';
@@ -616,30 +616,6 @@ setProperty(String, 'encode',
 setProperty(String, 'decode',
     function() {
         return decodeURIComponent(this);
-    }
-);
-
-setProperty(String, 'toEncoded',
-    function() {
-        let encoded = this.encode();
-        this = encoded;
-        return this;
-    }
-);
-
-setProperty(String, 'toDecoded',
-    function() {
-        let decoded = this.decode();
-        this = decoded;
-        return this;
-    }
-);
-
-setProperty(String, 'toReplaced',
-    function(search, replacer) {
-        let replaced = this.toString().replace(search, replacer);
-        this = replaced;
-        return this;
     }
 );
 
