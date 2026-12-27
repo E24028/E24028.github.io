@@ -7,7 +7,6 @@ let DocAPI_1 = 'https://script.google.com/macros/s/AKfycbw9HNyXA1v8FhPQHQulED5Oq
 let DocAPI_2 = 'https://script.google.com/macros/s/AKfycbzp8i6HxGNMibzkK4LH15gEmnvmYWjM2dvCZZin2UXVPBcGw8QGOU91xQZifr4Ea39S/exec?docId=';
 let GroqAPI = 'https://script.google.com/macros/s/AKfycbxf8EyQ2GAhNC5gqlssmqBd-fDXIymbBAvO3pKqU6Pj_x5ucelEKiIeDqZ5nwm9-hOuHg/exec';
 let defaultDocId = decodeURIComponent('%31%33%63%33%31%30%5F%63%6A%69%35%67%53%70%33%30%65%58%30%2D%4B%71%32%68%43%43%53%52%64%52%4F%64%59%6A%61%76%65%5A%68%46%59%4C%44%45');
-let paramsManager = new URLAllParams();
 
 // エンコードされない文字列
 let encodeMap = {
@@ -2117,4 +2116,5 @@ class Formula
 }
 
 let 作業平面 = new Space();
+let paramsManager = new URLAllParams();
 console.log(`javascript.js（${js.version}）が読み込まれました！`);
