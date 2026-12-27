@@ -1,6 +1,6 @@
 let js = {
     version: 'v4.6',
-    lastModified: '2026/12/27 20:50'
+    lastModified: '2026/12/27 21:05'
 };
 
 let DocAPI_1 = 'https://script.google.com/macros/s/AKfycbw9HNyXA1v8FhPQHQulED5OqrUTuiUTymUeKde_-H-0A4UPfTCtcHvm6Csvj6JqjVP7/exec?docId=';
@@ -1699,11 +1699,11 @@ class Bomb
 
 class URLAllParams
 {
-    constructor()
+    constructor(url = location.href)
     {
         getAllParams('arr').forEach(
             ([key, value]) => {
-                this[key] = new URLParamContent(key);
+                this[key] = new URLParamContent(key, url);
             }
         );
     }
@@ -1741,9 +1741,10 @@ class URLAllParams
 
 class URLParamContent
 {
-    constructor(key)
+    constructor(key, url)
     {
         this.key = key;
+        this.url = new URL(url);
     }
 
     remove()
@@ -1755,7 +1756,7 @@ class URLParamContent
     {
         this.remove();
         this.key = newKey;
-        setParams2([this.key, this.value]);
+        return this.url ? this.url.setParams2([this.key, this.value]) : setParams2([this.key, this.value]);
     }
 
     toReplaced(search, replacer)
@@ -1765,12 +1766,12 @@ class URLParamContent
 
     get value()
     {
-        return getParams2(this.key);
+        return this.url ? this.url.getParams2(this.key) : getParams2(this.key);
     }
 
     set value(newVal)
     {
-        return setParams2([this.key, newVal]);
+        return this.url ? this.url.setParams2([this.key, newval]) : setParams2([this.key, newVal]);
     }
 
     toString()
