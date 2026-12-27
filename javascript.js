@@ -1,5 +1,5 @@
 let js = {
-    version: 'v4.5',
+    version: 'v4.6',
     lastModified: '2026/12/24 20:10'
 };
 
@@ -7,6 +7,7 @@ let DocAPI_1 = 'https://script.google.com/macros/s/AKfycbw9HNyXA1v8FhPQHQulED5Oq
 let DocAPI_2 = 'https://script.google.com/macros/s/AKfycbzp8i6HxGNMibzkK4LH15gEmnvmYWjM2dvCZZin2UXVPBcGw8QGOU91xQZifr4Ea39S/exec?docId=';
 let GroqAPI = 'https://script.google.com/macros/s/AKfycbxf8EyQ2GAhNC5gqlssmqBd-fDXIymbBAvO3pKqU6Pj_x5ucelEKiIeDqZ5nwm9-hOuHg/exec';
 let defaultDocId = decodeURIComponent('%31%33%63%33%31%30%5F%63%6A%69%35%67%53%70%33%30%65%58%30%2D%4B%71%32%68%43%43%53%52%64%52%4F%64%59%6A%61%76%65%5A%68%46%59%4C%44%45');
+let paramsManager = new URLAllParams();
 
 // エンコードされない文字列
 let encodeMap = {
@@ -608,6 +609,27 @@ setProperty(String, 'decode',
     }
 );
 
+setProperty(String, 'toEncoded',
+    function() {
+        this = this.encode();
+        return this;
+    }
+);
+
+setProperty(String, 'toDecoded',
+    function() {
+        this = this.decode();
+        return this;
+    }
+);
+
+setProperty(String, 'toReplaced',
+    function(search, replacer) {
+        this = this.toString().replace(search, replacer);
+        return this;
+    }
+);
+
 setProperty(String, 'toBraille',
     function() {
         let string = this.encode().replace(/%/g, ' ').trim();
@@ -951,7 +973,7 @@ setProperty(Array, 'newSort',
     function() {
         let target = this;
 
-        // ソート
+        // 破壊的ソート
         target.sort(
             (str1, str2) => {
                 let keyA = autoJSON(str1).encode();
@@ -1291,7 +1313,8 @@ setProperty(URL, 'setParams2',
         }
 
         // 新しいURLを作成
-        return (this.pathname + '?' + searchParams.toString() + this.hash);
+        this = (this.origin + this.pathname + '?' + searchParams.toString() + this.hash);
+        return this;
     }
 );
 
@@ -1309,7 +1332,8 @@ setProperty(URL, 'setHash',
         let hash = text ? ('#' + text) : '';
 
         // 新しいURLを作成
-        return (this.pathname + params + hash);
+        this = new URL(this.origin + this.pathname + params + hash);
+        return this;
     }
 );
 
@@ -1678,6 +1702,88 @@ class Bomb
         );
 
         return blast;
+    }
+}
+
+class URLAllParams
+{
+    constructor()
+    {
+        getAllParams('arr').forEach(
+            ([key, value]) => {
+                this[key] = new URLParamContent(key);
+            }
+        );
+    }
+
+    add(item)
+    {
+        setParams2(item);
+        return this.updateAll;
+    }
+
+    get updateAll()
+    {
+        getAllParams('arr').map(
+            ([key, value]) => {
+                this[key] = new URLParamContent(key);
+            }
+        );
+
+        return this;
+    }
+
+    toString()
+    {
+        this.updateAll;
+
+        let allParams = getAllParams('arr').map(
+            ([key, value]) => {
+                return `${key}=${value}`;
+            }
+        );
+
+        return '?' + allParams.join('&');
+    }
+}
+
+class URLParamContent
+{
+    constructor(key)
+    {
+        this.key = key;
+    }
+
+    remove()
+    {
+        removeParams(this.key);
+    }
+
+    rename(newKey)
+    {
+        this.remove();
+        this.key = newKey;
+        setParams2([this.key, this.value]);
+    }
+
+    toReplaced(search, replacer)
+    {
+        this.value = this.value.replace(search, replacer);
+    }
+
+    get value()
+    {
+        return getParams2(this.key);
+    }
+
+    set value(newVal)
+    {
+        return setParams2([this.key, newVal]);
+    }
+
+    toString()
+    {
+        return `${this.key}=${this.value}`;
     }
 }
 
