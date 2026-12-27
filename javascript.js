@@ -1,6 +1,6 @@
 let js = {
     version: 'v4.6',
-    lastModified: '2026/12/24 20:10'
+    lastModified: '2026/12/24 20:20'
 };
 
 let DocAPI_1 = 'https://script.google.com/macros/s/AKfycbw9HNyXA1v8FhPQHQulED5OqrUTuiUTymUeKde_-H-0A4UPfTCtcHvm6Csvj6JqjVP7/exec?docId=';
@@ -331,6 +331,16 @@ function removeParams(...keys)
     return location.href;
 }
 
+function joinStr(...entries)
+{
+    // `${variable}`と同じ操作
+    return entries.map(
+        (entry) => {
+            return `${entry}`;
+        }
+    );
+}
+
 function getHash()
 {
     // 「#」文字のみ除外
@@ -611,21 +621,24 @@ setProperty(String, 'decode',
 
 setProperty(String, 'toEncoded',
     function() {
-        this = this.encode();
+        let encoded = this.encode();
+        this = encoded;
         return this;
     }
 );
 
 setProperty(String, 'toDecoded',
     function() {
-        this = this.decode();
+        let decoded = this.decode();
+        this = decoded;
         return this;
     }
 );
 
 setProperty(String, 'toReplaced',
     function(search, replacer) {
-        this = this.toString().replace(search, replacer);
+        let replaced = this.toString().replace(search, replacer);
+        this = replaced;
         return this;
     }
 );
