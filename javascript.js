@@ -1679,7 +1679,7 @@ class URLAllParams
     constructor(url = location.href)
     {
         this.url = url;
-        let allParams = (this.url === location.href) ? getAllParams2('arr') : this.url.getAllParams2('arr');
+        let allParams = (this.url === location.href) ? getAllParams('arr') : this.url.getAllParams('arr');
 
         allParams.forEach(
             ([key, value]) => {
