@@ -1,6 +1,6 @@
 let js = {
     version: 'v4.6',
-    lastModified: '2026/12/28 12:55'
+    lastModified: '2026/12/28 14:05'
 };
 
 let DocAPI_1 = 'https://script.google.com/macros/s/AKfycbw9HNyXA1v8FhPQHQulED5OqrUTuiUTymUeKde_-H-0A4UPfTCtcHvm6Csvj6JqjVP7/exec?docId=';
@@ -1678,24 +1678,29 @@ class URLAllParams
 {
     constructor(url = location.href)
     {
-        getAllParams('arr').forEach(
+        this.url = url;
+        let allParams = (this.url === location.href) ? getAllParams2('arr') : this.url.getAllParams2('arr');
+
+        allParams.forEach(
             ([key, value]) => {
-                this[key] = new URLParamContent(key, url);
+                this[key] = new URLParamContent(key, this.url);
             }
         );
     }
 
     add(...item)
     {
-        setParams2(...item);
+        (this.url === location.href) ? setParams2(...item) : this.url.setParams2(...item);
         return this.updateAll;
     }
 
     get updateAll()
     {
-        getAllParams('arr').map(
+        let allParams = (this.url === location.href) ? getAllParams2('arr') : this.url.getAllParams2('arr');
+
+        allParams.forEach(
             ([key, value]) => {
-                this[key] = new URLParamContent(key, url);
+                this[key] = new URLParamContent(key, this.url);
             }
         );
 
@@ -1705,8 +1710,9 @@ class URLAllParams
     toString()
     {
         this.updateAll;
+        let allParams = (this.url === location.href) ? getAllParams2('arr') : this.url.getAllParams2('arr');
 
-        let allParams = getAllParams('arr').map(
+        allParams = allParams.map(
             ([key, value]) => {
                 return `${key}=${value}`;
             }
