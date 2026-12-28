@@ -1,6 +1,6 @@
 let js = {
     version: 'v4.6',
-    lastModified: '2026/12/27 21:45'
+    lastModified: '2026/12/28 12:55'
 };
 
 let DocAPI_1 = 'https://script.google.com/macros/s/AKfycbw9HNyXA1v8FhPQHQulED5OqrUTuiUTymUeKde_-H-0A4UPfTCtcHvm6Csvj6JqjVP7/exec?docId=';
@@ -138,7 +138,7 @@ async function askAI(system, text, aiModel)
 
 function ifSmartWorkspaceLogin()
 {
-    // 制限時間（例: 7日間 = 7 × 24 × 3,600,000 ミリ秒）
+    // 制限時間（例：7日間 = 7 × 24 × 3,600,000 ミリ秒）
     let EXPIRE_TIME = 7 * 24 * 3600000;
 
     // localStorage から最終ログイン日時（文字列）を取得
@@ -332,12 +332,12 @@ function removeParams(...keys)
 
 function joinStr(...entries)
 {
-    // `${variable}`と同じ操作
-    return entries.map(
+    // `${variable}`と同じ操作を繰り返す
+    return entries.forEach(
         (entry) => {
             return `${entry}`;
         }
-    );
+    ).join('');
 }
 
 function getHash()
@@ -986,6 +986,17 @@ setProperty(Array, 'JSONstring',
     }
 );
 
+setProperty(Array, 'joinStr',
+    function() {
+        // `${variable}`と同じ操作を繰り返す
+        return this.forEach(
+            (entry) => {
+                return `${entry}`;
+            }
+        ).join('');
+    }
+);
+
 setProperty(Array, 'setToStorage',
     function() {
         // [key, value] でも [{key1: value1}, {key2: value2}, ...] でも叩ける設計ｗｗｗ
@@ -1089,7 +1100,7 @@ setProperty(Object, 'newSort',
                 } else if (types2.includes(callStr(value))) {
                     output[key] = value.newSort();
                 } else {
-                    console.error(`型エラー：${value}`);
+                    throw new Error(`型エラー：${value}`);
                 }
             }
         );
@@ -1663,6 +1674,94 @@ class NullPointerException extends TypeError
     }
 }
 
+class URLAllParams
+{
+    constructor(url = location.href)
+    {
+        getAllParams('arr').forEach(
+            ([key, value]) => {
+                this[key] = new URLParamContent(key, url);
+            }
+        );
+    }
+
+    add(...item)
+    {
+        setParams2(...item);
+        return this.updateAll;
+    }
+
+    get updateAll()
+    {
+        getAllParams('arr').map(
+            ([key, value]) => {
+                this[key] = new URLParamContent(key, url);
+            }
+        );
+
+        return this;
+    }
+
+    toString()
+    {
+        this.updateAll;
+
+        let allParams = getAllParams('arr').map(
+            ([key, value]) => {
+                return `${key}=${value}`;
+            }
+        );
+
+        return '?' + allParams.join('&');
+    }
+}
+
+class URLParamContent
+{
+    constructor(key, url = location.href)
+    {
+        this.key = key;
+        this.url = new URL(url);
+    }
+
+    remove()
+    {
+        removeParams(this.key);
+    }
+
+    rename(newKey)
+    {
+        this.remove();
+        this.key = newKey;
+        return (this.url === location.href) ? setParams2([this.key, this.value]) : this.url.setParams2([this.key, this.value]);
+    }
+
+    duplicate(newKey)
+    {
+        return (this.url === location.href) ? setParams2([newKey, this.value]) : this.url.setParams2([newKey, this.value]);
+    }
+
+    toReplaced(search, replacer)
+    {
+        this.value = this.value.replace(search, replacer);
+    }
+
+    get value()
+    {
+        return (this.url === location.href) ? getParams2(this.key) : this.url.getParams2(this.key);
+    }
+
+    set value(newVal)
+    {
+        return (this.url === location.href) ? setParams2([this.key, newVal]) : this.url.setParams2([this.key, newVal]);
+    }
+
+    toString()
+    {
+        return `${this.key}=${this.value}`;
+    }
+}
+
 class Bomb
 {
     constructor(weight)
@@ -1696,89 +1795,6 @@ class Bomb
     }
 }
 
-class URLAllParams
-{
-    constructor(url = location.href)
-    {
-        getAllParams('arr').forEach(
-            ([key, value]) => {
-                this[key] = new URLParamContent(key, url);
-            }
-        );
-    }
-
-    add(...item)
-    {
-        setParams2(...item);
-        return this.updateAll;
-    }
-
-    get updateAll()
-    {
-        getAllParams('arr').map(
-            ([key, value]) => {
-                this[key] = new URLParamContent(key);
-            }
-        );
-
-        return this;
-    }
-
-    toString()
-    {
-        this.updateAll;
-
-        let allParams = getAllParams('arr').map(
-            ([key, value]) => {
-                return `${key}=${value}`;
-            }
-        );
-
-        return '?' + allParams.join('&');
-    }
-}
-
-class URLParamContent
-{
-    constructor(key, url)
-    {
-        this.key = key;
-        this.url = new URL(url);
-    }
-
-    remove()
-    {
-        removeParams(this.key);
-    }
-
-    rename(newKey)
-    {
-        this.remove();
-        this.key = newKey;
-        return this.url ? this.url.setParams2([this.key, this.value]) : setParams2([this.key, this.value]);
-    }
-
-    toReplaced(search, replacer)
-    {
-        this.value = this.value.replace(search, replacer);
-    }
-
-    get value()
-    {
-        return this.url ? this.url.getParams2(this.key) : getParams2(this.key);
-    }
-
-    set value(newVal)
-    {
-        return this.url ? this.url.setParams2([this.key, newVal]) : setParams2([this.key, newVal]);
-    }
-
-    toString()
-    {
-        return `${this.key}=${this.value}`;
-    }
-}
-
 class Timeout
 {
     constructor(id, func, timeNum, interval = 10, argsArr)
@@ -1793,6 +1809,11 @@ class Timeout
     toString()
     {
         return `タイマー（ID：${this.id} ･ ${this.status}）`;
+    }
+
+    clear()
+    {
+        return clearTimeout(id);
     }
 
     get status()
@@ -2116,5 +2137,5 @@ class Formula
 }
 
 let 作業平面 = new Space();
-let paramsManager = new URLAllParams();
+let paramsManager = new URLAllParams(location.href);
 console.log(`javascript.js（${js.version}）が読み込まれました！`);
