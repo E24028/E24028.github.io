@@ -1,6 +1,6 @@
 let js = {
     version: 'v4.6',
-    lastModified: '2026/12/28 14:35'
+    lastModified: '2026/12/28 15:05'
 };
 
 let DocAPI_1 = 'https://script.google.com/macros/s/AKfycbw9HNyXA1v8FhPQHQulED5OqrUTuiUTymUeKde_-H-0A4UPfTCtcHvm6Csvj6JqjVP7/exec?docId=';
@@ -1750,29 +1750,15 @@ class SmartWorkspaceStatus
 {
     constructor()
     {
-        return this.userData;
+        this.name = this.userData.name;
+        this.email = this.userData.email;
+        this.notification = this.userData.notification;
     }
 
     get isLogin()
     {
-        // 制限時間（例：7日間 = 7 × 24 × 3,600,000 ミリ秒）
-        let EXPIRE_TIME = 7 * 24 * 3600000;
-
-        // localStorage から最終ログイン日時（文字列）を取得
-        let lastLoginStr = localStorage.getItem('workspace_lastLoginTime');
-
-        // データがない場合は未ログイン
-        if (!lastLoginStr)
-        {
-            return false;
-        }
-
-        // 数値（タイムスタンプ）に変換
-        let lastLoginTime = parseInt(lastLoginStr, 10);
-        let currentTime = Date.now(); // 現在のタイムスタンプ
-
-        // 経過時間を計算し、制限時間を超えているか判定
-        if (currentTime - lastLoginTime > EXPIRE_TIME)
+        // 経過時間を計算し、有効期限を超えているか判定
+        if (this.expireNum < 0)
         {
             // 必要に応じて古いデータをクリア
             localStorage.removeItem('workspace_lastLoginTime');
@@ -1782,23 +1768,59 @@ class SmartWorkspaceStatus
         return true;
     }
 
+    get lastLogin()
+    {
+        // localStorage から最終ログイン日時（文字列）を取得
+        let lastLoginStr = localStorage.getItem('workspace_lastLoginTime');
+
+        // データがない場合は未ログイン
+        if (!lastLoginStr)
+        {
+            return 0;
+        }
+
+        // 数値（タイムスタンプ）に変換
+        return parseInt(lastLoginStr, 10);
+    }
+
+    get expireNum()
+    {
+        // 正の場合はログイン済み、負の場合はセッション切れ
+        return this.expireTime - Date.now();
+    }
+
+    get expireTime()
+    {
+        // セッション有効期限（例：7日間 = 7 × 24 × 3,600,000 ミリ秒）
+        let SESSION_TIME = 7 * 24 * 3600000;
+
+        // 最終ログインのタイムスタンプがない場合は未ログインと判定
+        if (!this.lastLogin)
+        {
+            return 0;
+        }
+
+        // セッション切れのタイムスタンプを返す
+        return this.lastLogin + SESSION_TIME;
+    }
+
     get userData()
     {
         let json = localStorage.getItem('chat_user') || '{}';
         let jsonData = json.parseJSON();
+        let notifBool = (jsonData.notification === 'true' || jsonData.notification === true) ? true : false;
 
         return {
             name: jsonData.name || false,
             email: jsonData.email || false,
-            notification: jsonData.notification || false,
-            login: this.isLogin || false
+            notification: notifBool || false
         };
     }
 
-    redirect(redirectTo = 'home')
+    redirect(to = 'home')
     {
         history.replaceState('', null,
-            `https://e24028.github.io/SmartWorkspace/${redirectTo || 'home'}/?room=${getParams2('room') || ''}&chatInput=${getParams2('chatInput') || ''}&selectName=${getParams2('selectName') || ''}&quiz=${getParams2('quiz') || ''}&memo=${getParams2('memo') || ''}`
+            `https://e24028.github.io/SmartWorkspace/${to || 'home'}/?room=${getParams2('room') || ''}&chatInput=${getParams2('chatInput') || ''}&selectName=${getParams2('selectName') || ''}&quiz=${getParams2('quiz') || ''}&memo=${getParams2('memo') || ''}`
         );
 
         setTimeout(
