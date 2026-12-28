@@ -1,6 +1,6 @@
 let js = {
     version: 'v4.6',
-    lastModified: '2026/12/28 14:05'
+    lastModified: '2026/12/28 14:35'
 };
 
 let DocAPI_1 = 'https://script.google.com/macros/s/AKfycbw9HNyXA1v8FhPQHQulED5OqrUTuiUTymUeKde_-H-0A4UPfTCtcHvm6Csvj6JqjVP7/exec?docId=';
@@ -85,6 +85,7 @@ let encodeMap = {
 
 async function fetchDoc(secondAPI = false, docId = false)
 {
+    // デフォルトでSmartWorkspaceのデータをロード
     let API = '' + toggle(secondAPI, DocAPI_1, DocAPI_2) + (docId || defaultDocId);
     let jsonData = await API.fetch();
     let text = jsonData.parseJSON().text;
@@ -93,6 +94,7 @@ async function fetchDoc(secondAPI = false, docId = false)
 
 async function saveDoc(payload, secondAPI = false, docId = false)
 {
+    // ⚠警告：デフォルトでSmartWorkspaceのデータを編集
     let API = '' + toggle(secondAPI, DocAPI_1, DocAPI_2) + (docId || defaultDocId);
     let payloadBody = { text: autoJSON(payload) };
 
@@ -138,31 +140,7 @@ async function askAI(system, text, aiModel)
 
 function ifSmartWorkspaceLogin()
 {
-    // 制限時間（例：7日間 = 7 × 24 × 3,600,000 ミリ秒）
-    let EXPIRE_TIME = 7 * 24 * 3600000;
-
-    // localStorage から最終ログイン日時（文字列）を取得
-    let lastLoginStr = localStorage.getItem('workspace_lastLoginTime');
-
-    // データがない場合は未ログイン
-    if (!lastLoginStr)
-    {
-        return false;
-    }
-
-    // 数値（タイムスタンプ）に変換
-    let lastLoginTime = parseInt(lastLoginStr, 10);
-    let currentTime = Date.now(); // 現在のタイムスタンプ
-
-    // 経過時間を計算し、制限時間を超えているか判定
-    if (currentTime - lastLoginTime > EXPIRE_TIME)
-    {
-        // 必要に応じて古いデータをクリア
-        localStorage.removeItem('workspace_lastLoginTime');
-        return false;
-    }
-
-    return true;
+    return sw.isLogin;
 }
 
 function setProperty(type, name, func)
@@ -1696,7 +1674,7 @@ class URLAllParams
 
     get updateAll()
     {
-        let allParams = (this.url === location.href) ? getAllParams2('arr') : this.url.getAllParams2('arr');
+        let allParams = (this.url === location.href) ? getAllParams('arr') : this.url.getAllParams('arr');
 
         allParams.forEach(
             ([key, value]) => {
@@ -1710,7 +1688,7 @@ class URLAllParams
     toString()
     {
         this.updateAll;
-        let allParams = (this.url === location.href) ? getAllParams2('arr') : this.url.getAllParams2('arr');
+        let allParams = (this.url === location.href) ? getAllParams('arr') : this.url.getAllParams('arr');
 
         allParams = allParams.map(
             ([key, value]) => {
@@ -1765,6 +1743,69 @@ class URLParamContent
     toString()
     {
         return `${this.key}=${this.value}`;
+    }
+}
+
+class SmartWorkspaceStatus
+{
+    constructor()
+    {
+        return this.userData;
+    }
+
+    get isLogin()
+    {
+        // 制限時間（例：7日間 = 7 × 24 × 3,600,000 ミリ秒）
+        let EXPIRE_TIME = 7 * 24 * 3600000;
+
+        // localStorage から最終ログイン日時（文字列）を取得
+        let lastLoginStr = localStorage.getItem('workspace_lastLoginTime');
+
+        // データがない場合は未ログイン
+        if (!lastLoginStr)
+        {
+            return false;
+        }
+
+        // 数値（タイムスタンプ）に変換
+        let lastLoginTime = parseInt(lastLoginStr, 10);
+        let currentTime = Date.now(); // 現在のタイムスタンプ
+
+        // 経過時間を計算し、制限時間を超えているか判定
+        if (currentTime - lastLoginTime > EXPIRE_TIME)
+        {
+            // 必要に応じて古いデータをクリア
+            localStorage.removeItem('workspace_lastLoginTime');
+            return false;
+        }
+
+        return true;
+    }
+
+    get userData()
+    {
+        let json = localStorage.getItem('chat_user') || '{}';
+        let jsonData = json.parseJSON();
+
+        return {
+            name: jsonData.name || false,
+            email: jsonData.email || false,
+            notification: jsonData.notification || false,
+            login: this.isLogin || false
+        };
+    }
+
+    redirect(redirectTo = 'home')
+    {
+        history.replaceState('', null,
+            `https://e24028.github.io/SmartWorkspace/${redirectTo || 'home'}/?room=${getParams2('room') || ''}&chatInput=${getParams2('chatInput') || ''}&selectName=${getParams2('selectName') || ''}&quiz=${getParams2('quiz') || ''}&memo=${getParams2('memo') || ''}`
+        );
+
+        setTimeout(
+            function() {
+                location.reload();
+            }, 800
+        );
     }
 }
 
@@ -2143,5 +2184,6 @@ class Formula
 }
 
 let 作業平面 = new Space();
+let sw = new SmartWorkspaceStatus();
 let paramsManager = new URLAllParams(location.href);
 console.log(`javascript.js（${js.version}）が読み込まれました！`);
