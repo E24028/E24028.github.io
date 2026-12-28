@@ -1,6 +1,6 @@
 let js = {
     version: 'v4.6',
-    lastModified: '2026/12/28 15:55'
+    lastModified: '2026/12/28 16:00'
 };
 
 let DocAPI_1 = 'https://script.google.com/macros/s/AKfycbw9HNyXA1v8FhPQHQulED5OqrUTuiUTymUeKde_-H-0A4UPfTCtcHvm6Csvj6JqjVP7/exec?docId=';
@@ -727,7 +727,7 @@ setProperty(String, 'trimCenter',
 
 setProperty(String, 'searchStorage',
     function() {
-        return localStorage[this] || null;
+        return localStorage.getItem(this.toString()) || null;
     }
 );
 
@@ -1624,7 +1624,7 @@ defineGetter(HTMLTextAreaElement, 'selection',
 );
 
 defineGetter(HTMLTextAreaElement, 'selectionAfter',
-    function() { return this.getSelection()[1]; },
+    function() { return this.getSelection()[2]; },
     function(text) { return this.setSelection(this.selectionBefore, this.selection, text); }
 );
 
@@ -1639,7 +1639,7 @@ defineGetter(HTMLInputElement, 'selection',
 );
 
 defineGetter(HTMLInputElement, 'selectionAfter',
-    function() { return this.getSelection()[1]; },
+    function() { return this.getSelection()[2]; },
     function(text) { return this.setSelection(this.selectionBefore, this.selection, text); }
 );
 
