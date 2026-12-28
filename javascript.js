@@ -1,6 +1,6 @@
 let js = {
     version: 'v4.6',
-    lastModified: '2026/12/28 15:05'
+    lastModified: '2026/12/28 15:30'
 };
 
 let DocAPI_1 = 'https://script.google.com/macros/s/AKfycbw9HNyXA1v8FhPQHQulED5OqrUTuiUTymUeKde_-H-0A4UPfTCtcHvm6Csvj6JqjVP7/exec?docId=';
@@ -140,7 +140,7 @@ async function askAI(system, text, aiModel)
 
 function ifSmartWorkspaceLogin()
 {
-    return sw.isLogin;
+    return sw.login;
 }
 
 function setProperty(type, name, func)
@@ -306,6 +306,18 @@ function removeParams(...keys)
     history.replaceState(null, '', newURL);
 
     return location.href;
+}
+
+function installPWA(path = 'SmartWorkspace')
+{
+    if ('serviceWorker' in navigator)
+    {
+        navigator.serviceWorker.register(`/${path}/service-worker.js`).then(
+            (reg) => console.log('Service Worker 登録成功:', reg.scope)
+        ).catch(
+            (err) => console.error('Service Worker 登録失敗:', err)
+        );
+    }
 }
 
 function joinStr(...entries)
@@ -1753,6 +1765,7 @@ class SmartWorkspaceStatus
         this.name = this.userData.name;
         this.email = this.userData.email;
         this.notification = this.userData.notification;
+        this.login = this.userData.login;
     }
 
     get isLogin()
@@ -1766,6 +1779,33 @@ class SmartWorkspaceStatus
         }
 
         return true;
+    }
+
+    get convertedLastLogin()
+    {
+        let date = new Date(this.lastLogin);
+        return `${date.getMonth() + 1} 月 ${date.getDate()} 日 ${date.getHours()} 時 ${date.getMinutes()} 分`;
+    }
+
+    get convertedExpireNum()
+    {
+        let expireMs = this.expireNum;
+
+        // 切り捨てで変換
+        let weeks = Math.floor(expireMs / 168 / 3600000);
+        let days = Math.floor(expireMs / 24 / 3600000) % 7;
+        let hours = Math.floor(expireMs / 3600000) % 24;
+        let minutes = Math.floor(expireMs / 60000) % 60;
+        let seconds = Math.floor(expireMs / 1000) % 60;
+        let ms = expireMs % 1000;
+
+        return `${weeks} 週 ${days} 日 ${hours} 時間 ${minutes} 分 ${seconds} 秒 ${ms}`;
+    }
+
+    get convertedExpireTime()
+    {
+        let date = new Date(this.expireTime);
+        return `${date.getMonth() + 1} 月 ${date.getDate()} 日 ${date.getHours()} 時 ${date.getMinutes()} 分`;
     }
 
     get lastLogin()
@@ -1813,14 +1853,19 @@ class SmartWorkspaceStatus
         return {
             name: jsonData.name || false,
             email: jsonData.email || false,
-            notification: notifBool || false
+            notification: notifBool || false,
+            login: this.isLogin
         };
     }
 
     redirect(to = 'home')
     {
+        let redirectTo = to;
+
+        if (!this.isLogin) redirectTo = 'login';
+
         history.replaceState('', null,
-            `https://e24028.github.io/SmartWorkspace/${to || 'home'}/?room=${getParams2('room') || ''}&chatInput=${getParams2('chatInput') || ''}&selectName=${getParams2('selectName') || ''}&quiz=${getParams2('quiz') || ''}&memo=${getParams2('memo') || ''}`
+            `https://e24028.github.io/SmartWorkspace/${redirectTo || 'home'}/?room=${getParams2('room') || ''}&chatInput=${getParams2('chatInput') || ''}&selectName=${getParams2('selectName') || ''}&quiz=${getParams2('quiz') || ''}&memo=${getParams2('memo') || ''}`
         );
 
         setTimeout(
