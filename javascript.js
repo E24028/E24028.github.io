@@ -1,6 +1,6 @@
 let js = {
     version: 'v4.6',
-    lastModified: '2026/12/28 15:50'
+    lastModified: '2026/12/28 15:55'
 };
 
 let DocAPI_1 = 'https://script.google.com/macros/s/AKfycbw9HNyXA1v8FhPQHQulED5OqrUTuiUTymUeKde_-H-0A4UPfTCtcHvm6Csvj6JqjVP7/exec?docId=';
@@ -140,7 +140,7 @@ async function askAI(system, text, aiModel)
 
 function ifSmartWorkspaceLogin()
 {
-    return sw.login;
+    return sw.isLogin;
 }
 
 function setProperty(type, name, func)
@@ -1762,10 +1762,7 @@ class SmartWorkspaceStatus
 {
     constructor()
     {
-        this.name = this.userData.name;
-        this.email = this.userData.email;
-        this.notification = this.userData.notification;
-        this.login = this.userData.login;
+        this.status = 'success';
     }
 
     get isLogin()
