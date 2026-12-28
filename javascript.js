@@ -1,6 +1,6 @@
 let js = {
     version: 'v4.6',
-    lastModified: '2026/12/28 15:30'
+    lastModified: '2026/12/28 15:50'
 };
 
 let DocAPI_1 = 'https://script.google.com/macros/s/AKfycbw9HNyXA1v8FhPQHQulED5OqrUTuiUTymUeKde_-H-0A4UPfTCtcHvm6Csvj6JqjVP7/exec?docId=';
@@ -323,7 +323,7 @@ function installPWA(path = 'SmartWorkspace')
 function joinStr(...entries)
 {
     // `${variable}`と同じ操作を繰り返す
-    return entries.forEach(
+    return entries.map(
         (entry) => {
             return `${entry}`;
         }
@@ -979,7 +979,7 @@ setProperty(Array, 'JSONstring',
 setProperty(Array, 'joinStr',
     function() {
         // `${variable}`と同じ操作を繰り返す
-        return this.forEach(
+        return this.map(
             (entry) => {
                 return `${entry}`;
             }
@@ -1427,7 +1427,7 @@ setProperty(HTMLElement, 'showInfo',
             'left': style.left,
             'margin': style.margin,
             'opacity': style.opacity,
-            'overflow': style.overfrow,
+            'overflow': style.overflow,
             'padding': style.padding,
             'pointer-events': style.pointerEvents,
             'position': style.position,
@@ -1614,32 +1614,32 @@ setProperty(HTMLInputElement, 'setSelection',
 );
 
 defineGetter(HTMLTextAreaElement, 'selectionBefore',
-    function() { return this.getSelection[0]; },
+    function() { return this.getSelection()[0]; },
     function(text) { return this.setSelection(text, this.selection, this.selectionAfter); }
 );
 
 defineGetter(HTMLTextAreaElement, 'selection',
-    function() { return this.getSelection[1]; },
+    function() { return this.getSelection()[1]; },
     function(text) { return this.setSelection(this.selectionBefore, text, this.selectionAfter); }
 );
 
 defineGetter(HTMLTextAreaElement, 'selectionAfter',
-    function() { return this.getSelection[1]; },
+    function() { return this.getSelection()[1]; },
     function(text) { return this.setSelection(this.selectionBefore, this.selection, text); }
 );
 
 defineGetter(HTMLInputElement, 'selectionBefore',
-    function() { return this.getSelection[0]; },
+    function() { return this.getSelection()[0]; },
     function(text) { return this.setSelection(text, this.selection, this.selectionAfter); }
 );
 
 defineGetter(HTMLInputElement, 'selection',
-    function() { return this.getSelection[1]; },
+    function() { return this.getSelection()[1]; },
     function(text) { return this.setSelection(this.selectionBefore, text, this.selectionAfter); }
 );
 
 defineGetter(HTMLInputElement, 'selectionAfter',
-    function() { return this.getSelection[1]; },
+    function() { return this.getSelection()[1]; },
     function(text) { return this.setSelection(this.selectionBefore, this.selection, text); }
 );
 
@@ -1927,7 +1927,7 @@ class Timeout
 
     clear()
     {
-        return clearTimeout(id);
+        return clearTimeout(this.id);
     }
 
     get status()
