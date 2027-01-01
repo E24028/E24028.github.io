@@ -24,6 +24,11 @@ body
     overflow: auto;
 }
 
+*
+{
+    transition: all 0.3s ease !important;
+}
+
 .container
 {
     display: flex;
@@ -73,7 +78,8 @@ button:hover
 
 button:disabled
 {
-    background-color: #ccc;
+    /* background-color: #cccccc; */
+    background-color: #0052aa;
     cursor: not-allowed;
 }
 
@@ -85,6 +91,11 @@ button:disabled
 #btn-add-file:hover
 {
     background-color: #218838;
+}
+
+#btn-add-file:disabled
+{
+    background-color: #1b6f2e;
 }
 
 #header
@@ -134,36 +145,40 @@ textarea
 
 <div class="container">
     <div class="controls">
-        <button id="btn-open">開く</button>
-        <button id="btn-save" disabled>上書き保存</button>
-        <button id="btn-save-as" disabled>別名で保存</button>
+        <button onclick="openFile()">開く</button>
+        <button id="btn-save" onclick="saveZip(false)" disabled>上書き保存</button>
+        <button id="btn-save-as" onclick="saveZip(true)" disabled>別名で保存</button>
         <p></p>
         <label>
-            <input type="checkbox" id="chk-autosave">オプション：自動保存
+            <input type="checkbox" id="chk-autosave" oninput="checkAutoSave()">オプション：自動保存
         </label>
         <p></p>
         <div class="file-select-wrapper">
             <label for="file-select">ファイルを選択...</label>
-            <select id="file-select" disabled>
+            <select id="file-select" oninput="triggerFileSelectChange(this.value)" disabled>
                 <option value="">-- ファイルを選択してください --</option>
             </select>
         </div>
         <p></p>
         <div class="new-file-wrapper">
-            <input type="text" id="txt-new-path" placeholder="例: word/document2.xml" disabled>
-            <button id="btn-add-file" disabled>＋ 追加</button>
+            <input type="text" id="txt-new-path" placeholder="例：/word/document2.xml" disabled>
+            <button id="btn-add-file" onclick="addFile()" disabled>
+                <span>＋</span>
+                <span>追加</span>
+            </button>
         </div>
         <p></p>
         <span id="status-text" class="status">ファイルが未選択です</span>
     </div>
     <div class="editor-container">
-        <textarea id="editor" placeholder="ファイルを選択するとここに内容が表示されます" disabled></textarea>
+        <textarea id="editor" placeholder="ファイルを選択するとここに内容が表示されます" oninput="onInput()" disabled></textarea>
     </div>
 </div>
 
+<script src="/javascript.js"></script>
 <script>
 // 許可する拡張子リスト
-const ALLOWED_EXTENSIONS = ['.svg', '.txt', '.html', '.xml', '.md', '.js', '.json', '.css'];
+let ALLOWED_EXTENSIONS = ['.apk', '.cs', '.css', '.html', '.js', '.json', '.md', '.php', '.rb', '.sql', '.svg', '.txt', '.xml'];
 
 let fileHandle = null; 
 let zipInstance = null; 
@@ -171,53 +186,59 @@ let currentFileName = null;
 let autosaveTimer = null; 
 
 // DOM要素
-const btnOpen = document.getElementById('btn-open');
-const btnSave = document.getElementById('btn-save');
-const btnSaveAs = document.getElementById('btn-save-as');
-const chkAutosave = document.getElementById('chk-autosave');
-const fileSelect = document.getElementById('file-select');
-const txtNewPath = document.getElementById('txt-new-path');
-const btnAddFile = document.getElementById('btn-add-file');
-const editor = document.getElementById('editor');
-const statusText = document.getElementById('status-text');
+let btnSave = s('btn-save');
+let btnSaveAs = s('btn-save-as');
+let chkAutosave = s('chk-autosave');
+let fileSelect = s('file-select');
+let txtNewPath = s('txt-new-path');
+let btnAddFile = s('btn-add-file');
+let editor = s('editor');
+let statusText = s('status-text');
 
 // 1. ZIPファイルを開く
-btnOpen.addEventListener('click',
-    async () => {
-        try {
-            const [handle] = await window.showOpenFilePicker(
-                {
-                    types: [
-                        {
-                            description: 'ZIP フォルダ',
-                            accept: { 'application/zip': ['.zip', '.xlsx', '.docx', '.sb3', '.pptx'] }
-                        }
-                    ]
-                }
-            );
+async function openFile()
+{
+    try
+    {
+        btnSave.disabled = true;
+        btnSaveAs.disabled = true;
+        txtNewPath.disabled = true;
+        btnAddFile.disabled = true;
+        editor.disabled = true;
 
-            fileHandle = handle;
-
-            const file = await fileHandle.getFile();
-            const arrayBuffer = await file.arrayBuffer();
-
-            zipInstance = await JSZip.loadAsync(arrayBuffer);
-            statusText.textContent = `開いたファイル: ${file.name}`;
-
-            updateFileSelect();
-            btnSave.disabled = false;
-            btnSaveAs.disabled = false;
-            txtNewPath.disabled = false;
-            btnAddFile.disabled = false;
-
-        } catch (err) {
-            if (err.name !== 'AbortError')
+        let [handle] = await window.showOpenFilePicker(
             {
-                alert('ZIPファイルの読み込みに失敗しました: ' + err.message);
+                types: [
+                    {
+                        description: 'ZIP フォルダ',
+                        accept: { 'application/zip': ['.apk', '.docx', '.sb3', '.pptx', '.xlsx', '.zip'] }
+                    }
+                ]
             }
+        );
+
+        fileHandle = handle;
+
+        let file = await fileHandle.getFile();
+        let arrayBuffer = await file.arrayBuffer();
+
+        zipInstance = await JSZip.loadAsync(arrayBuffer);
+        statusText.textContent = `開いたファイル：${file.name}`;
+        editor.value = '';
+
+        updateFileSelect();
+        btnSave.disabled = false;
+        btnSaveAs.disabled = false;
+        txtNewPath.disabled = false;
+        btnAddFile.disabled = false;
+        editor.disabled = false;
+    } catch (err) {
+        if (err.name !== 'AbortError')
+        {
+            alert('ZIPファイルの読み込みに失敗しました：' + err.message);
         }
     }
-);
+}
 
 // ZIP内の対象ファイルをセレクトボックスに抽出
 function updateFileSelect(selectTarget = null)
@@ -226,21 +247,22 @@ function updateFileSelect(selectTarget = null)
     let hasFiles = false;
 
     // ファイル名順でソートして見やすく
-    const paths = Object.keys(zipInstance.files).sort();
+    let paths = Object.keys(zipInstance.files).newSort();
 
     paths.forEach(
         (relativePath) => {
-            const zipEntry = zipInstance.files[relativePath];
+            let zipEntry = zipInstance.files[relativePath];
             if (zipEntry.dir) return;
 
-            const lowerPath = relativePath.toLowerCase();
-            const isAllowed = ALLOWED_EXTENSIONS.some(ext => lowerPath.endsWith(ext));
+            let lowerPath = relativePath.toLowerCase();
+            let isAllowed = ALLOWED_EXTENSIONS.some(ext => lowerPath.endsWith(ext));
 
             if (isAllowed)
             {
-                const option = document.createElement('option');
+                let option = document.createElement('option');
                 option.value = relativePath;
                 option.textContent = relativePath;
+                option.title = relativePath;
                 fileSelect.appendChild(option);
                 hasFiles = true;
             }
@@ -249,11 +271,15 @@ function updateFileSelect(selectTarget = null)
 
     fileSelect.disabled = !hasFiles;
 
-    // 新規追加時などに、そのファイルを自動で選択状態にする
     if (selectTarget && zipInstance.file(selectTarget))
     {
+        // 新規追加時などに、そのファイルを自動で選択状態にする
         fileSelect.value = selectTarget;
         triggerFileSelectChange(selectTarget);
+    } else if (hasFiles) {
+        // 新規追加されたファイルがない場合、一番上を選択状態にする
+        fileSelect.value = paths[0];
+        triggerFileSelectChange(paths[0]);
     }
 }
 
@@ -268,85 +294,78 @@ async function triggerFileSelectChange(fileName)
         return;
     }
 
-    const text = await zipInstance.file(currentFileName).async('text');
+    let text = await zipInstance.file(currentFileName).async('text');
     editor.value = text;
     editor.disabled = false;
 }
 
-fileSelect.addEventListener('input',
-    (e) => {
-        triggerFileSelectChange(e.target.value);
+// 3. 新規ファイルを追加する処理
+function addFile()
+{
+    let path = txtNewPath.value.trim();
+    if (!path)
+    {
+        alert('ファイルパスを入力してください。');
+        return;
     }
-);
 
-// 🆕 新規ファイルを追加する処理
-btnAddFile.addEventListener('click',
-    () => {
-        const path = txtNewPath.value.trim();
-        if (!path)
-        {
-            alert('ファイルパスを入力してください。');
-            return;
-        }
-
-        // 拡張子チェック
-        const lowerPath = path.toLowerCase();
-        const isAllowed = ALLOWED_EXTENSIONS.some(ext => lowerPath.endsWith(ext));
-        if (!isAllowed)
-        {
-            alert(`追加できるのは以下のテキスト系拡張子のみです:\n${ALLOWED_EXTENSIONS.join(', ')}`);
-            return;
-        }
-
-        // 重複チェック
-        if (zipInstance.file(path))
-        {
-            alert('そのファイルは既に存在します！');
-            return;
-        }
-
-        // 空のファイルを作成
-        zipInstance.file(path, "");
-        txtNewPath.value = ""; // 入力欄をクリア
-
-        // セレクトボックスを更新し、作ったファイルをすぐ編集状態にする
-        updateFileSelect(path);
-
-        // 自動保存がONならこの時点でZIPを即時更新
-        if (chkAutosave.checked)
-        {
-            triggerAutosave();
-        }
+    // 拡張子チェック
+    let lowerPath = path.toLowerCase();
+    let isAllowed = ALLOWED_EXTENSIONS.some(ext => lowerPath.endsWith(ext));
+    if (!isAllowed)
+    {
+        alert(`追加できるのは以下のテキスト系拡張子のみです：\n${ALLOWED_EXTENSIONS.join(', ')}`);
+        return;
     }
-);
 
-// 3. & 4. テキストエリア入力時
-editor.addEventListener('input',
-    () => {
-        if (!currentFileName || !zipInstance) return;
-        zipInstance.file(currentFileName, editor.value);
-
-        if (chkAutosave.checked)
-        {
-            triggerAutosave();
-        }
+    // 重複チェック
+    if (zipInstance.file(path))
+    {
+        alert('そのファイルは既に存在します！');
+        return;
     }
-);
 
-chkAutosave.addEventListener('input',
-    () => {
-        if (chkAutosave.checked)
-        {
-            triggerAutosave(100);
-        }
+    // 空のファイルを作成
+    zipInstance.file(path, "");
+    txtNewPath.value = ""; // 入力欄をクリア
+
+    // セレクトボックスを更新し、作ったファイルをすぐ編集状態にする
+    updateFileSelect(path);
+
+    // 自動保存がONならこの時点でZIPを即時更新
+    if (chkAutosave.checked)
+    {
+        triggerAutosave();
     }
-);
+}
 
-// 自動保存のデバウンス共通処理
+// 3. 入力の反映
+function onInput()
+{
+    if (!currentFileName || !zipInstance) return;
+    zipInstance.file(currentFileName, editor.value);
+
+    if (chkAutosave.checked)
+    {
+        triggerAutosave();
+    }
+}
+
+// 4. 自動保存のチェックボックス処理
+function checkAutoSave()
+{
+    if (chkAutosave.checked)
+    {
+        triggerAutosave(100);
+    }
+}
+
+// 5. 自動保存のデバウンス共通処理
 function triggerAutosave(delay = 500)
 {
     statusText.textContent = '変更を一時保存中...';
     clearTimeout(autosaveTimer);
+
     autosaveTimer = setTimeout(
         async () => {
             await saveZip(false);
@@ -354,7 +373,7 @@ function triggerAutosave(delay = 500)
     );
 }
 
-// ZIPを書き出す共通関数
+// 6. ZIPを書き出す共通関数
 async function saveZip(isSaveAs = false)
 {
     if (!zipInstance) return;
@@ -367,11 +386,11 @@ async function saveZip(isSaveAs = false)
         {
             targetHandle = await window.showSavePicker(
                 {
-                    suggestedName: fileHandle ? fileHandle.name : 'archive.zip',
+                    suggestedName: fileHandle ? fileHandle.name : 'example.zip',
                     types: [
                         {
-                            description: 'ZIP Archives',
-                            accept: { 'application/zip': ['.zip'] }
+                            description: 'ZIP フォルダ',
+                            accept: { 'application/zip': ['.apk', '.docx', '.sb3', '.pptx', '.xlsx', '.zip'] }
                         }
                     ]
                 }
@@ -381,14 +400,14 @@ async function saveZip(isSaveAs = false)
         }
 
         statusText.textContent = 'ZIPを圧縮中...';
-        const blob = await zipInstance.generateAsync({ type: 'blob' });
+        let blob = await zipInstance.generateAsync({ type: 'blob' });
 
         statusText.textContent = 'ファイルに書き込み中...';
-        const writable = await targetHandle.createWritable();
+        let writable = await targetHandle.createWritable();
         await writable.write(blob);
         await writable.close();
 
-        statusText.textContent = `保存完了 (${new Date().toLocaleTimeString()})`;
+        statusText.textContent = `保存完了（${new Date().toLocaleTimeString()}）`;
     } catch (err) {
         if (err.name !== 'AbortError')
         {
@@ -397,9 +416,6 @@ async function saveZip(isSaveAs = false)
         }
     }
 }
-
-btnSave.addEventListener('click', () => saveZip(false));
-btnSaveAs.addEventListener('click', () => saveZip(true));
 </script>
 </body>
 </html>
