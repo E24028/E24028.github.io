@@ -135,6 +135,11 @@ textarea
 {
     /* margin-bottom: 15px; */
 }
+
+input:disabled, select:disabled, textarea:disabled
+{
+    background-color: rgba(255, 255, 255, 75%);
+}
 </style>
 </head>
 <body>
@@ -149,7 +154,7 @@ textarea
         <button id="btn-save-as" onclick="saveZip(true)" disabled>別名で保存</button>
         <p></p>
         <label>
-            <input type="checkbox" id="chk-autosave" oninput="checkAutoSave()">オプション：自動保存
+            <input type="checkbox" id="chk-autosave" oninput="checkAutoSave()" disabled>オプション：自動保存
         </label>
         <p></p>
         <div class="file-select-wrapper">
@@ -177,14 +182,13 @@ textarea
 <script src="/javascript.js"></script>
 <script>
 // 許可する拡張子リスト
-let ALLOWED_EXTENSIONS = ['.apk', '.cs', '.css', '.html', '.js', '.json', '.md', '.php', '.rb', '.sql', '.svg', '.txt', '.xml'];
-
+let TEXT_EXTENSIONS = ['.apk', '.cs', '.css', '.html', '.js', '.json', '.md', '.php', '.rb', '.sql', '.svg', '.txt', '.xml'];
+let ZIP_EXTENSIONS = ['.apk', '.crx', '.docx', '.epub', '.ipa', '.jar', '.kmz', '.ods', '.odp', '.odt', '.pptx', '.sb3', '.xlsx', '.xpi', '.zip'];
 let fileHandle = null; 
 let zipInstance = null; 
 let currentFileName = null; 
 let autosaveTimer = null; 
-
-// DOM要素
+let lastEditedTime = 0;
 let btnSave = s('btn-save');
 let btnSaveAs = s('btn-save-as');
 let chkAutosave = s('chk-autosave');
@@ -201,35 +205,33 @@ async function openFile()
     {
         btnSave.disabled = true;
         btnSaveAs.disabled = true;
-        txtNewPath.disabled = true;
         btnAddFile.disabled = true;
-        editor.disabled = true;
+        txtNewPath.disabled = true;
+        chkAutoSave.disabled = true;
 
         let [handle] = await window.showOpenFilePicker(
             {
                 types: [
                     {
                         description: 'ZIP フォルダ',
-                        accept: { 'application/zip': ['.apk', '.docx', '.sb3', '.pptx', '.xlsx', '.zip'] }
+                        accept: { 'application/zip': ZIP_EXTENSIONS }
                     }
                 ]
             }
         );
 
         fileHandle = handle;
-
         let file = await fileHandle.getFile();
         let arrayBuffer = await file.arrayBuffer();
-
         zipInstance = await JSZip.loadAsync(arrayBuffer);
         statusText.textContent = `開いたファイル：${file.name}`;
         editor.value = '';
-
         updateFileSelect();
         btnSave.disabled = false;
         btnSaveAs.disabled = false;
-        txtNewPath.disabled = false;
         btnAddFile.disabled = false;
+        txtNewPath.disabled = false;
+        chkAutoSave.disabled = false;
         editor.disabled = false;
     } catch (err) {
         if (err.name !== 'AbortError')
@@ -254,14 +256,14 @@ function updateFileSelect(selectTarget = null)
             if (zipEntry.dir) return;
 
             let lowerPath = relativePath.toLowerCase();
-            let isAllowed = ALLOWED_EXTENSIONS.some(ext => lowerPath.endsWith(ext));
+            let isAllowed = TEXT_EXTENSIONS.some(ext => lowerPath.endsWith(ext));
 
             if (isAllowed)
             {
                 let option = document.createElement('option');
                 option.value = relativePath;
                 option.textContent = relativePath;
-                option.title = relativePath;
+                option.title = relativePath.replace(/\//g, ' > ');
                 fileSelect.appendChild(option);
                 hasFiles = true;
             }
@@ -310,10 +312,10 @@ function addFile()
 
     // 拡張子チェック
     let lowerPath = path.toLowerCase();
-    let isAllowed = ALLOWED_EXTENSIONS.some(ext => lowerPath.endsWith(ext));
+    let isAllowed = TEXT_EXTENSIONS.some(ext => lowerPath.endsWith(ext));
     if (!isAllowed)
     {
-        alert(`追加できるのは以下のテキスト系拡張子のみです：\n${ALLOWED_EXTENSIONS.join(', ')}`);
+        alert(`追加できるのは以下のテキスト系拡張子のみです：\n${TEXT_EXTENSIONS.join(', ')}`);
         return;
     }
 
@@ -332,10 +334,7 @@ function addFile()
     updateFileSelect(path);
 
     // 自動保存がONならこの時点でZIPを即時更新
-    if (chkAutosave.checked)
-    {
-        triggerAutosave();
-    }
+    checkAutosave();
 }
 
 // 3. 入力の反映
@@ -353,43 +352,46 @@ function onInput()
 // 4. 自動保存のチェックボックス処理
 function checkAutoSave()
 {
-    if (chkAutosave.checked)
+    clearTimeout(autosaveTimer);
+
+    if (chkAutoSave.checked)
     {
-        triggerAutosave(100);
+        statusText.textContent = '自動保存を待機しています...';
+        lastEditedTime = Date.now();
+        autoSaveTimer = setTimeout(
+            async () => {
+                await saveZip(false);
+            }, 800
+        );
     }
 }
 
-// 5. 自動保存のデバウンス共通処理
-function triggerAutosave(delay = 500)
-{
-    statusText.textContent = '変更を一時保存中...';
-    clearTimeout(autosaveTimer);
-
-    autosaveTimer = setTimeout(
-        async () => {
-            await saveZip(false);
-        }, delay
-    );
-}
-
-// 6. ZIPを書き出す共通関数
+// 5. ZIPを書き出す共通関数
 async function saveZip(isSaveAs = false)
 {
     if (!zipInstance) return;
 
+    // 自動保存モードでは 2 秒待機
+    if (chkAutoSave.checked && (Date.now() - lastEditedTime) < 2000)
+    {
+        setTimeout(saveZip, 800);
+        return;
+    }
+
     try
     {
+        statusText.textContent = '変更を保存中...';
         let targetHandle = fileHandle;
 
         if (isSaveAs || !targetHandle)
         {
-            targetHandle = await window.showSavePicker(
+            targetHandle = await window.showSaveFilePicker(
                 {
                     suggestedName: fileHandle ? fileHandle.name : 'example.zip',
                     types: [
                         {
                             description: 'ZIP フォルダ',
-                            accept: { 'application/zip': ['.apk', '.docx', '.sb3', '.pptx', '.xlsx', '.zip'] }
+                            accept: { 'application/zip': ZIP_EXTENSIONS }
                         }
                     ]
                 }
